@@ -69,6 +69,18 @@ export class ConducePdfService {
    * Genera, sube y registra el PDF firmado. Devuelve la ruta o null si no se pudo
    * (se traga el error a propósito: la evidencia complementaria no bloquea el cierre).
    */
+  /** EB-9 — arma el PDF del conduce en memoria (sin subirlo): sirve para «Descargar PDF» en cualquier estado. */
+  async generarBlob(s: SalidaInventario, firmas: (SalidaFirma & { url: string | null })[]): Promise<Blob> {
+    const imgs = new Map<string, { jpeg: Uint8Array; ancho: number; alto: number }>();
+    for (const f of firmas) {
+      if (!f.url) continue;
+      const im = await this.aJpeg(f.url);
+      if (im) imgs.set(f.rol, im);
+    }
+    const pdf = construirPdf(bloquesConduce(s, firmas, imgs), `Conduce ${conduceNumero(s.id)}`);
+    return new Blob([pdf as BlobPart], { type: 'application/pdf' });
+  }
+
   async guardarFirmado(s: SalidaInventario, firmas: (SalidaFirma & { url: string | null })[]): Promise<string | null> {
     try {
       const imgs = new Map<string, { jpeg: Uint8Array; ancho: number; alto: number }>();

@@ -120,7 +120,7 @@ export interface NotifEntrega {
   tipo: string | null;
   titulo: string | null;
   destino: string | null;
-  estado: 'enviada' | 'entregada' | 'fallida' | 'omitida';
+  estado: 'enviada' | 'entregada' | 'fallida' | 'omitida' | 'en_espera';
   motivo: string | null;
   created_at: string;
 }

@@ -30,7 +30,8 @@
     }
   }
   @if (salida()) {
-    <button type="button" class="sgc-btn sgc-btn--primary" (click)="imprimir()">{{ 'Imprimir / Guardar PDF' | t }}</button>
+    <button type="button" class="sgc-btn sgc-btn--primary" (click)="imprimir()">{{ 'Imprimir' | t }}</button>
+    <button type="button" class="sgc-btn sgc-btn--ghost" [disabled]="descargandoPdf()" (click)="descargarPdf()">{{ (descargandoPdf() ? 'Generando…' : 'Descargar PDF') | t }}</button>
   }
   @if (puedeIniciarRuta() && !mostrarCierre()) {
     <button type="button" class="sgc-btn sgc-btn--ghost" (click)="abrirIniciarRuta()">{{ 'Iniciar ruta' | t }}</button>
@@ -563,7 +564,9 @@
         <h2 class="conduce__evidencia-title">{{ 'Sincronización con Odoo' | t }}</h2>
         <p>
           <span class="badge" [class.badge--success]="o.odoo_sync_estado === 'sincronizado'" [class.badge--warning]="o.odoo_sync_estado !== 'sincronizado'">{{ odooSyncEtiqueta[o.odoo_sync_estado] | t }}</span>
-          @if (o.odoo_sync_error) { <span class="conduce__odoo-msg">{{ o.odoo_sync_error | t }}</span> }
+          @if (motivoOdoo(o); as m) {
+            <span class="conduce__odoo-msg">{{ m.texto }}@if (m.accion) { — {{ m.accion }} }</span>
+          }
         </p>
         @if (puedeReintentarOdoo()) {
           <p class="conduce__odoo-ids">

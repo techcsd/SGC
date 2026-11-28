@@ -6799,6 +6799,56 @@
           "d": "Cuando un servicio falla por dentro ahora se muestra el motivo real con una referencia para Tecnología, en vez de «no se pudo contactar el servicio»."
         }
       ]
+    },
+    "1.226.0": {
+      "titulo": "Imprimir y descargar conduces, fotos que se descargan de verdad y correos que no se pierden",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "El conduce tiene ahora «Imprimir» y «Descargar PDF» por separado: el PDF se guarda como archivo, sin abrir pestañas vacías."
+        },
+        {
+          "t": "arreglo",
+          "m": "General",
+          "d": "«Descargar» en el visor de fotos baja la imagen de verdad (con el nombre de la placa en vehículos) en vez de abrirla en otra ventana."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "En una requisición, el stock y la cobertura se calculan con el artículo que realmente se despacha, no con el que se pidió."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Eliminar un conduce que aún no llegó a Odoo cancela su envío; si ya llegó, avisa claro que Tecnología debe hacer la devolución, para no desalinear el inventario."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Si un conduce no se ha publicado en Odoo, ahora dice por qué (por ejemplo, falta la ubicación de la obra) y qué hacer a continuación."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Los almacenes pueden tener varias ubicaciones: el total del almacén es la suma de todas, y cada obra puede tener su propia ubicación en Odoo."
+        },
+        {
+          "t": "mejora",
+          "m": "Notificaciones",
+          "d": "Si se acaba la cuota de correo, los avisos quedan «en espera» y salen solos al restablecerse; Tecnología recibe un solo aviso."
+        },
+        {
+          "t": "nuevo",
+          "m": "Claude",
+          "d": "Nueva pestaña «Borradores» en el módulo Claude: ahí confirmas lo que Claude prepara (mantenimientos, requisiciones, etc.) antes de que caduque."
+        },
+        {
+          "t": "mejora",
+          "m": "Tecnología",
+          "d": "Odoo: el SLO ya no dice 100 % cuando hay conduces esperando, y avisa si la cola se atasca."
+        }
+      ]
     }
   }
 }
