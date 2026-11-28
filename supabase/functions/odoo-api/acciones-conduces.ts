@@ -64,6 +64,8 @@ export interface AdminSgc {
   articulos(ids: string[]): Promise<ArticuloOdoo[]>;
   /** DU — ¿se permite emitir validando contra el último stock conocido cuando Odoo no responde? */
   degradadoPermitido(): Promise<boolean>;
+  /** EB-09 — ubicacion de Odoo de una sub-ubicacion ACTIVA de ESTE almacen (null si no existe / es de otro almacen / inactiva). */
+  ubicacionOdoo?(bodegaId: string, ubicacionId: string): Promise<number | null>;
   /** DU — deja constancia del conduce emitido en modo degradado y avisa a Tecnología (best-effort). */
   registrarDegradado(salidaId: string, bodegaId: string): Promise<void>;
   registrarSalida(args: {
@@ -92,6 +94,11 @@ export function adminDesdeCliente(client: SupabaseClient): AdminSgc {
         fuente_odoo: !!corte?.fuente_odoo,
         contingencia: !!(cont && cont.length),
       };
+    },
+    async ubicacionOdoo(bodegaId, ubicacionId) {
+      const { data, error } = await client.from("bodega_ubicaciones").select("odoo_location_id").eq("id", ubicacionId).eq("bodega_id", bodegaId).eq("activa", true).maybeSingle();
+      if (error) throw new Error(`bodega_ubicaciones: ${error.message}`);
+      return data?.odoo_location_id ? Number(data.odoo_location_id) : null;
     },
     async articulos(ids) {
       if (!ids.length) return [];
@@ -138,6 +145,15 @@ async function preparar(admin: AdminSgc, bodegaId: string, items: ItemIn[]): Pro
   }
   return { bodega, itemsOdoo, sinHomologar };
 }
+
+/** EB-09 — si el conduce eligio una sub-ubicacion, las existencias se validan EN ESA ubicacion (no en todo el almacen). */
+async function conUbicacion(admin: AdminSgc, bodega: BodegaOdoo, ubicacionId: string | null | undefined): Promise<BodegaOdoo> {
+  if (!ubicacionId) return bodega;
+  const loc = await admin.ubicacionOdoo?.(bodega.id, ubicacionId);
+  if (!loc) throw new ConduceStockError("datos", "La ubicación de origen no pertenece a este almacén o está inactiva.");
+  return { ...bodega, odoo_location_id: loc };
+}
+const ubicacionOpcional = (v: unknown, campo: string): string | null => (v == null || v === "" ? null : uuid(v, campo));
 
 function exigirHomologacion(bodega: BodegaOdoo, sinHomologar: string[]): void {
   if (!bodega.odoo_location_id) {
@@ -194,11 +210,12 @@ const disponibleBodega = {
       throw new ParamError(`articulo_ids debe ser una lista de 1 a ${MAX_ARTICULOS_DISPONIBLE} IDs.`);
     }
     const articulo_ids = [...new Set((p.articulo_ids as unknown[]).map((v, i) => uuid(v, `articulo_ids[${i}]`)))];
-    return { bodega_id, articulo_ids };
+    return { bodega_id, articulo_ids, ubicacion_id: ubicacionOpcional(p.ubicacion_id, "ubicacion_id") };
   },
-  async ejecutar(ctx: Ctx, p: { bodega_id: string; articulo_ids: string[] }) {
-    const bodega = await ctx.admin.bodega(p.bodega_id);
-    if (!bodega) throw new ConduceStockError("datos", "El almacén no existe.");
+  async ejecutar(ctx: Ctx, p: { bodega_id: string; articulo_ids: string[]; ubicacion_id?: string | null }) {
+    const bodega0 = await ctx.admin.bodega(p.bodega_id);
+    if (!bodega0) throw new ConduceStockError("datos", "El almacén no existe.");
+    const bodega = await conUbicacion(ctx.admin, bodega0, p.ubicacion_id);
     const arts = await ctx.admin.articulos(p.articulo_ids);
     if (!bodega.fuente_odoo || !bodega.odoo_location_id) {
       return {
@@ -224,10 +241,12 @@ const disponibleBodega = {
 
 const validarSalida = {
   normalizar(p: Record<string, unknown>) {
-    return { bodega_id: uuid(p.bodega_id, "bodega_id"), items: leerItems(p.items) };
+    return { bodega_id: uuid(p.bodega_id, "bodega_id"), items: leerItems(p.items), ubicacion_id: ubicacionOpcional(p.ubicacion_id, "ubicacion_id") };
   },
-  async ejecutar(ctx: Ctx, p: { bodega_id: string; items: ItemIn[] }) {
-    const { bodega, itemsOdoo, sinHomologar } = await preparar(ctx.admin, p.bodega_id, p.items);
+  async ejecutar(ctx: Ctx, p: { bodega_id: string; items: ItemIn[]; ubicacion_id?: string | null }) {
+    const prep = await preparar(ctx.admin, p.bodega_id, p.items);
+    const { itemsOdoo, sinHomologar } = prep;
+    const bodega = await conUbicacion(ctx.admin, prep.bodega, p.ubicacion_id);
     if (!bodega.fuente_odoo) return { ok: true, origen: "sgc" as const, faltantes: [] };
     return await validarContraOdoo(ctx.odoo, ctx.admin, bodega, itemsOdoo, sinHomologar);
   },
@@ -248,10 +267,13 @@ const emitir = {
       responsable_id: p.responsable_id == null || p.responsable_id === "" ? null : uuid(p.responsable_id, "responsable_id"),
       observaciones: p.observaciones == null ? null : String(p.observaciones),
       items: leerItems(p.items),
+      ubicacion_origen_id: ubicacionOpcional(p.ubicacion_origen_id, "ubicacion_origen_id"),
     };
   },
   async ejecutar(ctx: Ctx, p: ReturnType<typeof emitir.normalizar>) {
-    const { bodega, itemsOdoo, sinHomologar } = await preparar(ctx.admin, p.bodega_id, p.items);
+    const prep = await preparar(ctx.admin, p.bodega_id, p.items);
+    const { itemsOdoo, sinHomologar } = prep;
+    const bodega = await conUbicacion(ctx.admin, prep.bodega, p.ubicacion_origen_id);
     let modo: "odoo" | "sgc" | "auto" = "auto";
     let validacion: ResultadoValidacion = { ok: true, origen: "sgc", faltantes: [] };
     if (bodega.fuente_odoo) {

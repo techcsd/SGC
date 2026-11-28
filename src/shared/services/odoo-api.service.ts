@@ -79,9 +79,10 @@ export class OdooApiService {
   }
 
   /** Existencias vivas de Odoo para los artículos de un almacén SGC homologado. */
-  async disponibleBodega(bodegaId: string, articuloIds: string[], refrescar = false): Promise<OdooRespuesta<OdooStockDisponibleBodega>> {
+  /** EB-09 — con `ubicacionId` las existencias son las de ESA ubicación del almacén (no las del almacén completo). */
+  async disponibleBodega(bodegaId: string, articuloIds: string[], refrescar = false, ubicacionId: string | null = null): Promise<OdooRespuesta<OdooStockDisponibleBodega>> {
     return this.invocar<OdooStockDisponibleBodega>('stock.disponible_bodega', {
-      bodega_id: bodegaId, articulo_ids: articuloIds, refrescar,
+      bodega_id: bodegaId, articulo_ids: articuloIds, refrescar, ...(ubicacionId ? { ubicacion_id: ubicacionId } : {}),
     });
   }
 

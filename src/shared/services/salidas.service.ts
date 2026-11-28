@@ -512,6 +512,8 @@ export class SalidasService {
         responsable: header.responsable,
         responsable_id: header.responsable_id ?? null,
         observaciones: header.observaciones,
+        // EB-09 — las existencias se validan en la ubicación elegida (null = el almacén completo).
+        ubicacion_origen_id: header.ubicacion_origen_id ?? null,
         items,
       });
       salidaId = emitida.salida_id;
