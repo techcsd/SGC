@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { UbicacionesBodegaService, UbicacionBodegaOpcion } from '../../../../shared/services/ubicaciones-bodega.service';
 import { ConteosService, Conteo, StockBodegaRow } from '../../../../shared/services/conteos.service';
 import { MotionService } from '../../../../shared/services/motion.service';
 import { BodegasService } from '../../../../shared/services/bodegas.service';
@@ -39,6 +40,7 @@ interface ChequeoRow extends StockBodegaRow {
 })
 export class Conteos implements OnInit {
   private service = inject(ConteosService);
+  private ubicacionesSvc = inject(UbicacionesBodegaService);
   private motion = inject(MotionService);
   private bodegasService = inject(BodegasService);
   private articulosService = inject(ArticulosService);
@@ -256,6 +258,9 @@ export class Conteos implements OnInit {
   cfDrawerOpen = signal(false);
   cfBodegaId = signal<string>('');
   cfCiego = signal(false);
+  /** EB-09 — conteo por ubicación: con más de una ubicación activa hay que elegir cuál se cuenta (hoy ninguna bodega las tiene). */
+  cfUbicaciones = signal<UbicacionBodegaOpcion[]>([]);
+  cfUbicacionId = signal<string>('');
   cfConteoId = signal<string>('');
   cfRows = signal<ChequeoRow[]>([]);
   cfSaving = signal(false);
@@ -273,6 +278,8 @@ export class Conteos implements OnInit {
   openConteoFisico() {
     this.cfError.set('');
     this.cfBodegaId.set('');
+    this.cfUbicaciones.set([]);
+    this.cfUbicacionId.set('');
     this.cfCiego.set(false);
     this.cfConteoId.set('');
     this.cfRows.set([]);
@@ -311,13 +318,36 @@ export class Conteos implements OnInit {
     this.cfRows.set([]);
     this.cfConteoId.set('');
     this.cfError.set('');
+    this.cfUbicaciones.set([]);
+    this.cfUbicacionId.set('');
+    if (!bodegaId) return;
+    // EB-09 — con varias ubicaciones se cuenta UNA a la vez (la principal viene preseleccionada); sin subdivisiones, todo como siempre.
+    const ubicaciones = await this.ubicacionesSvc.deBodega(bodegaId).catch(() => [] as UbicacionBodegaOpcion[]);
+    if (this.cfBodegaId() !== bodegaId) return; // respuesta tardía de otro almacén
+    this.cfUbicaciones.set(ubicaciones);
+    if (ubicaciones.length > 1) this.cfUbicacionId.set((ubicaciones.find((u) => u.principal) ?? ubicaciones[0]).id);
+    await this.abrirConteoCf();
+  }
+
+  async onCfUbicacionChange(ubicacionId: string) {
+    this.cfUbicacionId.set(ubicacionId);
+    this.cfRows.set([]);
+    this.cfConteoId.set('');
+    this.cfError.set('');
+    if (!ubicacionId) return;
+    await this.abrirConteoCf();
+  }
+
+  private async abrirConteoCf() {
+    const bodegaId = this.cfBodegaId();
+    const ubicacionId = this.cfUbicaciones().length > 1 ? this.cfUbicacionId() || null : null;
     if (!bodegaId) return;
     this.loadingStock.set(true);
     try {
-      const id = await this.service.conteoFisicoAbrir(bodegaId, this.cfCiego());
+      const id = await this.service.conteoFisicoAbrir(bodegaId, this.cfCiego(), ubicacionId);
       this.cfConteoId.set(id);
       const [stock, det] = await Promise.all([
-        this.service.getStockDeBodega(bodegaId),
+        ubicacionId ? this.service.getStockDeUbicacion(ubicacionId) : this.service.getStockDeBodega(bodegaId),
         this.service.conteoFisicoDetalle(id),
       ]);
       this.cfCiego.set(det.ciego); // reanudar respeta cómo se abrió
