@@ -9182,5 +9182,18 @@
   "Descargar PDF": "Download PDF",
   "No se pudo generar el PDF": "Could not generate the PDF",
   "En espera (cuota)": "On hold (quota)",
-  "El correo saldrá cuando se restablezca el servicio.": "The email will be sent when the service is restored."
+  "El correo saldrá cuando se restablezca el servicio.": "The email will be sent when the service is restored.",
+  "Publicado en Odoo.": "Published in Odoo.",
+  "Falta la ubicación de esta obra en Odoo.": "This site's location is missing in Odoo.",
+  "Tecnología debe homologarla en Tecnología › Homologación; el conduce saldrá solo después.": "Technology must map it in Technology › Homologation; the delivery note will go out on its own afterwards.",
+  "Odoo cambió de versión y SGC usaba un campo antiguo. Ya se corrigió.": "Odoo changed version and SGC used an old field. This is already fixed.",
+  "Tecnología puede reintentar el envío.": "Technology can retry the send.",
+  "Odoo no tiene existencias suficientes en el almacén de origen.": "Odoo does not have enough stock in the source warehouse.",
+  "Revisa el stock del almacén en Odoo; luego Tecnología reintenta.": "Check the warehouse stock in Odoo; then Technology retries.",
+  "No se pudo confirmar si Odoo recibió el conduce.": "Could not confirm whether Odoo received the delivery note.",
+  "Tecnología lo verifica antes de reintentar para no duplicarlo.": "Technology checks it before retrying to avoid duplicates.",
+  "Esperando su turno para publicarse en Odoo.": "Waiting its turn to be published in Odoo.",
+  "Sale solo en uno o dos minutos; no hay que hacer nada.": "It goes out on its own in a minute or two; nothing to do.",
+  "Odoo no pudo publicar este conduce.": "Odoo could not publish this delivery note.",
+  "Avisa a Tecnología con el número del conduce.": "Tell Technology the delivery note number."
 }
