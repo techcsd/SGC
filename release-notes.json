@@ -6800,6 +6800,14 @@
         }
       ]
     },
+    "1.227.0": {
+      "titulo": "Oficina de Agentes en 3D y pausa por agente",
+      "cambios": [
+        { "t": "nuevo", "m": "Tecnología", "d": "Oficina 3D: ves en vivo qué hace cada agente en una escena, con una lista equivalente para quien no use 3D." },
+        { "t": "nuevo", "m": "Tecnología", "d": "Pausa por agente con auditoría: pausar a uno no frena a los demás (el interruptor global de pausa total sigue funcionando)." },
+        { "t": "arreglo", "m": "Tecnología", "d": "La reversión automática de una promoción a producción ahora usa los campos y transiciones válidos; antes fallaba sin avisar." }
+      ]
+    },
     "1.226.0": {
       "titulo": "Imprimir y descargar conduces, fotos que se descargan de verdad y correos que no se pierden",
       "cambios": [
