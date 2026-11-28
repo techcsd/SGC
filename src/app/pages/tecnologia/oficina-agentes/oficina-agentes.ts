@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { renderMarkdownSimple } from '../../../../shared/utils/markdown-simple.util';
 import {
@@ -71,7 +72,7 @@ const ICONO_AGENTE: Record<AgenteClave, IconName> = {
  */
 @Component({
   selector: 'app-oficina-agentes',
-  imports: [TranslatePipe, Icon, ErrorState, EstadoPulseDirective, DecimalPipe, Paginador, IngenieroCambios],
+  imports: [TranslatePipe, Icon, ErrorState, EstadoPulseDirective, DecimalPipe, Paginador, IngenieroCambios, RouterLink],
   templateUrl: './oficina-agentes.html',
   styleUrl: './oficina-agentes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

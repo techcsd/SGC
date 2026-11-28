@@ -230,4 +230,11 @@ export const tecnologiaRoutes: Routes = [
     loadComponent: () => import('./oficina-agentes/oficina-agentes').then((m) => m.OficinaAgentes),
     title: 'Agentes — Tecnología',
   },
+  {
+    // EB-F8 — Oficina de Agentes 3D (three.js con import() perezoso; lista de respaldo sin WebGL). Solo administrador, igual que /agentes.
+    path: 'oficina-3d',
+    canActivate: [tecnologiaGuard, rolAdminGuard],
+    loadComponent: () => import('./oficina-3d/oficina-3d').then((m) => m.Oficina3d),
+    title: 'Oficina de Agentes 3D — Tecnología',
+  },
 ];

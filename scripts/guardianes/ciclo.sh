@@ -37,6 +37,8 @@ rpc ing_tarea_leer "$(jq -nc --arg i "$TAREA_ID" '{p_id:$i}')" > "$W/tarea.json"
 rpc ing_config_leer '{}' > "$W/config.json" || salir_limpio "no se pudo leer la config"
 cfg() { jq -r --arg k "$1" --arg d "$2" '.[$k] // $d' "$W/config.json"; }
 [ "$(cfg agentes_pausa_total false)" = "true" ] && { evento pausa_total '{"motivo":"agentes_pausa_total activa"}'; salir_limpio "pausa total activa: no se hace nada"; }
+# EB-F8: pausa por agente (Ingeniero) desde la Oficina 3D.
+[ "$(cfg agente_ingeniero_pausado false)" = "true" ] && { evento agente_pausado '{"motivo":"agente_ingeniero_pausado activa"}'; salir_limpio "Ingeniero pausado: no se hace nada"; }
 export G1_MAX_ARCHIVOS="$(cfg max_archivos 8)" G1_MAX_LINEAS="$(cfg max_lineas 300)"
 MAX_INTENTOS="$(cfg max_intentos 3)"
 PRESUPUESTO="$(cfg presupuesto_ia_dia_usd 20)"

@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { agenteEnPausa } from "../_shared/agente-pausa.ts";
 import { envRequerido } from "../_shared/env.ts";
 
 // ============================================================================
@@ -42,6 +43,7 @@ Deno.serve(async (req) => {
 
   const svc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { db: { schema: "sgc" } });
 
+  if (await agenteEnPausa(svc, "auditor")) return json({ ok: true, pausado: true, agente: "auditor" });
   const { data: agente } = await svc.from("agentes").select("id").eq("clave", "auditor").maybeSingle();
   const agenteId: string | null = agente?.id ?? null;
 

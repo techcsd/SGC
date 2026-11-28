@@ -3,11 +3,11 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (10575/10576 literales de 203 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (10631/10632 literales de 204 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
-| tecnologia/odoo-conciliacion | scope | 46 | 45 | 1 | 98% |
+| tecnologia/odoo-conciliacion | scope | 49 | 48 | 1 | 98% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
 | admin/almacenes-duplicados | enforce | 15 | 15 | 0 | 100% |
 | admin/animaciones | enforce | 33 | 33 | 0 | 100% |
@@ -53,7 +53,7 @@
 | bitacora/solicitudes-compra | enforce | 26 | 26 | 0 | 100% |
 | bitacora/solicitudes-material | enforce | 75 | 75 | 0 | 100% |
 | borrador-claude | enforce | 25 | 25 | 0 | 100% |
-| claude | enforce | 117 | 117 | 0 | 100% |
+| claude | enforce | 124 | 124 | 0 | 100% |
 | compras/gastos | enforce | 26 | 26 | 0 | 100% |
 | compras/ordenes | enforce | 114 | 114 | 0 | 100% |
 | compras/ordenes-odoo | enforce | 121 | 121 | 0 | 100% |
@@ -110,7 +110,7 @@
 | inventario/articulos | enforce | 94 | 94 | 0 | 100% |
 | inventario/bodegas | enforce | 69 | 69 | 0 | 100% |
 | inventario/categorias | enforce | 23 | 23 | 0 | 100% |
-| inventario/conduce | enforce | 159 | 159 | 0 | 100% |
+| inventario/conduce | enforce | 160 | 160 | 0 | 100% |
 | inventario/conduce-externo-ficha | enforce | 36 | 36 | 0 | 100% |
 | inventario/conduce-externo-form | enforce | 63 | 63 | 0 | 100% |
 | inventario/conduces | enforce | 34 | 34 | 0 | 100% |
@@ -200,8 +200,9 @@
 | tecnologia/matriz | enforce | 23 | 23 | 0 | 100% |
 | tecnologia/monitoreo | enforce | 65 | 65 | 0 | 100% |
 | tecnologia/odoo-homologacion | scope | 52 | 52 | 0 | 100% |
-| tecnologia/odoo-sync | enforce | 36 | 36 | 0 | 100% |
-| tecnologia/oficina-agentes | enforce | 75 | 75 | 0 | 100% |
+| tecnologia/odoo-sync | enforce | 37 | 37 | 0 | 100% |
+| tecnologia/oficina-3d | enforce | 43 | 43 | 0 | 100% |
+| tecnologia/oficina-agentes | enforce | 76 | 76 | 0 | 100% |
 | tecnologia/outbox-atascados | enforce | 55 | 55 | 0 | 100% |
 | tecnologia/proveedores | scope | 177 | 177 | 0 | 100% |
 | tecnologia/qa | enforce | 77 | 77 | 0 | 100% |

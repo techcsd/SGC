@@ -4,8 +4,8 @@
   "filas": [
     {
       "pantalla": "tecnologia/odoo-conciliacion",
-      "total": 46,
-      "cubiertos": 45,
+      "total": 49,
+      "cubiertos": 48,
       "sin": 1,
       "pct": 98,
       "enScope": true,
@@ -466,8 +466,8 @@
     },
     {
       "pantalla": "claude",
-      "total": 117,
-      "cubiertos": 117,
+      "total": 124,
+      "cubiertos": 124,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1036,8 +1036,8 @@
     },
     {
       "pantalla": "inventario/conduce",
-      "total": 159,
-      "cubiertos": 159,
+      "total": 160,
+      "cubiertos": 160,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1936,8 +1936,18 @@
     },
     {
       "pantalla": "tecnologia/odoo-sync",
-      "total": 36,
-      "cubiertos": 36,
+      "total": 37,
+      "cubiertos": 37,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": true,
+      "faltantes": []
+    },
+    {
+      "pantalla": "tecnologia/oficina-3d",
+      "total": 43,
+      "cubiertos": 43,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1946,8 +1956,8 @@
     },
     {
       "pantalla": "tecnologia/oficina-agentes",
-      "total": 75,
-      "cubiertos": 75,
+      "total": 76,
+      "cubiertos": 76,
       "sin": 0,
       "pct": 100,
       "enScope": true,

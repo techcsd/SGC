@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { agenteEnPausa } from "../_shared/agente-pausa.ts";
 import { envRequerido } from "../_shared/env.ts";
 import { seccionIngeniero, type TareaInforme } from "../_shared/agente-ingeniero-lib.ts";
 
@@ -65,6 +66,7 @@ Deno.serve(async (req) => {
   if (!secret || secret !== Deno.env.get("INFRA_SYNC_SECRET")) return json({ error: "No autorizado." }, 401);
 
   const svc = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { db: { schema: "sgc" } });
+  if (await agenteEnPausa(svc, "cronista")) return json({ ok: true, pausado: true, agente: "cronista" });
   const fecha = hoyRD();
   const desde = `${fecha}T00:00:00-04:00`;
   const hasta = `${fecha}T23:59:59-04:00`;
