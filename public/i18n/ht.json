@@ -9204,5 +9204,16 @@
   "Bitácora de obra": "Jounal chantye",
   "Borrador de mantenimiento de vehículo": "Bouyon antretyen machin",
   "Borrador de bitácora de obra": "Bouyon jounal chantye",
-  "No se pudieron cargar los borradores": "Pa t kapab chaje bouyon yo"
+  "No se pudieron cargar los borradores": "Pa t kapab chaje bouyon yo",
+  "Ubicaciones por almacén": "Kote pa depo",
+  "El stock del almacén es la suma de sus ubicaciones. La principal es la que se elige por defecto en conduces, entradas y conteos.": "Stòk depo a se total kote li yo. Prensipal la se sa yo chwazi pa defo nan konduit, antre ak kontaj.",
+  "Ningún almacén tiene subdivisiones en Odoo todavía: cada uno cuenta como una sola ubicación.": "Okenn depo poko gen subdivizyon nan Odoo: chak youn konte kòm yon sèl kote.",
+  "Marcar como principal": "Make kòm prensipal",
+  "Obras y su ubicación en Odoo": "Chantye ak kote yo nan Odoo",
+  "{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que Chai la cree y se vincule.": "{n} chantye san kote nan Odoo: konduit yo rete «ap tann kote chantye» jiskaske Chai kreye l epi li lye.",
+  "Ubicación en Odoo": "Kote nan Odoo",
+  "Vinculada": "Lye",
+  "Falta crearla en Odoo": "Dwe kreye nan Odoo",
+  "Ubicación principal actualizada": "Kote prensipal mete ajou",
+  "No se pudo marcar la principal": "Pa t kapab make kote prensipal la"
 }

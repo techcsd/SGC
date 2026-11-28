@@ -16,6 +16,25 @@ export interface CuentaAnaliticaFila {
 }
 
 /** DS-05 — bodega con su código de almacén de Odoo. */
+/** EB F3 - ubicacion (sub-almacen) de Odoo bajo un almacen de SGC. */
+export interface BodegaUbicacionFila {
+  id: string;
+  bodega_id: string;
+  odoo_location_id: number;
+  padre_id: string | null;
+  nombre: string;
+  ruta: string | null;
+  principal: boolean;
+  activa: boolean;
+}
+
+/** EB F3 - obra y su ubicacion en Odoo (sin fila = pendiente de ubicacion de obra). */
+export interface ObraUbicacionFila {
+  proyecto_id: string;
+  nombre: string;
+  odoo_location_id: number | null;
+}
+
 export interface BodegaOdooFila {
   id: string;
   nombre: string;
@@ -79,6 +98,32 @@ export class OdooHomologacionService {
       .order('nombre');
     if (error) throw new Error(error.message);
     return (data ?? []) as BodegaOdooFila[];
+  }
+
+  async ubicacionesBodega(): Promise<BodegaUbicacionFila[]> {
+    const { data, error } = await this.supabase.client
+      .from('bodega_ubicaciones')
+      .select('id, bodega_id, odoo_location_id, padre_id, nombre, ruta, principal, activa')
+      .eq('activa', true)
+      .order('ruta');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as BodegaUbicacionFila[];
+  }
+
+  async marcarUbicacionPrincipal(id: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('bodega_ubicacion_marcar_principal', { p_ubicacion: id });
+    if (error) throw new Error(error.message);
+  }
+
+  async obrasUbicacion(): Promise<ObraUbicacionFila[]> {
+    const [{ data: obras, error: e1 }, { data: ubic, error: e2 }] = await Promise.all([
+      this.supabase.client.from('proyectos').select('id, nombre').eq('es_prueba', false).order('nombre'),
+      this.supabase.client.from('obra_ubicaciones').select('proyecto_id, odoo_location_id').eq('activa', true),
+    ]);
+    if (e1) throw new Error(e1.message);
+    if (e2) throw new Error(e2.message);
+    const mapa = new Map((ubic ?? []).map((u) => [u.proyecto_id as string, u.odoo_location_id as number]));
+    return (obras ?? []).map((o) => ({ proyecto_id: o.id as string, nombre: o.nombre as string, odoo_location_id: mapa.get(o.id as string) ?? null }));
   }
 
   async propuestasCatalogo(): Promise<PropuestaCatalogoFila[]> {
