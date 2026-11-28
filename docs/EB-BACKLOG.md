@@ -1,7 +1,7 @@
 # EB — Backlog (ronda 28-nov-2026)
 
 - **EB14 · Subir facturas en Compras** (reporte de Corianny, 24-nov, «Módulo factura»): funcionalidad nueva (adjuntar factura a OC/compra y leerla). No bloquea nada. Pendiente de planificar.
-- **F3 · Selector de ubicación en conduce / entrada / conteo / requisición:** el backend (tablas, RPC `stock_por_bodega_ubicacion`, proyección por `child_of`) ya está en prod; hoy ninguna de las 16 bodegas tiene ubicaciones hijas en Odoo, así que el selector no mostraría nada. Se hace cuando Chai cree las subdivisiones (requiere columna `ubicacion_origen_id` en la salida y publicarla en `odoo-sync`).
+- **F3 · Selector de ubicación (1.228.0, solo CONDUCE/salida):** hecho en conduce: columna `salidas_inventario.ubicacion_origen_id` (con trigger que valida bodega/activa), `odoo-sync` publica el paso A desde esa ubicación y el selector solo aparece si el almacén tiene más de una. Sigue pendiente en **entrada, conteo y requisición** y la validación de existencias en vivo por ubicación (`odoo-api` valida contra el almacén completo). Hoy ninguna de las 16 bodegas tiene hijas en Odoo, así que todo se comporta igual que antes hasta que Chai cree las subdivisiones.
 - **F3 · Devolución al proveedor → ubicación «Proveedores» de Odoo:** pendiente de la misma ronda del selector.
 - **F4 · Retiro de material dañado sin cuarentena:** propuesta en `docs/EB-F4-CUARENTENA.md` (esperando OK de Xaviel; `inventario_cuarentena_activa` sigue en `true`).
 - **F7 · EB1** proveedores de puertas/cerraduras: falta el dato (nombre y teléfono) de Xaviel. **EB2/EB4:** sin humo en navegador en esta ronda.

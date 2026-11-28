@@ -57,6 +57,13 @@ export function depsReales(admin: SupabaseClient, odoo: OdooClient, instanciaId:
       if (!s) return null;
       const { data: det } = await admin.from("detalle_salidas").select("cantidad, cantidad_recibida, articulos(nombre, odoo_product_id)").eq("salida_id", id);
       const { data: bo } = await admin.from("bodegas").select("odoo_location_id, odoo_warehouse_id").eq("id", s.bodega_id).maybeSingle();
+      // EB-09: si el conduce eligio una ubicacion de origen (sub-almacen de Odoo) de SU bodega y sigue activa, el paso A sale de ahi;
+      // si no, de la ubicacion de la bodega (como siempre). El trigger de BD ya garantiza que pertenece a la bodega.
+      let origenId: number | null = bo?.odoo_location_id ?? null;
+      if (s.ubicacion_origen_id) {
+        const { data: uo } = await admin.from("bodega_ubicaciones").select("odoo_location_id").eq("id", s.ubicacion_origen_id).eq("bodega_id", s.bodega_id).eq("activa", true).maybeSingle();
+        if (uo?.odoo_location_id) origenId = Number(uo.odoo_location_id);
+      }
       let destinoId: number | null = null;
       if (s.destino_almacen_id) {
         const { data } = await admin.from("bodegas").select("odoo_location_id").eq("id", s.destino_almacen_id).maybeSingle();
@@ -90,7 +97,7 @@ export function depsReales(admin: SupabaseClient, odoo: OdooClient, instanciaId:
         entradaConfirmada: !!entradaOk,
         id, folio: s.folio ?? s.codigo ?? undefined, estado: s.estado, esPrueba: !!s.es_prueba, paradaEntregada,
         lineas: (det ?? []).map((d: Any) => ({ nombre: d.articulos?.nombre ?? "artículo", cantidad: Number(d.cantidad), cantidadRecibida: d.cantidad_recibida == null ? null : Number(d.cantidad_recibida), odooProductId: d.articulos?.odoo_product_id ?? null })),
-        origenLocationId: bo?.odoo_location_id ?? null, origenWarehouseId: bo?.odoo_warehouse_id ?? null, destinoLocationId: destinoId,
+        origenLocationId: origenId, origenWarehouseId: bo?.odoo_warehouse_id ?? null, destinoLocationId: destinoId,
         companyId: odoo.companyId,
       };
     },

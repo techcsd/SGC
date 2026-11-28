@@ -6800,6 +6800,13 @@
         }
       ]
     },
+    "1.228.0": {
+      "titulo": "Ubicación de origen en el conduce",
+      "cambios": [
+        { "t": "nuevo", "m": "Inventario", "d": "Al crear un conduce, si el almacén tiene varias ubicaciones en Odoo puedes elegir de cuál sale el material (la principal viene preseleccionada). Si el almacén no tiene subdivisiones, nada cambia." },
+        { "t": "mejora", "m": "Inventario", "d": "El traslado a Odoo sale de la ubicación elegida; sin elección, de la ubicación del almacén como siempre." }
+      ]
+    },
     "1.227.0": {
       "titulo": "Oficina de Agentes en 3D y pausa por agente",
       "cambios": [
