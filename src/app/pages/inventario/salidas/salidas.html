@@ -356,6 +356,14 @@
         @if (f.bodega_id.invalid && f.bodega_id.touched) {
           <span class="field-error">{{ 'El almacén es obligatorio.' | t }}</span>
         }
+        @if (ubicacionesOrigen().length > 1) {
+          <label for="ubicacion_origen_id">{{ 'Ubicación de origen' | t }}</label>
+          <select id="ubicacion_origen_id" formControlName="ubicacion_origen_id">
+            @for (u of ubicacionesOrigen(); track u.id) {
+              <option [value]="u.id">{{ u.ruta }}{{ u.principal ? ' · ' + ('Principal' | t) : '' }}</option>
+            }
+          </select>
+        }
         @if (bodegaOdoo(f.bodega_id.value)?.fuente_odoo) {
           <p class="form-hint" role="status">
             @if (stockOrigen() === 'cargando') {

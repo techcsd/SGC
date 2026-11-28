@@ -9305,5 +9305,6 @@
   "Vinculada": "Linked",
   "Falta crearla en Odoo": "Must be created in Odoo",
   "Ubicación principal actualizada": "Main location updated",
-  "No se pudo marcar la principal": "Could not mark the main location"
+  "No se pudo marcar la principal": "Could not mark the main location",
+  "Ubicación de origen": "Origin location"
 }

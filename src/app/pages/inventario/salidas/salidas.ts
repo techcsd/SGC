@@ -14,7 +14,7 @@ import { DecimalPipe } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink, ActivatedRoute } from '@angular/router';
-import { SalidasService } from '../../../../shared/services/salidas.service';
+import { SalidasService, UbicacionOrigenOpcion } from '../../../../shared/services/salidas.service';
 import { ArticulosService } from '../../../../shared/services/articulos.service';
 import { BodegasService } from '../../../../shared/services/bodegas.service';
 import { CategoriasService } from '../../../../shared/services/categorias.service';
@@ -197,6 +197,7 @@ export class Salidas implements OnInit {
     bodega_id: new FormControl<string | null>(null, [Validators.required]),
     proyecto_id: new FormControl<string | null>(null),
     destino_almacen_id: new FormControl<string | null>(null), // AL10
+    ubicacion_origen_id: new FormControl<string | null>(null), // EB-09 — sub-almacén de origen (solo si el almacén tiene más de una)
     motivo: new FormControl<string | null>(null, [Validators.required]),
     fecha: new FormControl<string>(this.today, [Validators.required]),
     responsable: new FormControl<string | null>(null),
@@ -459,6 +460,7 @@ export class Salidas implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((id) => {
         this.loadStockForBodega(id);
+        void this.cargarUbicacionesOrigen(id);
         this.loadReceptores(); // AT16 — el vínculo receptor↔almacén influye en la lista
         if (this.wizardConduceOn()) this.loadDespachantes(); // AV5 — vinculados primero
       });
@@ -581,6 +583,27 @@ export class Salidas implements OnInit {
   }
 
   /** Carga el mapa de stock por artículo de la bodega seleccionada (para el picker). */
+  /** EB-09 — ubicaciones del almacén de origen. Solo se muestra el selector si hay más de una (hoy ninguna bodega las tiene). */
+  ubicacionesOrigen = signal<UbicacionOrigenOpcion[]>([]);
+  async cargarUbicacionesOrigen(bodegaId: string | null) {
+    this.form.controls.ubicacion_origen_id.setValue(null);
+    if (!bodegaId) {
+      this.ubicacionesOrigen.set([]);
+      return;
+    }
+    try {
+      const lista = await this.salidasService.ubicacionesDeBodega(bodegaId);
+      // Respuesta tardía de otro almacén: se descarta.
+      if (this.form.controls.bodega_id.value !== bodegaId) return;
+      this.ubicacionesOrigen.set(lista);
+      // La conveniencia es el preseleccionado (la principal), no el filtro: se pueden elegir todas.
+      const principal = lista.find((u) => u.principal);
+      if (lista.length > 1 && principal) this.form.controls.ubicacion_origen_id.setValue(principal.id);
+    } catch {
+      this.ubicacionesOrigen.set([]); // sin ubicaciones = comportamiento de siempre (la del almacén)
+    }
+  }
+
   private async loadStockForBodega(bodegaId: string | null) {
     if (!bodegaId) {
       this.stockMap.set({});
@@ -1153,6 +1176,7 @@ export class Salidas implements OnInit {
           bodega_id: v.bodega_id!,
           proyecto_id: v.motivo === 'uso_proyecto' ? (v.proyecto_id ?? null) : null,
           destino_almacen_id: v.motivo === 'traslado_almacen' ? (v.destino_almacen_id ?? null) : null,
+          ubicacion_origen_id: this.ubicacionesOrigen().length > 1 ? (v.ubicacion_origen_id ?? null) : null,
           motivo: v.motivo!,
           fecha: v.fecha!,
           responsable: v.responsable ?? null,
