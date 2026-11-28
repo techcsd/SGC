@@ -3,6 +3,8 @@ import { FechaPipe } from '../../../shared/i18n/fecha.pipe';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ClaudeSkillsService } from '../../../shared/services/claude-skills.service';
 import { UserService } from '../../core/services/user.service';
+import { SupabaseService } from '../../core/services/supabase.service';
+import { RouterLink } from '@angular/router';
 import { ToastService } from '../../../shared/services/toast.service';
 import {
   ClaudeSkill, ClaudePack, ClaudeProgreso, ClaudeEncuestaRespuesta, ClaudeOrgInfo, ClaudeSkillVersion,
@@ -12,7 +14,18 @@ import { AdminClaude } from '../admin/claude/admin-claude';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 
-type Pestana = 'inicio' | 'skills' | 'crear' | 'auditoria';
+const TITULO_BORRADOR: Record<string, string> = {
+  proponer_mantenimiento: 'Mantenimiento de vehículo',
+  proponer_bitacora: 'Bitácora de obra',
+  proponer_tarea: 'Tarea',
+  proponer_requisicion: 'Requisición',
+  proponer_conduce: 'Conduce',
+  proponer_ruta: 'Ruta de transporte',
+  proponer_orden_de_compra: 'Orden de compra',
+  proponer_entrada_inventario: 'Entrada de inventario',
+};
+
+type Pestana = 'inicio' | 'borradores' | 'skills' | 'crear' | 'auditoria';
 type SubAuditoria = 'tecnica' | 'encuesta' | 'organizacion' | 'conexiones';
 
 interface PlantillaSkill { id: string; label: string; pasos: string; ejemplo: string }
@@ -48,7 +61,7 @@ const PLANTILLAS_SKILL: PlantillaSkill[] = [
  *  conexiones (Auditoría › Conexiones) por composición — ningún componente se borra. */
 @Component({
   selector: 'app-claude',
-  imports: [ConfiguracionClaude, AdminClaude, TranslatePipe, FechaPipe],
+  imports: [ConfiguracionClaude, AdminClaude, TranslatePipe, FechaPipe, RouterLink],
   templateUrl: './claude.html',
   styleUrl: './claude.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,6 +69,7 @@ const PLANTILLAS_SKILL: PlantillaSkill[] = [
 export class ClaudeModulo implements OnInit {
   private service = inject(ClaudeSkillsService);
   private userService = inject(UserService);
+  private supabase = inject(SupabaseService);
   private toast = inject(ToastService);
   private i18n = inject(I18nService);
   private route = inject(ActivatedRoute);
@@ -216,10 +230,32 @@ export class ClaudeModulo implements OnInit {
     return `---\nname: ${slug}\ndescription: ${desc}\n---\n# Qué hace\n${this.crearQueHace() || '…'}\n\n# Pasos\n${this.crearPasos() || '…'}\n\n# Ejemplo\n${this.crearEjemplo() || '…'}\n`;
   });
 
+  // EB-13 (R-06): «no veo el módulo de borrador». Lista de lo que Claude preparó y espera confirmación (caduca en 24 h).
+  borradores = signal<{ id: string; tool: string; resumen: string | null; creado_en: string; expira_en: string }[]>([]);
+  cargandoBorradores = signal(false);
+  tituloBorrador(tool: string): string {
+    return this.i18n.t(TITULO_BORRADOR[tool] ?? 'Borrador de Claude');
+  }
+  async cargarBorradores() {
+    this.cargandoBorradores.set(true);
+    try {
+      const { data, error } = await this.supabase.client.from('claude_borradores')
+        .select('id,tool,resumen,creado_en,expira_en').eq('estado', 'pendiente')
+        .gt('expira_en', new Date().toISOString()).order('creado_en', { ascending: false }).limit(50);
+      if (error) throw new Error(error.message);
+      this.borradores.set(data ?? []);
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudieron cargar los borradores'), e instanceof Error ? e.message : undefined);
+    } finally {
+      this.cargandoBorradores.set(false);
+    }
+  }
+
   async ngOnInit() {
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as Pestana | null;
     if (tabParam) this.pestana.set(tabParam);
     await this.cargarTodo();
+    if (this.pestana() === 'borradores') void this.cargarBorradores();
   }
 
   async cargarTodo() {
@@ -241,6 +277,7 @@ export class ClaudeModulo implements OnInit {
   cambiarPestana(p: Pestana) {
     this.pestana.set(p);
     void this.router.navigate([], { queryParams: { tab: p }, queryParamsHandling: 'merge' });
+    if (p === 'borradores') void this.cargarBorradores();
     if (p === 'auditoria' && this.subAuditoria() === 'encuesta') void this.cargarEncuesta();
     if (p === 'auditoria' && this.subAuditoria() === 'organizacion') void this.cargarOrg();
   }

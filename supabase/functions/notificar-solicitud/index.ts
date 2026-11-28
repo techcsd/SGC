@@ -250,7 +250,7 @@ Deno.serve(async (req: Request) => {
 
     // DX4 — la traza en notif_entregas se escribe SIEMPRE (también en fallo/omisión), para que
     // «¿llegó el correo de esta requisición?» tenga respuesta en Pulso/Tecnología. Nunca bloquea.
-    const trazarEvento = async (estado: "fallida" | "omitida", motivo: string, filas?: { usuario_id: string | null; email: string | null }[], titulo = "") => {
+    const trazarEvento = async (estado: "fallida" | "omitida" | "en_espera", motivo: string, filas?: { usuario_id: string | null; email: string | null }[], titulo = "") => {
       try {
         const base = (filas && filas.length ? filas : [{ usuario_id: null, email: null }]);
         await supabase.from("notif_entregas").insert(base.map((r) => ({
@@ -461,8 +461,22 @@ Deno.serve(async (req: Request) => {
       const text = await res.text();
       // DX4 — cuota agotada de Resend (diaria/mensual): motivo propio para que Tecnología lo vea en Pulso al instante.
       const cuota = /quota_exceeded|reached your (daily|monthly)/i.exec(text)?.[0] ? (/monthly/i.test(text) ? "cuota_mensual" : "cuota_diaria") : null;
-      await trazarEvento("fallida", cuota ? `resend:${cuota}` : `resend:${res.status}`, incluidos.map((r) => ({ usuario_id: r.usuario_id, email: r.email })), String(subject ?? ""));
-      return json({ error: `Resend error: ${text}`, error_code: cuota ? "resend_cuota" : "resend_error" }, 502);
+      // EB-10 — por cuota NO es un error: el correo queda «en espera» y correos-reintentar lo manda al restablecerse el servicio.
+      if (cuota) {
+        let guardado = false;
+        try {
+          const { error: eEsp } = await supabase.from("correos_en_espera").insert({
+            tipo: `solicitud_${tipo}`, destinos: to, asunto: String(subject ?? ""), html: String(html ?? ""),
+            sin_adjuntos: !!attachments, motivo: `resend:${cuota}`,
+          });
+          guardado = !eEsp;
+        } catch (_) { /* si no se pudo guardar, cae a fallida */ }
+        await trazarEvento(guardado ? "en_espera" : "fallida", `resend:${cuota}`, incluidos.map((r) => ({ usuario_id: r.usuario_id, email: r.email })), String(subject ?? ""));
+        if (guardado) return json({ queued: true, en_espera: true, mensaje: "El correo saldrá cuando se restablezca el servicio.", error_code: "resend_cuota_en_espera" }, 202);
+        return json({ error: `Resend error: ${text}`, error_code: "resend_cuota" }, 502);
+      }
+      await trazarEvento("fallida", `resend:${res.status}`, incluidos.map((r) => ({ usuario_id: r.usuario_id, email: r.email })), String(subject ?? ""));
+      return json({ error: `Resend error: ${text}`, error_code: "resend_error" }, 502);
     }
 
     // Traza de entrega (best-effort, nunca bloquea): incluidos + omitidos.

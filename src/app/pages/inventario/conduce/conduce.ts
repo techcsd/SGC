@@ -30,6 +30,8 @@ import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { ConduceQrService } from '../../../../shared/services/conduce-qr.service';
 import { ConducePdfService } from '../../../../shared/services/conduce-pdf.service';
+import { motivoOdooLegible } from '../../../../shared/utils/motivo-odoo.util';
+import { descargarBlob, nombreArchivoSeguro } from '../../../../shared/utils/descargar-archivo.util';
 
 interface ItemCierre {
   detalle_id: string;
@@ -75,6 +77,11 @@ export class Conduce implements OnInit {
   odooSync = signal<OdooSyncSalida | null>(null);
   reintentandoOdoo = signal(false);
   puedeReintentarOdoo = computed(() => this.esAdmin() || this.userService.esTecnologia());
+  /** EB-13 — motivo legible + acción siguiente; un conduce sin publicar nunca queda mudo. */
+  motivoOdoo(o: { odoo_sync_estado: string; odoo_sync_error?: string | null }) {
+    if (o.odoo_sync_estado === 'sincronizado') return null;
+    return motivoOdooLegible(o.odoo_sync_estado, o.odoo_sync_error, (k) => this.i18n.t(k));
+  }
   odooSyncEtiqueta: Record<string, string> = { pendiente: 'Pendiente', sincronizado: 'Sincronizado', incierto: 'Por verificar', error: 'Con error' };
 
   formatFecha = formatFechaDisplay;
@@ -765,6 +772,24 @@ export class Conduce implements OnInit {
       this.cierreError.set(e instanceof Error ? humanizeError(e).mensaje : 'No se pudo registrar la entrega.');
     } finally {
       this.guardandoCierre.set(false);
+    }
+  }
+
+  readonly descargandoPdf = signal(false);
+
+  /** EB-9 — «Descargar PDF»: genera el PDF en memoria y lo guarda como archivo (no abre pestaña vacía). */
+  async descargarPdf() {
+    const s = this.salida();
+    if (!s || this.descargandoPdf()) return;
+    this.descargandoPdf.set(true);
+    try {
+      const firmas = [this.firmaEmisor(), this.firmaReceptor()].filter((f): f is FirmaConUrl => !!f);
+      const blob = await this.conducePdf.generarBlob(s, firmas);
+      descargarBlob(blob, nombreArchivoSeguro(`conduce-${conduceNumero(s.id)}`, 'pdf'));
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo generar el PDF'), e instanceof Error ? e.message : undefined);
+    } finally {
+      this.descargandoPdf.set(false);
     }
   }
 
