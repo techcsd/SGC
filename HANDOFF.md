@@ -1,5 +1,12 @@
 # HANDOFF — SGC
 
+## ✅ 28-nov-2026 — Ronda 27-nov (PROMPT-158, EB): Odoo 19 + ubicaciones + cola + reportes (web 1.225.2 y 1.226.0 EN PROD)
+- **Causa raíz de «ningún conduce llega a Odoo desde el 25-nov»:** Odoo 19 cambió campos (`move_ids`, `stock.move` sin `name`, `uom.uom` sin categoría, `product` sin `uom_po_id`, PO `note`/`product_uom_id`). Hotfix 1.225.2 + test de contrato `fields_get` (`ODOO_CONTRACT_TEST=1`). Handler común `edge-seguro`.
+- **1.226.0:** cola Odoo con SLO honesto y alerta (`odoo_cola_estado`), motivo legible de sincronización, ubicaciones por almacén y por obra (`bodega_ubicaciones`, `stock_por_ubicacion`, `obra_ubicaciones`; homologación con árbol y «principal»), anular conduce respeta el outbox, correos en espera por cuota de Resend (`correos_en_espera` + edge `correos-reintentar` + crons), Imprimir/Descargar PDF, descarga real de fotos (lightbox), cobertura de requisición con el artículo despachado (EB8), pestaña «Borradores» en Claude.
+- **Migraciones en prod (ledger):** `2026-11-28-eb-cola-odoo-slo-alerta`, `-eb-ubicaciones`, `-eb-cuarentena-deprecacion`, `-eb-correos-en-espera`, `-eb-anular-conduce-outbox` (reversas en `sql/_reversa/`, NO ejecutadas).
+- **Pendiente (ver `docs/EB-BACKLOG.md`):** reintento de los 2 conduces atascados (script listo, sin ejecutar), selector de ubicación en pantallas, F4 flujo de dañado, F7, reenvío de correos, ubicaciones de obra por Chai. Oficina 3D (F8) en PR aparte a dev.
+- **Reportes:** 8 reportes de Soporte pasaron a `en_progreso` con nota; ninguno se cerró (R-01 espera el caso ARNES).
+
 ## ✅ 27-nov-2026 — Agentes autónomos: primera promoción real a prod (release 1.225.1)
 
 **En dev / En prod:** web 1.225.1 en ambos (PR #315). Primera promoción real: tarea 9cc18134 (docs) → PR #310 a dev → PR #311 a main → health de prod OK, sin reversión, tarea en_prod.
