@@ -1422,3 +1422,13 @@ Web: directorio `/tecnologia/proveedores` (submódulo `tecnologia.proveedores`; 
 - **La app nativa NUNCA se publica sola:** APK/AAB/TestFlight/tiendas son zona roja (`nativo_tiendas`) en ambos repos; en csd-app el llamador no incluye ninguna promoción, solo el lado «PR a dev».
 - **Paridad en el Guardián:** G2 revisa explícitamente «¿web ↔ app quedan consistentes?»; si el arreglo exige tocar el otro repo, rechaza con ese motivo y el Ingeniero abre tarea para el otro repo en vez de fingir que quedó resuelto.
 - **Revisar en tiendas/política (CI13):** el Ingeniero envía texto de reportes a Anthropic (ya listado como procesador de IA); GitHub Actions y Vercel (lectura de estado) son terceros del proceso de desarrollo, no de datos de usuarios finales. Si se activa la verificación de errores (`ERRORES_CONTEO_URL`), solo viajan conteos.
+
+## Ronda EB (28-nov-2026) — filas web ↔ app
+| Tema | Web | App (PROMPT-159) |
+|---|---|---|
+| Imprimir / Descargar PDF del conduce | hecho (1.226.0) | pendiente |
+| Descarga de fotos (lightbox) | hecho (1.226.0) | verificar visor |
+| Ubicaciones del almacén | RPC `stock_por_bodega_ubicacion` + homologación | consumir el mismo RPC |
+| Motivo legible de sync Odoo en el conduce | hecho | pendiente |
+| Borradores de Claude | pestaña en módulo Claude | n/a |
+| Cuarentena | deprecada (aditivo); sigue activa | retirar cuando F4 cierre |

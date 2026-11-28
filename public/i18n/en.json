@@ -9294,5 +9294,16 @@
   "Tarea reintentada": "Task retried",
   "Tarea rechazada": "Task rejected",
   "Ver la oficina en 3D": "View the office in 3D",
-  "Se revirtió un cambio en producción": "A change in production was rolled back"
+  "Se revirtió un cambio en producción": "A change in production was rolled back",
+  "Ubicaciones por almacén": "Locations by warehouse",
+  "El stock del almacén es la suma de sus ubicaciones. La principal es la que se elige por defecto en conduces, entradas y conteos.": "Warehouse stock is the sum of its locations. The main one is picked by default in delivery notes, receipts and counts.",
+  "Ningún almacén tiene subdivisiones en Odoo todavía: cada uno cuenta como una sola ubicación.": "No warehouse has subdivisions in Odoo yet: each one counts as a single location.",
+  "Marcar como principal": "Mark as main",
+  "Obras y su ubicación en Odoo": "Sites and their location in Odoo",
+  "{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que Chai la cree y se vincule.": "{n} site(s) without a location in Odoo: their delivery notes stay «pending site location» until Chai creates it and it is linked.",
+  "Ubicación en Odoo": "Odoo location",
+  "Vinculada": "Linked",
+  "Falta crearla en Odoo": "Must be created in Odoo",
+  "Ubicación principal actualizada": "Main location updated",
+  "No se pudo marcar la principal": "Could not mark the main location"
 }

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { BodegaOdooFila, CuentaAnaliticaFila, OdooHomologacionService, PropuestaCatalogoFila, PropuestaMaestroFila } from '../../../../shared/services/odoo-homologacion.service';
+import { BodegaOdooFila, BodegaUbicacionFila, ObraUbicacionFila, CuentaAnaliticaFila, OdooHomologacionService, PropuestaCatalogoFila, PropuestaMaestroFila } from '../../../../shared/services/odoo-homologacion.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { DecimalPipe } from '@angular/common';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
@@ -24,6 +24,15 @@ export class TecOdooHomologacion implements OnInit {
   bodegas = signal<BodegaOdooFila[]>([]);
   propuestas = signal<PropuestaCatalogoFila[]>([]);
   maestros = signal<PropuestaMaestroFila[]>([]);
+  ubicaciones = signal<BodegaUbicacionFila[]>([]);
+  obras = signal<ObraUbicacionFila[]>([]);
+  obrasSinUbicacion = computed(() => this.obras().filter((o) => o.odoo_location_id == null));
+  /** Almacenes con mas de una ubicacion activa (solo esos necesitan arbol / principal). */
+  almacenesConUbicaciones = computed(() => {
+    const por = new Map<string, BodegaUbicacionFila[]>();
+    for (const u of this.ubicaciones()) por.set(u.bodega_id, [...(por.get(u.bodega_id) ?? []), u]);
+    return this.bodegas().filter((b) => (por.get(b.id)?.length ?? 0) > 1).map((b) => ({ bodega: b, filas: por.get(b.id)! }));
+  });
   loading = signal(true);
   error = signal('');
   trabajando = signal<string | null>(null);
@@ -41,7 +50,9 @@ export class TecOdooHomologacion implements OnInit {
     this.loading.set(true);
     this.error.set('');
     try {
-      const [c, b, p, m] = await Promise.all([this.svc.cuentasAnaliticas(), this.svc.bodegas(), this.svc.propuestasCatalogo(), this.svc.propuestasMaestros()]);
+      const [c, b, p, m, ub, ob] = await Promise.all([this.svc.cuentasAnaliticas(), this.svc.bodegas(), this.svc.propuestasCatalogo(), this.svc.propuestasMaestros(), this.svc.ubicacionesBodega(), this.svc.obrasUbicacion()]);
+      this.ubicaciones.set(ub);
+      this.obras.set(ob);
       this.cuentas.set(c);
       this.propuestas.set(p);
       this.maestros.set(m);
@@ -50,6 +61,25 @@ export class TecOdooHomologacion implements OnInit {
       this.error.set(presentarError(e, { pantalla: 'la homologación' }).mensajeUsuario);
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  /** Sangria del arbol segun los niveles de la ruta (WH/Almacen/Metales = 1). */
+  nivel(u: BodegaUbicacionFila): number {
+    return Math.max(0, (u.ruta ?? '').split('/').length - 2);
+  }
+
+  async marcarPrincipal(u: BodegaUbicacionFila) {
+    if (this.trabajando()) return;
+    this.trabajando.set(u.id);
+    try {
+      await this.svc.marcarUbicacionPrincipal(u.id);
+      this.toast.success(this.i18n.t('Ubicación principal actualizada'));
+      await this.cargar();
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo marcar la principal'), e instanceof Error ? e.message : undefined);
+    } finally {
+      this.trabajando.set(null);
     }
   }
 
