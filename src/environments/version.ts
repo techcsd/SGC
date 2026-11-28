@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.225.2';
-export const APP_VERSION_TITULO: string | null = "Odoo 19: los conduces vuelven a llegar a Odoo y Unidades abre de nuevo";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"arreglo","m":"Inventario","d":"Los conduces y traslados vuelven a publicarse en Odoo: Odoo 19 cambió el nombre de varios campos y SGC seguía usando los de la versión anterior."},{"t":"arreglo","m":"Administración","d":"Administración › Unidades vuelve a cargar las unidades de medida desde Odoo (ya no muestra categoría, porque Odoo 19 no la usa)."},{"t":"arreglo","m":"Compras","d":"La búsqueda de productos para órdenes de compra y las notas y unidades de las líneas de la orden se ajustaron a Odoo 19."},{"t":"mejora","m":"Tecnología","d":"Cuando un servicio falla por dentro ahora se muestra el motivo real con una referencia para Tecnología, en vez de «no se pudo contactar el servicio»."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/5ea116a";
+export const APP_VERSION = '1.227.0';
+export const APP_VERSION_TITULO: string | null = "Oficina de Agentes en 3D y pausa por agente";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Tecnología","d":"Oficina 3D: ves en vivo qué hace cada agente en una escena, con una lista equivalente para quien no use 3D."},{"t":"nuevo","m":"Tecnología","d":"Pausa por agente con auditoría: pausar a uno no frena a los demás (el interruptor global de pausa total sigue funcionando)."},{"t":"arreglo","m":"Tecnología","d":"La reversión automática de una promoción a producción ahora usa los campos y transiciones válidos; antes fallaba sin avisar."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/435ea51";

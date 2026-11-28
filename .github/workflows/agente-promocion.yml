@@ -378,9 +378,11 @@ jobs:
             # reversión de emergencia: no espera checks (el revert devuelve main al estado ya verificado)
             gh pr merge "${URL##*/}" --repo "${{ github.repository }}" --squash --admin || gh pr merge "${URL##*/}" --repo "${{ github.repository }}" --squash --auto
           fi
-          node "$G/rpc.mjs" ing_tarea_actualizar "{\"p_id\":\"$TAREA\",\"p_estado\":\"revertida\",\"p_patch\":{\"motivo_reversion\":$(printf '%s' "$DETALLE" | jq -Rs .),\"revert_automatico\":$([ -z "$REVFAIL" ] && echo true || echo false)}}" >/dev/null
+          # en_revision -> revertida NO es transición válida: igual que en el éxito, pasa primero a en_dev (si ya está ahí, el error se ignora)
+          node "$G/rpc.mjs" ing_tarea_actualizar "{\"p_id\":\"$TAREA\",\"p_estado\":\"en_dev\"}" >/dev/null 2>&1 || true
+          node "$G/rpc.mjs" ing_tarea_actualizar "{\"p_id\":\"$TAREA\",\"p_estado\":\"revertida\",\"p_patch\":{\"motivo\":$(printf 'Revertida%s: %s' "$([ -n "$REVFAIL" ] && echo ' (revertir a mano el commit)')" "$DETALLE" | jq -Rs .)}}" >/dev/null
           # apagar el interruptor y avisar a Xaviel (el manejo de estos tipos de evento lo hace la RPC/edge del Ingeniero)
-          node "$G/rpc.mjs" ing_evento_registrar "{\"p_tarea\":\"$TAREA\",\"p_tipo\":\"apagar_auto_prod\",\"p_detalle\":{\"motivo\":$(printf '%s' "$DETALLE" | jq -Rs .)},\"p_costo_usd\":0}" >/dev/null
-          node "$G/rpc.mjs" ing_evento_registrar "{\"p_tarea\":\"$TAREA\",\"p_tipo\":\"aviso_xaviel\",\"p_detalle\":{\"asunto\":\"Reversión automática en prod\",\"motivo\":$(printf '%s' "$DETALLE" | jq -Rs .)},\"p_costo_usd\":0}" >/dev/null
+          node "$G/rpc.mjs" ing_evento_registrar "{\"p_tarea\":\"$TAREA\",\"p_tipo\":\"apagar_auto_prod\",\"p_detalle\":{\"resumen\":\"Auto-prod apagado por una reversión\",\"estado\":\"error\",\"motivo\":$(printf '%s' "$DETALLE" | jq -Rs .)},\"p_costo_usd\":0}" >/dev/null
+          node "$G/rpc.mjs" ing_evento_registrar "{\"p_tarea\":\"$TAREA\",\"p_tipo\":\"aviso_xaviel\",\"p_detalle\":{\"resumen\":\"Reversión automática en prod\",\"estado\":\"error\",\"asunto\":\"Reversión automática en prod\",\"motivo\":$(printf '%s' "$DETALLE" | jq -Rs .)},\"p_costo_usd\":0}" >/dev/null
           echo "::error::Reversión automática ejecutada. agentes_auto_prod debe quedar APAGADO. Motivo: $DETALLE"
           exit 1

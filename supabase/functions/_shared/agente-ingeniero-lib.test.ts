@@ -199,3 +199,9 @@ Deno.test("payloadDispatch: con repo completo manda owner/nombre (lo que compara
   assertEquals(payloadDispatch({ id: "abc", repo: "csd-app" }, "techcsd/csd-app").client_payload.repo, "techcsd/csd-app");
   assertEquals(payloadDispatch({ id: "abc", repo: "sgc" }, repoGithub("sgc")).client_payload.repo, "techcsd/SGC");
 });
+
+Deno.test("frenoGlobal: EB-F8 el Ingeniero pausado frena el despacho (despues de la pausa total)", () => {
+  assertEquals(frenoGlobal({ ...CONFIG_DEFECTO, agente_ingeniero_pausado: true }, dia0), "agente_pausado");
+  assertEquals(frenoGlobal({ ...CONFIG_DEFECTO, agentes_pausa_total: true, agente_ingeniero_pausado: true }, dia0), "pausa_total");
+  assertEquals(normalizarConfig({ agente_ingeniero_pausado: true }).agente_ingeniero_pausado, true);
+});
