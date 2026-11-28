@@ -136,7 +136,7 @@
 </div>
 
 <h2 class="oh-h2">{{ 'Obras y su ubicación en Odoo' | t }}</h2>
-<p class="oh-lead">{{ i18n.t('{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que Chai la cree y se vincule.', { n: obrasSinUbicacion().length }) }}</p>
+<p class="oh-lead">{{ i18n.t('{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que se cree y se vincule.', { n: obrasSinUbicacion().length }) }}</p>
 <div class="table-wrapper sgc-card">
   @if (loading()) {
     <app-skeleton variant="table" [rows]="4" />
@@ -151,6 +151,7 @@
               <td>
                 @if (o.odoo_location_id != null) {
                   <span class="badge badge--success">{{ 'Vinculada' | t }} · {{ o.odoo_location_id }}</span>
+                  @if (o.via === 'almacen') { <span class="text-muted">{{ 'Es el almacén de la obra' | t }}</span> }
                 } @else {
                   <span class="badge badge--warning">{{ 'Falta crearla en Odoo' | t }}</span>
                 }

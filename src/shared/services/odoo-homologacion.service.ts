@@ -33,6 +33,8 @@ export interface ObraUbicacionFila {
   proyecto_id: string;
   nombre: string;
   odoo_location_id: number | null;
+  /** De dónde sale la ubicación: fila propia de la obra, o el almacén de la obra (que ya está vinculado con Odoo). */
+  via?: 'obra' | 'almacen' | null;
 }
 
 export interface BodegaOdooFila {
@@ -116,14 +118,23 @@ export class OdooHomologacionService {
   }
 
   async obrasUbicacion(): Promise<ObraUbicacionFila[]> {
-    const [{ data: obras, error: e1 }, { data: ubic, error: e2 }] = await Promise.all([
+    const [{ data: obras, error: e1 }, { data: ubic, error: e2 }, { data: alm, error: e3 }] = await Promise.all([
       this.supabase.client.from('proyectos').select('id, nombre').eq('es_prueba', false).order('nombre'),
       this.supabase.client.from('obra_ubicaciones').select('proyecto_id, odoo_location_id').eq('activa', true),
+      this.supabase.client.from('bodegas').select('proyecto_id, odoo_location_id').eq('activo', true).not('proyecto_id', 'is', null).not('odoo_location_id', 'is', null),
     ]);
     if (e1) throw new Error(e1.message);
     if (e2) throw new Error(e2.message);
-    const mapa = new Map((ubic ?? []).map((u) => [u.proyecto_id as string, u.odoo_location_id as number]));
-    return (obras ?? []).map((o) => ({ proyecto_id: o.id as string, nombre: o.nombre as string, odoo_location_id: mapa.get(o.id as string) ?? null }));
+    if (e3) throw new Error(e3.message);
+    const propia = new Map((ubic ?? []).map((u) => [u.proyecto_id as string, u.odoo_location_id as number]));
+    // El conduce a una obra sin fila propia va al almacén de la obra (odoo-sync): esa obra YA tiene ubicación en Odoo.
+    const almacen = new Map<string, number>();
+    for (const b of alm ?? []) if (!almacen.has(b.proyecto_id as string)) almacen.set(b.proyecto_id as string, b.odoo_location_id as number);
+    return (obras ?? []).map((o) => {
+      const id = o.id as string;
+      const loc = propia.get(id) ?? almacen.get(id) ?? null;
+      return { proyecto_id: id, nombre: o.nombre as string, odoo_location_id: loc, via: propia.has(id) ? 'obra' : almacen.has(id) ? 'almacen' : null } as ObraUbicacionFila;
+    });
   }
 
   async propuestasCatalogo(): Promise<PropuestaCatalogoFila[]> {

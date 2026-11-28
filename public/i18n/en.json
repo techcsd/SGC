@@ -9321,5 +9321,7 @@
   "Selecciona el proveedor o taller.": "Select the supplier or workshop.",
   "Material recibido y registrado": "Material received and registered",
   "(solicitud con fotos → recepción → baja, devolución o reparación, con auditoría).": "(request with photos → receipt → write-off, return or repair, with audit trail).",
-  "Es material dañado que vuelve al almacén (se registra como retiro de material dañado)": "It is damaged material coming back to the warehouse (recorded as a damaged-material withdrawal)"
+  "Es material dañado que vuelve al almacén (se registra como retiro de material dañado)": "It is damaged material coming back to the warehouse (recorded as a damaged-material withdrawal)",
+  "{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que se cree y se vincule.": "{n} site(s) without a location in Odoo: their delivery notes stay «pending site location» until it is created and linked.",
+  "Es el almacén de la obra": "It is the site's warehouse"
 }

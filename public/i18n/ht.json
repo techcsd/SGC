@@ -9320,5 +9320,7 @@
   "Selecciona el proveedor o taller.": "Chwazi founisè a oswa atelye a.",
   "Material recibido y registrado": "Materyèl resevwa epi anrejistre",
   "(solicitud con fotos → recepción → baja, devolución o reparación, con auditoría).": "(demann ak foto → resepsyon → retire, retounen oswa reparasyon, ak odit).",
-  "Es material dañado que vuelve al almacén (se registra como retiro de material dañado)": "Se materyèl domaje ki tounen nan depo a (anrejistre kòm retrè materyèl domaje)"
+  "Es material dañado que vuelve al almacén (se registra como retiro de material dañado)": "Se materyèl domaje ki tounen nan depo a (anrejistre kòm retrè materyèl domaje)",
+  "{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que se cree y se vincule.": "{n} chantye san kote nan Odoo: konduit yo rete «ap tann kote chantye» jiskaske yo kreye l epi lye l.",
+  "Es el almacén de la obra": "Se depo chantye a"
 }

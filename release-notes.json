@@ -6800,6 +6800,12 @@
         }
       ]
     },
+    "1.234.0": {
+      "titulo": "Obras: la ubicación en Odoo se muestra bien",
+      "cambios": [
+        { "t": "arreglo", "m": "Tecnología", "d": "En Homologación con Odoo, una obra cuyo almacén ya está vinculado con Odoo aparece como «Vinculada» (antes decía «Falta crearla en Odoo» aunque sus conduces ya llegaban a ese almacén)." }
+      ]
+    },
     "1.233.0": {
       "titulo": "Retiro de material dañado sin cuarentena",
       "cambios": [
