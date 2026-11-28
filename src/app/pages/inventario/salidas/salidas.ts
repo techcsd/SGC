@@ -464,6 +464,12 @@ export class Salidas implements OnInit {
         this.loadReceptores(); // AT16 — el vínculo receptor↔almacén influye en la lista
         if (this.wizardConduceOn()) this.loadDespachantes(); // AV5 — vinculados primero
       });
+    // EB-09 — al cambiar la ubicación de origen, las existencias mostradas (y validadas) son las de esa ubicación.
+    this.form.controls.ubicacion_origen_id.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        if (this.ubicacionesOrigen().length > 1) void this.loadStockForBodega(this.form.controls.bodega_id.value);
+      });
     // AT16 — refresca los receptores elegibles al cambiar la obra destino.
     this.form.controls.proyecto_id.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -586,6 +592,7 @@ export class Salidas implements OnInit {
   /** EB-09 — ubicaciones del almacén de origen. Solo se muestra el selector si hay más de una (hoy ninguna bodega las tiene). */
   ubicacionesOrigen = signal<UbicacionOrigenOpcion[]>([]);
   async cargarUbicacionesOrigen(bodegaId: string | null) {
+    this.ubicacionesOrigen.set([]);
     this.form.controls.ubicacion_origen_id.setValue(null);
     if (!bodegaId) {
       this.ubicacionesOrigen.set([]);
@@ -623,7 +630,8 @@ export class Salidas implements OnInit {
           this.stockOrigen.set('odoo');
           return;
         }
-        const r = await this.odooApi.disponibleBodega(bodegaId, ids, true);
+        const ubic = this.ubicacionesOrigen().length > 1 ? this.form.controls.ubicacion_origen_id.value : null;
+        const r = await this.odooApi.disponibleBodega(bodegaId, ids, true, ubic);
         const mapa: Record<string, number> = {};
         for (const f of r.data.filas) mapa[f.articulo_id] = f.disponible;
         this.stockMap.set(mapa);

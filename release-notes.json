@@ -6800,6 +6800,13 @@
         }
       ]
     },
+    "1.230.0": {
+      "titulo": "Devolución a proveedor y existencias por ubicación",
+      "cambios": [
+        { "t": "arreglo", "m": "Inventario", "d": "Una «Devolución a proveedor» ya sale hacia la ubicación de Proveedores de Odoo; antes el material quedaba en tránsito como pendiente de ubicación de obra." },
+        { "t": "mejora", "m": "Inventario", "d": "Si eliges una ubicación de origen en el conduce, las existencias que ves y que se validan son las de esa ubicación, no las del almacén completo." }
+      ]
+    },
     "1.229.0": {
       "titulo": "Ubicación en entradas y requisiciones",
       "cambios": [
