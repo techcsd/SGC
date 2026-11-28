@@ -228,3 +228,6 @@ verify_jwt = false
 # DS-34 — QR del conduce (token HMAC). Sesion validada dentro.
 [functions.conduce-qr]
 verify_jwt = true
+
+[functions.correos-reintentar]
+verify_jwt = false

@@ -9177,5 +9177,9 @@
   "El evento pendiente más viejo espera {min} min y hay {n} en cola: el SLO no se puede dar por cumplido.": "Evènman an datant ki an tann pi lontan ap tann depi {min} min epi gen {n} nan kòl la: nou pa ka di SLO a respekte.",
   "Solo {n} muestra(s) en 7 días (se necesitan {m}): no hay base para decir que cumple.": "Sèlman {n} echantiyon nan 7 jou ({m} nesesè): pa gen baz pou di li respekte.",
   "Atascada": "Bloke",
-  "Odoo cambió de versión y SGC usaba un campo antiguo. Ya se corrigió: reintenta.": "Odoo chanje vèsyon e SGC t ap itilize yon ansyen jaden. Sa korije deja: eseye ankò."
+  "Odoo cambió de versión y SGC usaba un campo antiguo. Ya se corrigió: reintenta.": "Odoo chanje vèsyon e SGC t ap itilize yon ansyen jaden. Sa korije deja: eseye ankò.",
+  "Descargar PDF": "Telechaje PDF",
+  "No se pudo generar el PDF": "Pa t kapab jenere PDF la",
+  "En espera (cuota)": "Nan datant (kota)",
+  "El correo saldrá cuando se restablezca el servicio.": "Imèl la ap voye lè sèvis la retounen."
 }

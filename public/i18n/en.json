@@ -9178,5 +9178,9 @@
   "El evento pendiente más viejo espera {min} min y hay {n} en cola: el SLO no se puede dar por cumplido.": "The oldest pending event has been waiting {min} min and there are {n} in the queue: the SLO cannot be considered met.",
   "Solo {n} muestra(s) en 7 días (se necesitan {m}): no hay base para decir que cumple.": "Only {n} sample(s) in 7 days ({m} needed): there is no basis to say it is met.",
   "Atascada": "Stuck",
-  "Odoo cambió de versión y SGC usaba un campo antiguo. Ya se corrigió: reintenta.": "Odoo changed version and SGC was using an old field. It is already fixed: retry."
+  "Odoo cambió de versión y SGC usaba un campo antiguo. Ya se corrigió: reintenta.": "Odoo changed version and SGC was using an old field. It is already fixed: retry.",
+  "Descargar PDF": "Download PDF",
+  "No se pudo generar el PDF": "Could not generate the PDF",
+  "En espera (cuota)": "On hold (quota)",
+  "El correo saldrá cuando se restablezca el servicio.": "The email will be sent when the service is restored."
 }

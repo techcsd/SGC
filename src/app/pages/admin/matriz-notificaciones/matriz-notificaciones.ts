@@ -341,10 +341,10 @@ export class AdminMatrizNotificaciones implements OnInit {
     }
   }
   estadoEntregaBadge(e: string): string {
-    return e === 'enviada' || e === 'entregada' ? 'success' : e === 'fallida' ? 'danger' : 'neutral';
+    return e === 'enviada' || e === 'entregada' ? 'success' : e === 'fallida' ? 'danger' : e === 'en_espera' ? 'warning' : 'neutral';
   }
   estadoEntregaLabel(e: string): string {
-    return { enviada: 'Enviada', entregada: 'Entregada', fallida: 'Fallida', omitida: 'Omitida' }[e] ?? e;
+    return { enviada: 'Enviada', entregada: 'Entregada', fallida: 'Fallida', omitida: 'Omitida', en_espera: 'En espera (cuota)' }[e] ?? e;
   }
 
   async guardar(p: ParamRow) {

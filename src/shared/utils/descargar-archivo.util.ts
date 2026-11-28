@@ -35,3 +35,15 @@ export async function descargarUrl(url: string, nombreBase: string): Promise<boo
     return false;
   }
 }
+
+/** EB-9 — guarda un Blob ya generado en memoria con un nombre dado (sin abrir pestañas). */
+export function descargarBlob(blob: Blob, nombre: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = objectUrl;
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 10_000);
+}
