@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   try {
     if (modo === "barrido") {
       // El barrido respeta el freno de emergencia y el tope de PR por barrido.
-      if (!cfg.agentes_pausa_total && cfg.max_pr_barrido > 0) candidatos = candidatosDeBarrido(ahora, cfg);
+      if (!cfg.agentes_pausa_total && !cfg.agente_ingeniero_pausado && cfg.max_pr_barrido > 0) candidatos = candidatosDeBarrido(ahora, cfg);
     } else {
       const desdeReportes = new Date(ahora.getTime() - 14 * 86_400_000).toISOString();
       const desdeErrores = new Date(ahora.getTime() - 86_400_000).toISOString();

@@ -583,6 +583,9 @@
     "tecnologia/odoo-sync": {
       "enforce": true
     },
+    "tecnologia/oficina-3d": {
+      "enforce": true
+    },
     "tecnologia/oficina-agentes": {
       "enforce": true
     },

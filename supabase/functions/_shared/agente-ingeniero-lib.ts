@@ -8,6 +8,9 @@ export type Repo = "sgc" | "csd-app";
 export interface IngConfig {
   agentes_auto_prod: boolean;
   agentes_pausa_total: boolean;
+  /** EB-F8: pausa por agente (sgc.parametros agente_<clave>_pausado), viene en ing_config_leer(). */
+  agente_ingeniero_pausado: boolean;
+  agente_guardian_pausado: boolean;
   max_prod_por_dia: number;
   max_archivos: number;
   max_lineas: number;
@@ -19,6 +22,8 @@ export interface IngConfig {
 export const CONFIG_DEFECTO: IngConfig = {
   agentes_auto_prod: true,
   agentes_pausa_total: false,
+  agente_ingeniero_pausado: false,
+  agente_guardian_pausado: false,
   max_prod_por_dia: 3,
   max_archivos: 8,
   max_lineas: 300,
@@ -38,6 +43,8 @@ export function normalizarConfig(raw: unknown): IngConfig {
   return {
     agentes_auto_prod: bool("agentes_auto_prod"),
     agentes_pausa_total: bool("agentes_pausa_total"),
+    agente_ingeniero_pausado: bool("agente_ingeniero_pausado"),
+    agente_guardian_pausado: bool("agente_guardian_pausado"),
     max_prod_por_dia: num("max_prod_por_dia"),
     max_archivos: num("max_archivos"),
     max_lineas: num("max_lineas"),
@@ -293,11 +300,12 @@ export const MAX_DESPACHOS_POR_TAREA = 3;
 export const REDESPACHO_MIN_HORAS = 2;
 export const MAX_EN_VUELO = 2;
 
-export type MotivoNoDespacho = "pausa_total" | "tope_prod_diario" | "presupuesto_agotado" | null;
+export type MotivoNoDespacho = "pausa_total" | "agente_pausado" | "tope_prod_diario" | "presupuesto_agotado" | null;
 
 /** Frenos globales. null = se puede despachar. */
 export function frenoGlobal(cfg: IngConfig, dia: EstadoDia): MotivoNoDespacho {
   if (cfg.agentes_pausa_total) return "pausa_total";
+  if (cfg.agente_ingeniero_pausado) return "agente_pausado";
   if (dia.prod_hoy >= cfg.max_prod_por_dia) return "tope_prod_diario";
   if (dia.costo_hoy_usd >= cfg.presupuesto_ia_dia_usd) return "presupuesto_agotado";
   return null;

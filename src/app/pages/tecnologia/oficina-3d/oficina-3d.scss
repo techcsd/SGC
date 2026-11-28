@@ -1,0 +1,459 @@
+// EB-F8 — Oficina 3D. Sin colores ni fuentes sueltas: todo sale de los tokens del tema (el aspecto de la ESCENA
+// vive en oficina-3d.theme.ts). Encapsulación None a propósito: las etiquetas flotantes de three.js se crean en
+// el DOM fuera de la plantilla; por eso todas las clases llevan el prefijo of3d__. Movimiento: solo opacity/transform,
+// con los tokens --motion-* (CJ4); se apaga con prefers-reduced-motion y html.motion-reduced.
+
+.of3d {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px;
+}
+
+.of3d__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-start;
+  justify-content: space-between;
+
+  h1 {
+    font-family: var(--font-heading);
+    font-size: 24px;
+    margin: 0 0 4px;
+  }
+}
+
+.of3d__subtitulo,
+.of3d__muted {
+  color: var(--sgc-text-muted);
+  font-size: 13px;
+  margin: 0;
+}
+
+.of3d__subtitulo {
+  max-width: 72ch;
+  font-size: 14px;
+}
+
+.of3d__barra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.of3d__espacio {
+  flex: 1;
+}
+
+.of3d__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sgc-border);
+  background: var(--sgc-surface-2);
+  color: var(--sgc-text);
+  font-size: 12px;
+
+  &--ok .of3d__punto {
+    background: var(--sgc-success);
+  }
+
+  &--mal {
+    border-color: var(--sgc-danger);
+    color: var(--sgc-danger);
+  }
+
+  &--mal .of3d__punto {
+    background: var(--sgc-danger);
+  }
+}
+
+.of3d__punto {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--sgc-text-muted);
+  flex: none;
+}
+
+.of3d__aviso {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-sm);
+  background: var(--sgc-surface-2);
+  color: var(--sgc-text-secondary);
+  font-size: 13px;
+
+  &--mal {
+    border-color: var(--sgc-danger);
+    color: var(--sgc-danger);
+  }
+}
+
+.of3d__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 16px;
+  align-items: start;
+
+  &:not(:has(.of3d__panel)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.of3d__principal {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+// ── Escena ──────────────────────────────────────────────────────────────
+.of3d__escena {
+  position: relative;
+  height: min(68vh, 640px);
+  min-height: 360px;
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-md);
+  overflow: hidden;
+  background: var(--sgc-surface-2);
+}
+
+.of3d__lienzo {
+  position: absolute;
+  inset: 0;
+}
+
+.of3d__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.of3d__etiquetas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.of3d__cargando,
+.of3d__ayuda {
+  position: absolute;
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: var(--sgc-radius-sm);
+  background: color-mix(in srgb, var(--sgc-surface) 85%, transparent);
+  color: var(--sgc-text-muted);
+  font-size: 12px;
+}
+
+.of3d__cargando {
+  top: 12px;
+  left: 12px;
+}
+
+.of3d__ayuda {
+  bottom: 10px;
+  left: 12px;
+  max-width: calc(100% - 24px);
+}
+
+// Etiquetas flotantes (CSS2DRenderer)
+.of3d__tag {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 9px 5px;
+  border: 1px solid var(--sgc-border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--sgc-surface) 88%, transparent);
+  color: var(--sgc-text);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: transform var(--motion-fast, 150ms) var(--ease-out, ease), border-color var(--motion-fast, 150ms) var(--ease-out, ease);
+  z-index: 1;
+
+  b {
+    padding-left: 10px;
+    font-size: 12px;
+  }
+
+  &--hot {
+    z-index: 9;
+    border-color: var(--sgc-primary);
+    transform: scale(1.08);
+
+    .of3d__tag-sub {
+      display: block;
+    }
+  }
+
+  &--roja {
+    border-color: var(--sgc-danger);
+    color: var(--sgc-danger);
+  }
+}
+
+.of3d__tag-dot {
+  position: absolute;
+  left: 7px;
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.of3d__tag-sub {
+  display: none;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sgc-text-muted);
+  font-size: 10.5px;
+
+  &--vis {
+    display: block;
+    color: inherit;
+  }
+}
+
+// ── Lista (fallback accesible) ──────────────────────────────────────────
+.of3d__lista {
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-md);
+  background: var(--sgc-surface);
+  padding: 12px;
+}
+
+.of3d__h2 {
+  font-family: var(--font-heading);
+  font-size: 18px;
+  margin: 0 0 4px;
+}
+
+.of3d__h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--sgc-text-muted);
+  margin: 14px 0 4px;
+}
+
+.of3d__items,
+.of3d__lista-simple {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.of3d__lista-simple li {
+  font-size: 13px;
+}
+
+.of3d__item {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+  padding: 8px 10px;
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-sm);
+  background: var(--sgc-surface-2);
+  color: var(--sgc-text);
+  cursor: pointer;
+  font: inherit;
+  transition: border-color var(--motion-fast, 150ms) var(--ease-out, ease);
+
+  &:hover,
+  &:focus-visible,
+  &--sel {
+    border-color: var(--sgc-primary);
+  }
+
+  &--roja {
+    border-color: var(--sgc-danger);
+  }
+}
+
+.of3d__item-estado {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.of3d__item-detalle,
+.of3d__item-ev {
+  font-size: 12px;
+  color: var(--sgc-text-muted);
+}
+
+.of3d__etq {
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--sgc-border);
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--sgc-text-secondary);
+
+  &--grande {
+    margin-left: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    padding: 3px 10px;
+  }
+}
+
+.of3d__embudo {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-md);
+  background: var(--sgc-surface);
+
+  div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: 12px;
+    color: var(--sgc-text-muted);
+  }
+
+  strong {
+    font-size: 26px;
+    color: var(--sgc-text);
+  }
+}
+
+// ── Panel ───────────────────────────────────────────────────────────────
+.of3d__panel {
+  position: relative;
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-md);
+  background: var(--sgc-surface);
+  padding: 14px;
+  max-height: 78vh;
+  overflow: auto;
+  font-size: 13px;
+  animation: of3d-entra var(--motion-base, 220ms) var(--ease-out, ease) 1;
+}
+
+.of3d__cerrar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.of3d__texto {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.of3d__motivo {
+  padding: 8px 10px;
+  border: 1px solid var(--sgc-danger);
+  border-radius: var(--sgc-radius-sm);
+  color: var(--sgc-danger);
+  overflow-wrap: anywhere;
+}
+
+.of3d__aprobacion {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--sgc-warning);
+  border-radius: var(--sgc-radius-sm);
+}
+
+.of3d__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.of3d__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@keyframes of3d-entra {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .of3d__cuerpo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .of3d__panel {
+    max-height: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .of3d {
+    padding: 12px;
+  }
+
+  .of3d__escena {
+    min-height: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .of3d__panel {
+    animation: none;
+  }
+
+  .of3d__tag,
+  .of3d__item {
+    transition: none;
+  }
+}
+
+html.motion-reduced {
+  .of3d__panel {
+    animation: none;
+  }
+
+  .of3d__tag,
+  .of3d__item {
+    transition: none;
+  }
+}

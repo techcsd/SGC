@@ -50,3 +50,12 @@ Sin esos dos secretos, `agente-escriba-solicitar` responde `501 github_no_config
 - Capataz/Soporte no ejecutan ninguna acción Nivel 2 (solo detectan) — ninguna de las 4 acciones cerradas les aplica tal como están definidos hoy.
 - No hay cron fijo para Capataz/Soporte/Auditor (DF-07 lo deja abierto a "según necesidad"); se disparan manualmente por ahora.
 - El panel no se comparó contra el mockup visual real (board DF2/DF3) — el enlace de artifact de claude.ai no es accesible para herramientas automáticas. Es una implementación honesta de la especificación de texto.
+
+## Oficina de Agentes 3D (EB-F8, 28-nov-2026)
+
+`/tecnologia/oficina-3d` (solo admin; three.js con `import()` perezoso, fuera del bundle principal). Misma información que `/tecnologia/agentes` en una oficina 3D con **lista de respaldo** (sin WebGL, GPU por software, `prefers-reduced-motion`/ajuste de SGC, o teléfono → arranca en lista; el 3D es opcional). Aspecto centralizado en `src/app/pages/tecnologia/oficina-3d/oficina-3d.theme.ts`; lógica de estado en `oficina-3d.reductor.ts` (pura, con spec).
+
+- **Tiempo real:** un solo canal (`rt-oficina-3d`) sobre `agente_eventos`, con reconexión (backoff) y sondeo de respaldo.
+- **Pausa por agente:** clave `agente_<clave>_pausado` en `sgc.parametros`, por RPC `sgc.agente_pausar` (admin, rastro en `sgc.auditoria` + evento del agente). El interruptor global `agentes_pausa_total` sigue mandando. Lo respetan las edges Vigía/Capataz/Soporte/Auditor/Cronista (`_shared/agente-pausa.ts`), la cola y el despacho del Ingeniero (`ing_config_leer()` + `frenoGlobal`), `ciclo.sh` y un trigger de respaldo en `agente_ingeniero_tareas`. G1 y G2 son el mismo agente `guardian`.
+- **Acciones desde la oficina** (reintentar/rechazar tarea, aprobar/rechazar donde decide el humano, abrir PR) reutilizan los RPC existentes y dejan rastro con `sgc.agente_oficina_registrar`. Aprobar no sube nada a prod: sigue el flujo de la Regla 18.
+- **Reversión probada en dev (28-nov):** se encontraron y arreglaron 2 fallos del paso «Reversión automática» de `agente-promocion.yml` (patch con claves no permitidas; transición `en_revision → revertida` inválida). La parte de git (`git revert` + merge en main) no se puede probar sin tocar prod.

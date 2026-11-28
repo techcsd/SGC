@@ -469,6 +469,8 @@ export class Shell implements OnInit {
         // gateado por submódulo en vez de soloTecnologia — ver esa entrada.
         // F5 (ronda DF) — badge = propuestas del Escriba esperando tu OK.
         { label: 'Agentes', route: '/tecnologia/agentes', soloAdmin: true, badgeKey: 'tecnologia.agentes' },
+        // EB-F8 — la misma información de Agentes, en una oficina 3D (con lista de respaldo). Solo administrador.
+        { label: 'Oficina 3D', route: '/tecnologia/oficina-3d', soloAdmin: true },
         // Infraestructura (AW9 — venían en Tecnología; F6c — Pulso venía en Administración)
         { label: 'Monitoreo de infraestructura', route: '/tecnologia/monitoreo', modulo: 'tecnologia' },
         { label: 'APIs y consumo', route: '/tecnologia/apis-consumo', modulo: 'tecnologia' },
