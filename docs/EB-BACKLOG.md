@@ -12,3 +12,10 @@
 1. Crear la ubicación de cada obra (lista en Tecnología › Homologación con Odoo › «Obras y su ubicación en Odoo»).
 2. Subdividir los almacenes si corresponde; SGC las detecta solo (Conciliar).
 3. Archivar las 16 ubicaciones «Cuarentena SGC <código>» cuando se apruebe el cierre de la cuarentena.
+
+## Cierre 28-nov-2026 (qué NO se puede cerrar desde código)
+
+- **Chai (Odoo):** ubicaciones de cada almacén y de cada obra, `TIES 80CM`, y archivar las 16 «Cuarentena SGC <código>». Hasta entonces F3 solo está probado con ubicaciones de prueba en dev (BD y navegador).
+- **Xaviel:** nombre y teléfono del proveedor de puertas/cerraduras (EB1); casos ARNES y combustible; ver las fotos de reportes de usuarios.
+- **Se verifica solo con el tiempo:** la reversión automática de `agente-promocion.yml` (próxima promoción autónoma real) y los 60 fps de la Oficina 3D (portátil real).
+- **Diferido a propósito:** paridad de la app móvil para ubicaciones/Oficina 3D (no hay subdivisiones reales) y la herramienta `material_en_cuarentena` del conector (devuelve vacío; quitarla exige reescribir `que_puedo_consultar`).
