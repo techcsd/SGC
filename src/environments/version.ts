@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.230.0';
-export const APP_VERSION_TITULO: string | null = "Devolución a proveedor y existencias por ubicación";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"arreglo","m":"Inventario","d":"Una «Devolución a proveedor» ya sale hacia la ubicación de Proveedores de Odoo; antes el material quedaba en tránsito como pendiente de ubicación de obra."},{"t":"mejora","m":"Inventario","d":"Si eliges una ubicación de origen en el conduce, las existencias que ves y que se validan son las de esa ubicación, no las del almacén completo."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/4de8f67";
+export const APP_VERSION = '1.232.0';
+export const APP_VERSION_TITULO: string | null = "Ayuda al día: ubicaciones y descarga de conduces";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Dudas","d":"Nueva respuesta en Dudas: qué es una ubicación de almacén y cuándo aparece para elegirla en conduces, entradas, requisiciones y conteos."},{"t":"arreglo","m":"Dudas","d":"La ayuda del conduce ya habla de «Imprimir» y «Descargar PDF» (antes decía «Imprimir / Guardar PDF»)."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/8e3397e";

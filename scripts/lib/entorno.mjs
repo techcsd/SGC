@@ -75,7 +75,9 @@ export async function dbQuery(env, sql) {
       body: JSON.stringify({ query: sql }),
     });
     const text = await res.text();
-    if (res.status === 429 && a < 6) { await new Promise((r) => setTimeout(r, 1500 * (a + 1))); continue; }
+    // 429 (límite de la Management API): el chequeo del ledger de release-check dispara cientos de consultas seguidas y deja sin cupo
+    // al siguiente chequeo; se espera más (hasta ~2.5 min en total) antes de rendirse, en vez de fallar el release por un límite de tasa.
+    if (res.status === 429 && a < 10) { await new Promise((r) => setTimeout(r, Math.min(20000, 3000 * (a + 1)))); continue; }
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${text}`);
     try { return JSON.parse(text); } catch { return text; }
   }
