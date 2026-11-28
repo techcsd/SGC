@@ -5,7 +5,9 @@ import {
   signal,
   computed,
   OnInit,
+  DestroyRef,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { DatosPruebaViewService } from '../../../../shared/services/datos-prueba-view.service';
 import { ListaEstadoService } from '../../../../shared/services/lista-estado.service';
@@ -14,6 +16,7 @@ import { DecimalPipe } from '@angular/common';
 import { EntradasService, RecepcionConfirmacion } from '../../../../shared/services/entradas.service';
 import { ArticulosService } from '../../../../shared/services/articulos.service';
 import { BodegasService } from '../../../../shared/services/bodegas.service';
+import { UbicacionesBodegaService, UbicacionBodegaOpcion } from '../../../../shared/services/ubicaciones-bodega.service';
 import { CategoriasService } from '../../../../shared/services/categorias.service';
 import { ProveedoresService } from '../../../../shared/services/proveedores.service';
 import { OrdenesCompraService } from '../../../../shared/services/ordenes-compra.service';
@@ -73,6 +76,8 @@ interface EstadoEntradas {
 })
 export class Entradas implements OnInit {
   private entradasService = inject(EntradasService);
+  private ubicacionesSvc = inject(UbicacionesBodegaService);
+  private destroyRef = inject(DestroyRef);
   private articulosService = inject(ArticulosService);
   private bodegasService = inject(BodegasService);
   private categoriasService = inject(CategoriasService);
@@ -436,6 +441,7 @@ export class Entradas implements OnInit {
 
   form = new FormGroup({
     bodega_id: new FormControl<string | null>(null, [Validators.required]),
+    ubicacion_destino_id: new FormControl<string | null>(null), // EB-09 — sub-almacén de destino (solo si el almacén tiene más de una)
     origen_tipo: new FormControl<OrigenEntrada>('compra', [Validators.required]),
     origen_proyecto_id: new FormControl<string | null>(null),
     descontar_origen: new FormControl<boolean>(false),
@@ -445,6 +451,25 @@ export class Entradas implements OnInit {
     referencia: new FormControl<string | null>(null),
     observaciones: new FormControl<string | null>(null),
   });
+
+  /** EB-09 — ubicaciones del almacén de destino. El selector solo se muestra si hay más de una (hoy ninguna bodega las tiene). */
+  ubicacionesDestino = signal<UbicacionBodegaOpcion[]>([]);
+  async cargarUbicacionesDestino(bodegaId: string | null) {
+    this.form.controls.ubicacion_destino_id.setValue(null);
+    if (!bodegaId) {
+      this.ubicacionesDestino.set([]);
+      return;
+    }
+    try {
+      const lista = await this.ubicacionesSvc.deBodega(bodegaId);
+      if (this.form.controls.bodega_id.value !== bodegaId) return; // respuesta tardía de otro almacén
+      this.ubicacionesDestino.set(lista);
+      const principal = lista.find((u) => u.principal);
+      if (lista.length > 1 && principal) this.form.controls.ubicacion_destino_id.setValue(principal.id);
+    } catch {
+      this.ubicacionesDestino.set([]); // sin ubicaciones = comportamiento de siempre
+    }
+  }
 
   /** Reactivo al origen elegido para mostrar/ocultar campos en la plantilla. */
   private origenTipo = signal<OrigenEntrada>('compra');
@@ -569,6 +594,9 @@ export class Entradas implements OnInit {
   resumenValido = computed(() => this.resumenItems().length > 0);
 
   async ngOnInit() {
+    this.form.controls.bodega_id.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((id) => void this.cargarUbicacionesDestino(id));
     // CX3.2 — restaura filtros/página si la persona ya estaba en esta pantalla
     // dentro del mismo módulo (p. ej. volvió de ver el detalle de una entrada).
     const guardado = this.listaEstado.obtener<EstadoEntradas>(this.ESTADO_KEY);
@@ -893,6 +921,8 @@ export class Entradas implements OnInit {
           origen_tipo: v.origen_tipo ?? 'compra',
           origen_proyecto_id: esDevolucion ? (v.origen_proyecto_id ?? null) : null,
           descontar_origen: esDevolucion ? (v.descontar_origen ?? false) : false,
+          // EB-09 — solo recepción libre: con OC el destino lo decide Odoo; una devolución de obra no se publica desde aquí.
+          ubicacion_destino_id: this.ubicacionesDestino().length > 1 && !esDevolucion && !v.orden_compra_id ? (v.ubicacion_destino_id ?? null) : null,
         },
         userId,
       );

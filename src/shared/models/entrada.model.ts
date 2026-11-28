@@ -66,4 +66,6 @@ export interface EntradaFormData {
   origen_tipo?: OrigenEntrada | null;
   origen_proyecto_id?: string | null;
   descontar_origen?: boolean;
+  /** EB-09 — ubicación (sub-almacén de Odoo) de destino; null = la ubicación del almacén. Solo recepción libre (sin OC). */
+  ubicacion_destino_id?: string | null;
 }

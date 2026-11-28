@@ -255,6 +255,14 @@
         @if (f.bodega_id.invalid && f.bodega_id.touched) {
           <span class="field-error">{{ 'El almacén es obligatorio.' | t }}</span>
         }
+        @if (ubicacionesDestino().length > 1 && !esDevolucionObra() && !f.orden_compra_id.value) {
+          <label for="ubicacion_destino_id">{{ 'Ubicación de destino' | t }}</label>
+          <select id="ubicacion_destino_id" formControlName="ubicacion_destino_id">
+            @for (u of ubicacionesDestino(); track u.id) {
+              <option [value]="u.id">{{ u.ruta }}{{ u.principal ? ' · ' + ('Principal' | t) : '' }}</option>
+            }
+          </select>
+        }
       </div>
 
       <!-- Fecha -->
