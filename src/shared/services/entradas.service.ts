@@ -193,6 +193,15 @@ export class EntradasService {
       entradaId = data;
     }
 
+    // EB-09 — ubicación de destino elegida (solo cuando el almacén tiene varias). El trigger valida que sea de ese almacén.
+    if (header.ubicacion_destino_id) {
+      const { error: eUbic } = await this.supabase.client
+        .from('entradas_inventario')
+        .update({ ubicacion_destino_id: header.ubicacion_destino_id })
+        .eq('id', entradaId as string);
+      if (eUbic) throw new Error(eUbic.message);
+    }
+
     const { data, error: fetchError } = await this.supabase.client
       .from('entradas_inventario')
       .select(SELECT_QUERY)

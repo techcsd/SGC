@@ -151,6 +151,8 @@ export class SolicitudesMaterialService {
       /** BR2 — usuario responsable enlazado (además del snapshot de texto). */
       responsable_id?: string | null;
       observaciones: string | null;
+      /** EB-09 — ubicación (sub-almacén de Odoo) de origen del conduce que genera; null = la del almacén. */
+      ubicacion_origen_id?: string | null;
       items: { articulo_id: string | null; descripcion: string; unidad?: string | null; cantidad: number; talla?: string | null; item_id?: string | null }[];
     },
   ): Promise<AprobacionRequisicionResultado> {
@@ -165,6 +167,12 @@ export class SolicitudesMaterialService {
     });
 
     if (error) throw new Error(error.message);
+    // EB-09 — el conduce ya existe (RPC atómica): se le fija la ubicación de origen elegida. El trigger valida que sea de su almacén.
+    // Un fallo aquí no revierte la aprobación: el conduce sale de la ubicación del almacén y se puede corregir antes de publicarse.
+    const salidaCreada = (data as { salida_id?: string | null } | null)?.salida_id;
+    if (payload.ubicacion_origen_id && salidaCreada) {
+      await this.supabase.client.from('salidas_inventario').update({ ubicacion_origen_id: payload.ubicacion_origen_id }).eq('id', salidaCreada);
+    }
     notificarSolicitud(this.supabase.client, 'material', id, 'aprobada');
     this.notificaciones.refresh();
     const r = (data ?? {}) as Partial<AprobacionRequisicionResultado>;

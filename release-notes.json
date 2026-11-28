@@ -6800,6 +6800,13 @@
         }
       ]
     },
+    "1.229.0": {
+      "titulo": "Ubicación en entradas y requisiciones",
+      "cambios": [
+        { "t": "nuevo", "m": "Inventario", "d": "En una entrada sin orden de compra puedes elegir a qué ubicación del almacén entra el material (la principal viene preseleccionada) y el traslado a Odoo la respeta." },
+        { "t": "nuevo", "m": "Inventario", "d": "Al aprobar una requisición puedes elegir de qué ubicación sale el material; el conduce que se genera sale de ahí. Si el almacén no tiene subdivisiones, nada cambia." }
+      ]
+    },
     "1.228.0": {
       "titulo": "Ubicación de origen en el conduce",
       "cambios": [

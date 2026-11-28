@@ -35,6 +35,13 @@ export function depsEntrada(admin: SupabaseClient, odoo: OdooClient, instanciaId
       if (!e) return null;
       const { data: det } = await admin.from("detalle_entradas").select("cantidad, articulos(nombre, odoo_product_id)").eq("entrada_id", id);
       const { data: bo } = await admin.from("bodegas").select("odoo_location_id, odoo_warehouse_id").eq("id", e.bodega_id).maybeSingle();
+      // EB-09: la recepcion libre (sin OC) entra a la ubicacion elegida (sub-almacen de SU bodega, activa); si no, a la de la bodega.
+      // Las recepciones de OC no la usan: Odoo decide el destino del picking de la orden.
+      let destinoLocationId: number | null = n(bo?.odoo_location_id);
+      if (e.ubicacion_destino_id) {
+        const { data: uo } = await admin.from("bodega_ubicaciones").select("odoo_location_id").eq("id", e.ubicacion_destino_id).eq("bodega_id", e.bodega_id).eq("activa", true).maybeSingle();
+        if (uo?.odoo_location_id) destinoLocationId = n(uo.odoo_location_id);
+      }
       let ocOdooId: number | null = null;
       if (e.orden_compra_id) {
         const { data: oc } = await admin.from("ordenes_compra").select("odoo_id").eq("id", e.orden_compra_id).maybeSingle();
@@ -43,7 +50,7 @@ export function depsEntrada(admin: SupabaseClient, odoo: OdooClient, instanciaId
       return {
         id, folio: e.referencia ?? undefined, esPrueba: !!e.es_prueba, pendienteConfirmacion: !!e.pendiente_confirmacion, rechazada: !!e.rechazada,
         origenTipo: e.origen_tipo ?? null, ordenCompraId: e.orden_compra_id ?? null, ocOdooId, salidaId: e.salida_id ?? null,
-        bodegaLocationId: n(bo?.odoo_location_id), bodegaWarehouseId: n(bo?.odoo_warehouse_id),
+        bodegaLocationId: destinoLocationId, bodegaWarehouseId: n(bo?.odoo_warehouse_id),
         lineas: (det ?? []).map((l: Any) => ({ nombre: l.articulos?.nombre ?? "artículo", cantidad: Number(l.cantidad), odooProductId: n(l.articulos?.odoo_product_id) })),
         pickingIdPrevio: n(e.odoo_picking_id), companyId: odoo.companyId,
       };
