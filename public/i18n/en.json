@@ -9309,5 +9309,17 @@
   "Ubicación de origen": "Origin location",
   "Ubicación de destino": "Destination location",
   "Ubicación a contar": "Location to count",
-  "El conteo ajusta solo esta ubicación: el resto del almacén no cambia.": "The count only adjusts this location: the rest of the warehouse does not change."
+  "El conteo ajusta solo esta ubicación: el resto del almacén no cambia.": "The count only adjusts this location: the rest of the warehouse does not change.",
+  "Solicitud con evidencia → aprobación → conduce de retiro → recepción (descarte, devolución o reparación).": "Request with evidence → approval → withdrawal delivery note → receipt (discard, return or repair).",
+  "Almacén que recibe el material": "Warehouse that receives the material",
+  "Recibir y registrar": "Receive and register",
+  "Qué se hace con el material": "What happens to the material",
+  "Descarte (se da de baja)": "Discard (written off)",
+  "Reparación (sale al taller y vuelve por una entrada)": "Repair (goes to the workshop and comes back as a receipt)",
+  "Reparación (taller)": "Repair (workshop)",
+  "Proveedor o taller": "Supplier or workshop",
+  "Selecciona el proveedor o taller.": "Select the supplier or workshop.",
+  "Material recibido y registrado": "Material received and registered",
+  "(solicitud con fotos → recepción → baja, devolución o reparación, con auditoría).": "(request with photos → receipt → write-off, return or repair, with audit trail).",
+  "Es material dañado que vuelve al almacén (se registra como retiro de material dañado)": "It is damaged material coming back to the warehouse (recorded as a damaged-material withdrawal)"
 }

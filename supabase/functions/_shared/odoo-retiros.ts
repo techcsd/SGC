@@ -30,6 +30,8 @@ export interface DatosRetiro {
   destinoWarehouseId: number | null;
   destinoStockLocationId: number | null;    // stock disponible del almacen destino (solo reparacion)
   cuarentenaLocationId: number | null;      // ubicacion no despachable (paso fisico en Odoo)
+  /** EB-F4: recibido SIN cuarentena -> un solo movimiento obra -> desecho/proveedor (descarte, devolucion y reparacion). */
+  sinCuarentena?: boolean;
   companyId: number;
 }
 export interface DepsRetiro { c: LlamadorOdoo; cargar(id: string): Promise<DatosRetiro | null>; marcar: Marcar }
@@ -59,7 +61,7 @@ async function mover(c: LlamadorOdoo, r: DatosRetiro, origin: string, desde: num
   try {
     await validarTraslado(c, cr.pickingId);
   } catch (e) {
-    if (e instanceof TrasladoError && e.codigo === "sin_stock" && origin.endsWith("-IN")) {
+    if (e instanceof TrasladoError && e.codigo === "sin_stock" && (origin.endsWith("-IN") || desde === r.obraLocationId)) {
       try { await c.call("stock.picking", "action_cancel", [[cr.pickingId]]); } catch { /* best-effort: no dejar borrador huerfano */ }
       throw new TrasladoError("sin_stock", "El almacén de la obra no tiene esas existencias en Odoo: el retiro no puede salir de un origen sin respaldo. Corrige el origen o registra un ajuste aprobado.", e.causa);
     }
@@ -90,6 +92,23 @@ export async function publicarRetiro(d: DepsRetiro, retiroId: string, intentos: 
     if (r.items.some((i) => !i.odooProductId)) {
       const sin = r.items.filter((i) => !i.odooProductId).map((i) => i.nombre).slice(0, 3).join(", ");
       throw new TrasladoError("datos", `Hay material sin artículo vinculado con Odoo (${sin}). Vincúlalo y reintenta.`);
+    }
+    // EB-F4: sin cuarentena. Un solo movimiento desde la OBRA: descarte -> desecho; devolucion y reparacion -> ubicacion de proveedores/taller
+    // (la reparacion vuelve por una entrada normal, no «regresa» desde cuarentena). Idempotente por origin SGC-RET-<id>-DISP.
+    if (r.sinCuarentena) {
+      if (r.destinoWarehouseId == null) throw new TrasladoError("datos", "El almacén que recibe el retiro no está vinculado con Odoo.");
+      if (r.obraLocationId == null) throw new TrasladoError("datos", "La obra de origen no tiene un almacén vinculado con Odoo: no hay contrapartida de origen para el retiro.");
+      const tipoDirecto = await tipoInterno(d.c, r.destinoWarehouseId);
+      let destinoDirecto: number;
+      switch (r.disposicion) {
+        case "descarte": destinoDirecto = await ubicacionEspecial(d.c, "scrap"); break;
+        case "devolucion":
+        case "reparacion": destinoDirecto = await ubicacionEspecial(d.c, "supplier"); break;
+        default: throw new TrasladoError("datos", "La disposición del retiro no es válida.");
+      }
+      const directo = await mover(d.c, r, originRetiro(id, "DISP"), r.obraLocationId, destinoDirecto, tipoDirecto);
+      picking = directo.pickingId;
+      return await exito(d.marcar, id, picking, { sin_cuarentena: true, disposicion: r.disposicion, picking_disp: directo.pickingId, reutilizado: directo.reutilizado });
     }
     if (r.cuarentenaLocationId == null) {
       return await omitido(d.marcar, id, "sin_cuarentena", "El almacén destino no tiene ubicación de cuarentena en Odoo: Inventario debe crearla y enlazarla. El material dañado no se manda al stock disponible.");

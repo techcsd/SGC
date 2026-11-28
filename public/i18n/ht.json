@@ -9308,5 +9308,17 @@
   "Ubicación de origen": "Kote orijin",
   "Ubicación de destino": "Kote destinasyon",
   "Ubicación a contar": "Kote pou konte",
-  "El conteo ajusta solo esta ubicación: el resto del almacén no cambia.": "Konte a ajiste sèlman kote sa a: rès depo a pa chanje."
+  "El conteo ajusta solo esta ubicación: el resto del almacén no cambia.": "Konte a ajiste sèlman kote sa a: rès depo a pa chanje.",
+  "Solicitud con evidencia → aprobación → conduce de retiro → recepción (descarte, devolución o reparación).": "Demann ak prèv → apwobasyon → konduit retrè → resepsyon (jete, retounen oswa reparasyon).",
+  "Almacén que recibe el material": "Depo ki resevwa materyèl la",
+  "Recibir y registrar": "Resevwa epi anrejistre",
+  "Qué se hace con el material": "Kisa yo fè ak materyèl la",
+  "Descarte (se da de baja)": "Jete (retire nan envantè)",
+  "Reparación (sale al taller y vuelve por una entrada)": "Reparasyon (ale nan atelye a epi tounen kòm yon antre)",
+  "Reparación (taller)": "Reparasyon (atelye)",
+  "Proveedor o taller": "Founisè oswa atelye",
+  "Selecciona el proveedor o taller.": "Chwazi founisè a oswa atelye a.",
+  "Material recibido y registrado": "Materyèl resevwa epi anrejistre",
+  "(solicitud con fotos → recepción → baja, devolución o reparación, con auditoría).": "(demann ak foto → resepsyon → retire, retounen oswa reparasyon, ak odit).",
+  "Es material dañado que vuelve al almacén (se registra como retiro de material dañado)": "Se materyèl domaje ki tounen nan depo a (anrejistre kòm retrè materyèl domaje)"
 }

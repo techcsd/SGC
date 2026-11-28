@@ -3,21 +3,15 @@
     <div>
       <h1>{{ 'Retiro de material dañado' | t }}</h1>
       <p class="ret-sub">
-        {{ 'Solicitud con evidencia → aprobación → conduce de retiro → cuarentena (no despachable) → disposición.' | t }}
+        {{ 'Solicitud con evidencia → aprobación → conduce de retiro → recepción (descarte, devolución o reparación).' | t }}
         {{ 'El material dañado NO vuelve al stock disponible; su único camino es este (no «Ajuste real»).' | t }}
       </p>
     </div>
     <button class="ret-btn" (click)="abrirCrear()">{{ '+ Nuevo retiro' | t }}</button>
   </header>
 
-  <div class="ret-tabs">
-    <button class="ret-tab" [class.active]="tab() === 'solicitudes'" (click)="setTab('solicitudes')">{{ 'Solicitudes' | t }}</button>
-    <button class="ret-tab" [class.active]="tab() === 'cuarentena'" (click)="setTab('cuarentena')">{{ 'Cuarentena (stock dañado)' | t }}</button>
-  </div>
-
   @if (error()) { <div class="ret-error">{{ error() }}</div> }
 
-  @if (tab() === 'solicitudes') {
     <div class="ret-filtros">
       @for (e of ['todos','pendiente','aprobada','en_retiro','en_cuarentena','dispuesta','rechazada','cancelada']; track e) {
         <button class="ret-chip" [class.active]="filtroEstado() === e" (click)="setFiltro($any(e))">
@@ -61,33 +55,6 @@
         }
       </div>
     }
-  } @else {
-    <!-- Cuarentena -->
-    @if (loading()) {
-      <app-skeleton />
-    } @else if (cuarentena().length === 0) {
-      <p class="ret-empty">{{ 'No hay material en cuarentena. 🎉' | t }}</p>
-    } @else {
-      <div class="ret-table-wrap">
-        <table class="ret-table">
-          <thead>
-            <tr><th>{{ 'Almacén' | t }}</th><th>{{ 'Artículo' | t }}</th><th>{{ 'Código' | t }}</th><th class="num">{{ 'Cantidad' | t }}</th><th>{{ 'Actualizado' | t }}</th></tr>
-          </thead>
-          <tbody appStagger>
-            @for (c of cuarentena(); track c.articulo_id + c.bodega_id) {
-              <tr>
-                <td>{{ c.bodega_nombre || '—' }}</td>
-                <td>{{ c.articulo_nombre || '—' }}</td>
-                <td>{{ c.codigo || '—' }}</td>
-                <td class="num">{{ c.cantidad }}</td>
-                <td>{{ c.updated_at | fecha: 'dd/MM/yy' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  }
 </div>
 
 <!-- ── Crear ────────────────────────────────────────────────────────────────── -->
@@ -102,7 +69,7 @@
     </div>
 
     <div class="sgc-field">
-      <label>{{ 'Almacén destino (cuarentena)' | t }}</label>
+      <label>{{ 'Almacén que recibe el material' | t }}</label>
       <select [value]="fAlmacen()" (change)="fAlmacen.set($any($event.target).value)">
         <option value="">{{ '— (se asigna al aprobar)' | t }}</option>
         @for (b of bodegas(); track b.id) { <option [value]="b.id">{{ b.nombre }}</option> }
@@ -227,7 +194,7 @@
               <button class="ret-btn ret-btn--ghost" (click)="setAccion('cancelar')">{{ 'Cancelar' | t }}</button>
             }
             @case ('en_retiro') {
-              <button class="ret-btn" (click)="setAccion('recibir')">{{ 'Recibir (cuarentena)' | t }}</button>
+              <button class="ret-btn" (click)="setAccion('recibir')">{{ 'Recibir' | t }}</button>
             }
             @case ('en_cuarentena') {
               <button class="ret-btn" (click)="setAccion('disponer')">{{ 'Disponer' | t }}</button>
@@ -278,11 +245,24 @@
           <label>{{ 'Firma del receptor' | t }} <span class="required">*</span></label>
           <input type="file" accept="image/*" (change)="subirA('recepFirma', $event)" />
           @if (aRecepFirmaPath()) { <span class="ret-ok">{{ '✓ firma subida' | t }}</span> }
+          <label>{{ 'Qué se hace con el material' | t }} <span class="required">*</span></label>
+          <select [value]="aDisposicion()" (change)="aDisposicion.set($any($event.target).value)">
+            <option value="descarte">{{ 'Descarte (se da de baja)' | t }}</option>
+            <option value="devolucion">{{ 'Devolución a proveedor' | t }}</option>
+            <option value="reparacion">{{ 'Reparación (sale al taller y vuelve por una entrada)' | t }}</option>
+          </select>
+          @if (aDisposicion() !== 'descarte') {
+            <label>{{ 'Proveedor o taller' | t }} <span class="required">*</span></label>
+            <select [value]="aProveedor()" (change)="aProveedor.set($any($event.target).value)">
+              <option value="">{{ 'Selecciona…' | t }}</option>
+              @for (p of proveedores(); track p.id) { <option [value]="p.id">{{ p.nombre }}</option> }
+            </select>
+          }
           <label>{{ 'Notas' | t }}</label>
           <textarea rows="2" [value]="aRecepNotas()" (input)="aRecepNotas.set($any($event.target).value)"></textarea>
           <div class="drawer-actions">
             <button class="ret-btn ret-btn--ghost" (click)="setAccion('ver')">{{ 'Volver' | t }}</button>
-            <button class="ret-btn" (click)="confirmarRecibir()" [disabled]="procesando()">{{ 'Recibir a cuarentena' | t }}</button>
+            <button class="ret-btn" (click)="confirmarRecibir()" [disabled]="procesando()">{{ 'Recibir y registrar' | t }}</button>
           </div>
         </div>
       }

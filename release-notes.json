@@ -6800,6 +6800,14 @@
         }
       ]
     },
+    "1.233.0": {
+      "titulo": "Retiro de material dañado sin cuarentena",
+      "cambios": [
+        { "t": "mejora", "m": "Inventario", "d": "Al recibir un retiro de material dañado eliges en el acto qué se hace con él: descarte (se da de baja), devolución a proveedor o reparación (sale al taller y vuelve por una entrada). Ya no pasa por una cuarentena." },
+        { "t": "mejora", "m": "Inventario", "d": "El movimiento sale directo de la obra al desecho o al proveedor en Odoo, en un solo paso y sin duplicarse." },
+        { "t": "arreglo", "m": "Inventario", "d": "Se quitó la pestaña «Cuarentena (stock dañado)» de Retiros: ya no se usa." }
+      ]
+    },
     "1.232.0": {
       "titulo": "Ayuda al día: ubicaciones y descarga de conduces",
       "cambios": [

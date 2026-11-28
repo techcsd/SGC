@@ -10,7 +10,7 @@
   <!-- BG4/AU1 — un solo camino: el material DAÑADO no se saca por aquí. -->
   <div class="ar-aviso-retiro">
     {{ '¿Vas a dar de baja material' | t }} <strong>{{ 'dañado' | t }}</strong>{{ '? No uses «Ajuste real»: no deja traza ni evidencia.' | t }}
-    {{ 'Usa' | t }} <a routerLink="/inventario/retiros">{{ 'Retiro de material dañado' | t }}</a> {{ '(solicitud con fotos → cuarentena → disposición auditada).' | t }}
+    {{ 'Usa' | t }} <a routerLink="/inventario/retiros">{{ 'Retiro de material dañado' | t }}</a> {{ '(solicitud con fotos → recepción → baja, devolución o reparación, con auditoría).' | t }}
   </div>
 
   @if (!esAdmin()) {
