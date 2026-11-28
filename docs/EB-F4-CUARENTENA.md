@@ -22,3 +22,14 @@ Si dices «ok a la propuesta», el siguiente paso es: (1) migración de `retiro_
 
 ## Para Chai (cuando el saldo siga en 0 y se apruebe el cambio)
 Archivar en Odoo las **16 ubicaciones «Cuarentena SGC <código>»**. La integración no tiene `unlink` en prod.
+
+## ✅ Ejecutado en 1.233.0 (28-nov-2026, OK de Xaviel: «haz lo que falta de F4»)
+
+Se aplicó la propuesta por defecto:
+- `retiro_recibir(p_id, p_foto, p_firma, p_notas, p_disposicion, p_proveedor_id)` (migración `2026-11-28-eb-f4-retiro-sin-cuarentena`): al recibir se elige el destino y el retiro queda `dispuesta` de una vez (`sin_cuarentena = true`). **Descarte** → baja (desecho en Odoo); **devolución** → ubicación de Proveedores (exige proveedor); **reparación** → proveedor/taller (exige proveedor) y vuelve por una entrada normal. SGC ya no toca `stock_cuarentena` ni suma stock por reparación.
+- `odoo-retiros.ts` publica un solo picking obra → desecho/proveedor (`SGC-RET-<id>-DISP`, idempotente; sin existencias en la obra = error explicado y sin borrador huérfano).
+- Web: se quitó la pestaña «Cuarentena» y el método `cuarentena()`; el formulario de recepción pide qué se hace con el material.
+- `inventario_cuarentena_activa = false`. Reversible: ponerlo en `true` y recibir SIN `p_disposicion` vuelve al camino de cuarentena (reversa en `sql/_reversa/`).
+
+**Se dejó a propósito (sin borrar):** las tablas `stock_cuarentena`/`stock_cuarentena_mov`, el RPC `inventario_cuarentena`, `retiro_disponer` (para retiros viejos `en_cuarentena`, hoy 0) y la herramienta `material_en_cuarentena` del conector (devuelve vacío; quitarla exige reescribir `que_puedo_consultar` en un SQL aparte).
+**Sigue siendo de Chai:** archivar en Odoo las 16 ubicaciones «Cuarentena SGC <código>» (la integración no tiene `unlink` en prod).

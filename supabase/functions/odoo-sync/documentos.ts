@@ -102,7 +102,7 @@ export function depsRetiro(admin: SupabaseClient, odoo: OdooClient, instanciaId:
         id, folio: r.folio ?? undefined, estado: r.estado, esPrueba: !!r.es_prueba, disposicion: r.disposicion ?? null,
         items: (it ?? []).map((l: Any) => ({ nombre: l.articulos?.nombre ?? l.descripcion ?? "material", cantidad: Number(l.cantidad), odooProductId: n(l.articulos?.odoo_product_id) })),
         obraLocationId: n(obras?.[0]?.odoo_location_id), destinoWarehouseId: n(dest?.odoo_warehouse_id), destinoStockLocationId: n(dest?.odoo_location_id),
-        cuarentenaLocationId: n(dest?.odoo_cuarentena_location_id), companyId: odoo.companyId,
+        cuarentenaLocationId: n(dest?.odoo_cuarentena_location_id), sinCuarentena: !!r.sin_cuarentena, companyId: odoo.companyId,
       };
     },
     marcar: marcador(admin, "retiros_material", instanciaId),

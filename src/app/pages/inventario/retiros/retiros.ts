@@ -64,7 +64,7 @@ const ESTADO_BADGE: Record<RetiroEstado, string> = {
 };
 const DISPOSICION_LABEL: Record<Disposicion, string> = {
   descarte: 'Descarte (merma)',
-  reparacion: 'Reparación',
+  reparacion: 'Reparación (taller)',
   devolucion: 'Devolución a proveedor',
 };
 
@@ -90,11 +90,9 @@ export class InventarioRetiros implements OnInit {
   estadoBadge = (e: string) => ESTADO_BADGE[e as RetiroEstado] ?? 'neutral';
   disposicionLabel = (d: string | null) => (d ? DISPOSICION_LABEL[d as Disposicion] ?? d : '');
 
-  tab = signal<'solicitudes' | 'cuarentena'>('solicitudes');
   loading = signal(true);
   error = signal('');
   filas = signal<RetiroListItem[]>([]);
-  cuarentena = signal<Awaited<ReturnType<RetirosService['cuarentena']>>>([]);
   filtroEstado = signal<RetiroEstado | 'todos'>('todos');
 
   proyectos = signal<Proyecto[]>([]);
@@ -167,11 +165,7 @@ export class InventarioRetiros implements OnInit {
     this.loading.set(true);
     this.error.set('');
     try {
-      if (this.tab() === 'cuarentena') {
-        this.cuarentena.set(await this.retiros.cuarentena());
-      } else {
-        this.filas.set(await this.retiros.listado());
-      }
+      this.filas.set(await this.retiros.listado());
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : this.i18n.t('No se pudo cargar.'));
     } finally {
@@ -179,10 +173,6 @@ export class InventarioRetiros implements OnInit {
     }
   }
 
-  setTab(t: 'solicitudes' | 'cuarentena') {
-    this.tab.set(t);
-    this.load();
-  }
   setFiltro(e: RetiroEstado | 'todos') {
     this.filtroEstado.set(e);
   }
@@ -396,6 +386,11 @@ export class InventarioRetiros implements OnInit {
   confirmarRecibir() {
     if (!this.aRecepFotoPath()) { this.toast.error(this.i18n.t('Sube la foto de recepción.')); return; }
     if (!this.aRecepFirmaPath()) { this.toast.error(this.i18n.t('Sube la firma del receptor.')); return; }
+    // EB-F4: se decide en el acto qué se hace con el material (sin cuarentena). Devolución y reparación salen a un proveedor/taller.
+    if (this.aDisposicion() !== 'descarte' && !this.aProveedor()) {
+      this.toast.error(this.i18n.t('Selecciona el proveedor o taller.'));
+      return;
+    }
     this.run(
       () =>
         this.retiros.recibir(
@@ -403,8 +398,10 @@ export class InventarioRetiros implements OnInit {
           this.aRecepFotoPath(),
           this.aRecepFirmaPath(),
           this.aRecepNotas().trim() || null,
+          this.aDisposicion(),
+          this.aDisposicion() === 'descarte' ? null : this.aProveedor(),
         ),
-      'Material recibido en cuarentena',
+      'Material recibido y registrado',
     );
   }
   confirmarDisponer() {
