@@ -1308,6 +1308,7 @@ export class Salidas implements OnInit {
         fecha: v.fecha!,
         responsable: v.responsable ?? null,
         observaciones: v.observaciones ?? null,
+        ubicacion_origen_id: this.ubicacionesOrigen().length > 1 ? (v.ubicacion_origen_id ?? null) : null,
         items: reqItems,
       });
 
