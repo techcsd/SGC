@@ -1236,8 +1236,8 @@
     },
     {
       "pantalla": "inventario/retiros",
-      "total": 100,
-      "cubiertos": 100,
+      "total": 99,
+      "cubiertos": 99,
       "sin": 0,
       "pct": 100,
       "enScope": true,

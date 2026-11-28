@@ -44,16 +44,6 @@ export interface RetiroCrearData {
   fotos: { path: string; nombre?: string }[];
   es_prueba?: boolean;
 }
-export interface CuarentenaRow {
-  bodega_id: string;
-  bodega_nombre: string | null;
-  articulo_id: string;
-  articulo_nombre: string | null;
-  codigo: string | null;
-  cantidad: number;
-  updated_at: string;
-}
-
 @Injectable({ providedIn: 'root' })
 export class RetirosService {
   private supabase = inject(SupabaseService);
@@ -147,12 +137,22 @@ export class RetirosService {
     return data as string;
   }
 
-  async recibir(id: string, fotoPath: string | null, firmaPath: string | null, notas: string | null): Promise<void> {
+  /** EB-F4 — se recibe y se decide en el acto qué se hace con el material (sin cuarentena): descarte, devolución o reparación (estas dos exigen proveedor/taller). */
+  async recibir(
+    id: string,
+    fotoPath: string | null,
+    firmaPath: string | null,
+    notas: string | null,
+    disposicion: Disposicion,
+    proveedorId: string | null,
+  ): Promise<void> {
     const { error } = await this.supabase.client.rpc('retiro_recibir', {
       p_id: id,
       p_foto_path: fotoPath,
       p_firma_path: firmaPath,
       p_notas: notas,
+      p_disposicion: disposicion,
+      p_proveedor_id: disposicion === 'descarte' ? null : proveedorId,
     });
     if (error) throw new Error(error.message);
   }
@@ -168,9 +168,4 @@ export class RetirosService {
     this.notificaciones.refresh();
   }
 
-  async cuarentena(bodegaId: string | null = null): Promise<CuarentenaRow[]> {
-    const { data, error } = await this.supabase.client.rpc('inventario_cuarentena', { p_bodega_id: bodegaId });
-    if (error) throw new Error(error.message);
-    return (data ?? []) as CuarentenaRow[];
-  }
 }

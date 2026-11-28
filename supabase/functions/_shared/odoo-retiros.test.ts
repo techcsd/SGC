@@ -88,3 +88,36 @@ Deno.test("W3: una prueba que nunca se publico sigue sin tocar Odoo", async () =
   assertEquals((await publicarRetiro(deps(f, { esPrueba: true, estado: "dispuesta", disposicion: "descarte" }).d, "r1", 1)).resultado?.omitido, "es_prueba");
   assertEquals(f.pickings.length, 0);
 });
+
+Deno.test("EB-F4 sin cuarentena: un solo picking obra -> desecho / proveedor, idempotente, sin pasar por la ubicacion de cuarentena", async () => {
+  // El fake de Odoo: scrap=5, proveedores=1 (ver el test de disposicion). La reparacion tambien sale a proveedores/taller.
+  const destinos: Record<string, number> = { descarte: 5, devolucion: 1, reparacion: 1 };
+  for (const [disp, destino] of Object.entries(destinos)) {
+    const f = odooFake(); const a = deps(f, { estado: "dispuesta", disposicion: disp, sinCuarentena: true, cuarentenaLocationId: null });
+    const r1 = await publicarRetiro(a.d, "r1", 1);
+    assertEquals(r1.estado, "completado", disp);
+    assertEquals(f.pickings.length, 1, disp);
+    assertEquals(f.pickings[0].origin, originRetiro("r1", "DISP"), disp);
+    assertEquals(f.pickings[0].location_id[0], 10, disp);        // sale de la OBRA, no de cuarentena
+    assertEquals(f.pickings[0].location_dest_id[0], destino, disp);
+    const r2 = await publicarRetiro(a.d, "r1", 2);
+    assertEquals(r2.estado, "completado", disp);
+    assertEquals(f.pickings.length, 1, disp);                    // reintento: no duplica
+  }
+});
+
+Deno.test("EB-F4 sin cuarentena: obra sin existencias en Odoo da error explicado y no deja borrador huerfano", async () => {
+  const f = odooFake({ stock: 0 }); const a = deps(f, { estado: "dispuesta", disposicion: "descarte", sinCuarentena: true, cuarentenaLocationId: null });
+  const r = await publicarRetiro(a.d, "r1", 1);
+  assertEquals(r.estado, "error");
+  assertEquals(a.marcas.at(-1).error.includes("sin respaldo"), true);
+  assertEquals(f.pickings[0].state, "cancel");
+});
+
+Deno.test("EB-F4 sin cuarentena: disposicion invalida o sin obra vinculada no publican", async () => {
+  for (const extra of [{ disposicion: "otra" }, { obraLocationId: null }, { destinoWarehouseId: null }]) {
+    const f = odooFake(); const a = deps(f, { estado: "dispuesta", disposicion: "descarte", sinCuarentena: true, cuarentenaLocationId: null, ...extra });
+    const r = await publicarRetiro(a.d, "r1", 1);
+    assertEquals(r.estado, "error"); assertEquals(f.pickings.length, 0);
+  }
+});
