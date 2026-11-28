@@ -9194,5 +9194,15 @@
   "Esperando su turno para publicarse en Odoo.": "Ap tann tou li pou pibliye nan Odoo.",
   "Sale solo en uno o dos minutos; no hay que hacer nada.": "Li soti poukont li nan yon minit oswa de; pa gen anyen pou fè.",
   "Odoo no pudo publicar este conduce.": "Odoo pa t kapab pibliye konduit sa a.",
-  "Avisa a Tecnología con el número del conduce.": "Di Teknoloji nimewo konduit la."
+  "Avisa a Tecnología con el número del conduce.": "Di Teknoloji nimewo konduit la.",
+  "Borradores": "Bouyon",
+  "Borradores pendientes": "Bouyon k ap tann",
+  "Lo que Claude preparó para ti. Nada se crea hasta que lo confirmes; cada borrador caduca a las 24 horas.": "Sa Claude prepare pou ou. Anyen pa kreye jiskaske ou konfime; chak bouyon ekspire apre 24 è.",
+  "No tienes borradores pendientes.": "Ou pa gen bouyon k ap tann.",
+  "Caduca": "Ekspire",
+  "Borrador de Claude": "Bouyon Claude",
+  "Bitácora de obra": "Jounal chantye",
+  "Borrador de mantenimiento de vehículo": "Bouyon antretyen machin",
+  "Borrador de bitácora de obra": "Bouyon jounal chantye",
+  "No se pudieron cargar los borradores": "Pa t kapab chaje bouyon yo"
 }

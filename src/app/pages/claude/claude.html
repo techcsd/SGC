@@ -7,6 +7,7 @@
 
 <nav class="claude-tabs" aria-label="{{ 'Pestañas del módulo Claude' | t }}">
   <button type="button" class="sgc-btn" [class.sgc-btn--primary]="pestana() === 'inicio'" [class.sgc-btn--ghost]="pestana() !== 'inicio'" (click)="cambiarPestana('inicio')">{{ 'Inicio' | t }}</button>
+  <button type="button" class="sgc-btn" [class.sgc-btn--primary]="pestana() === 'borradores'" [class.sgc-btn--ghost]="pestana() !== 'borradores'" (click)="cambiarPestana('borradores')">{{ 'Borradores' | t }}</button>
   <button type="button" class="sgc-btn" [class.sgc-btn--primary]="pestana() === 'skills'" [class.sgc-btn--ghost]="pestana() !== 'skills'" (click)="cambiarPestana('skills')">{{ 'Skills' | t }}</button>
   <button type="button" class="sgc-btn" [class.sgc-btn--primary]="pestana() === 'crear'" [class.sgc-btn--ghost]="pestana() !== 'crear'" (click)="cambiarPestana('crear')">{{ 'Crear' | t }}</button>
   @if (puedeAuditar()) {
@@ -17,6 +18,29 @@
 @if (cargando()) {
   <p class="text-muted">{{ 'Cargando…' | t }}</p>
 } @else {
+
+  <!-- ═══ Borradores (EB-13) ═══ -->
+  @if (pestana() === 'borradores') {
+    <div class="sgc-card">
+      <h2>{{ 'Borradores pendientes' | t }}</h2>
+      <p class="text-muted">{{ 'Lo que Claude preparó para ti. Nada se crea hasta que lo confirmes; cada borrador caduca a las 24 horas.' | t }}</p>
+      @if (cargandoBorradores()) {
+        <p class="text-muted">{{ 'Cargando…' | t }}</p>
+      } @else if (borradores().length === 0) {
+        <p class="text-muted">{{ 'No tienes borradores pendientes.' | t }}</p>
+      } @else {
+        <ul class="claude-setup__lista">
+          @for (b of borradores(); track b.id) {
+            <li>
+              <a [routerLink]="['/borrador', b.id]"><strong>{{ tituloBorrador(b.tool) }}</strong></a>
+              @if (b.resumen) { — {{ b.resumen }} }
+              <span class="text-muted"> · {{ 'Caduca' | t }} {{ b.expira_en | fecha }}</span>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
 
   <!-- ═══ Inicio ═══ -->
   @if (pestana() === 'inicio') {

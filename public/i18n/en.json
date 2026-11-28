@@ -9195,5 +9195,15 @@
   "Esperando su turno para publicarse en Odoo.": "Waiting its turn to be published in Odoo.",
   "Sale solo en uno o dos minutos; no hay que hacer nada.": "It goes out on its own in a minute or two; nothing to do.",
   "Odoo no pudo publicar este conduce.": "Odoo could not publish this delivery note.",
-  "Avisa a Tecnología con el número del conduce.": "Tell Technology the delivery note number."
+  "Avisa a Tecnología con el número del conduce.": "Tell Technology the delivery note number.",
+  "Borradores": "Drafts",
+  "Borradores pendientes": "Pending drafts",
+  "Lo que Claude preparó para ti. Nada se crea hasta que lo confirmes; cada borrador caduca a las 24 horas.": "What Claude prepared for you. Nothing is created until you confirm it; each draft expires after 24 hours.",
+  "No tienes borradores pendientes.": "You have no pending drafts.",
+  "Caduca": "Expires",
+  "Borrador de Claude": "Claude draft",
+  "Bitácora de obra": "Site log",
+  "Borrador de mantenimiento de vehículo": "Vehicle maintenance draft",
+  "Borrador de bitácora de obra": "Site log draft",
+  "No se pudieron cargar los borradores": "Could not load the drafts"
 }
