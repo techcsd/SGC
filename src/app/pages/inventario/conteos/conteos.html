@@ -249,6 +249,18 @@
       </select>
     </div>
 
+    @if (cfUbicaciones().length > 1) {
+      <div class="sgc-field">
+        <label for="cf-ubicacion">{{ 'Ubicación a contar' | t }} <span class="required">*</span></label>
+        <select id="cf-ubicacion" [value]="cfUbicacionId()" (change)="onCfUbicacionChange($any($event.target).value)">
+          @for (u of cfUbicaciones(); track u.id) {
+            <option [value]="u.id">{{ u.ruta }}{{ u.principal ? ' · ' + ('Principal' | t) : '' }}</option>
+          }
+        </select>
+        <p class="form-hint">{{ 'El conteo ajusta solo esta ubicación: el resto del almacén no cambia.' | t }}</p>
+      </div>
+    }
+
     <label class="cn-ciego">
       <input type="checkbox" [checked]="cfCiego()" [disabled]="!!cfBodegaId()" (change)="cfCiego.set($any($event.target).checked)" />
       {{ 'Conteo ciego (no mostrar la cantidad del sistema)' | t }}

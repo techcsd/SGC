@@ -71,8 +71,15 @@ export function depsConteo(admin: SupabaseClient, odoo: OdooClient, instanciaId:
       if (!k) return null;
       const { data: it } = await admin.from("conteo_items").select("cantidad_contada, articulos(nombre, odoo_product_id)").eq("conteo_id", id);
       const { data: bo } = await admin.from("bodegas").select("odoo_location_id").eq("id", k.bodega_id).maybeSingle();
+      // EB-09: un conteo por ubicacion ajusta el quant de ESA ubicacion de Odoo (objetivo absoluto), no el del almacen completo.
+      // Si la ubicacion ya no existe/esta inactiva NO se cae al almacen (ajustaria la ubicacion equivocada): se deja sin ubicacion y falla con aviso.
+      let ubicacionLocationId: number | null = n(bo?.odoo_location_id);
+      if (k.ubicacion_id) {
+        const { data: uo } = await admin.from("bodega_ubicaciones").select("odoo_location_id").eq("id", k.ubicacion_id).eq("bodega_id", k.bodega_id).eq("activa", true).maybeSingle();
+        ubicacionLocationId = n(uo?.odoo_location_id);
+      }
       return {
-        id, tipo: k.tipo ?? "ajuste", estado: k.estado, esPrueba: !!k.es_prueba, motivo: k.motivo, bodegaLocationId: n(bo?.odoo_location_id),
+        id, tipo: k.tipo ?? "ajuste", estado: k.estado, esPrueba: !!k.es_prueba, motivo: k.motivo, bodegaLocationId: ubicacionLocationId,
         lineas: (it ?? []).map((l: Any) => ({ nombre: l.articulos?.nombre ?? "artículo", odooProductId: n(l.articulos?.odoo_product_id), cantidadContada: l.cantidad_contada == null ? null : Number(l.cantidad_contada) })),
       };
     },

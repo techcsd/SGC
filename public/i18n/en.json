@@ -9307,5 +9307,7 @@
   "Ubicación principal actualizada": "Main location updated",
   "No se pudo marcar la principal": "Could not mark the main location",
   "Ubicación de origen": "Origin location",
-  "Ubicación de destino": "Destination location"
+  "Ubicación de destino": "Destination location",
+  "Ubicación a contar": "Location to count",
+  "El conteo ajusta solo esta ubicación: el resto del almacén no cambia.": "The count only adjusts this location: the rest of the warehouse does not change."
 }

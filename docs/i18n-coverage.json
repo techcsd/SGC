@@ -1106,8 +1106,8 @@
     },
     {
       "pantalla": "inventario/conteos",
-      "total": 68,
-      "cubiertos": 68,
+      "total": 70,
+      "cubiertos": 70,
       "sin": 0,
       "pct": 100,
       "enScope": true,

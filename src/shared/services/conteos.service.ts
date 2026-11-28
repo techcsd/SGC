@@ -43,6 +43,16 @@ export class ConteosService {
     return (data ?? []) as unknown as Conteo[];
   }
 
+  /** EB-09 — stock de UNA ubicación del almacén (proyección de Odoo), para prellenar el conteo por ubicación. */
+  async getStockDeUbicacion(ubicacionId: string): Promise<StockBodegaRow[]> {
+    const { data, error } = await this.supabase.client
+      .from('stock_por_ubicacion')
+      .select('articulo_id, cantidad, articulo:articulos(nombre, codigo)')
+      .eq('ubicacion_id', ubicacionId);
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as unknown as StockBodegaRow[]).map((r) => ({ ...r, cantidad: Number(r.cantidad) }));
+  }
+
   /** Stock actual de un almacén, para prellenar el chequeo semanal. */
   async getStockDeBodega(bodegaId: string): Promise<StockBodegaRow[]> {
     const { data, error } = await this.supabase.client
@@ -56,8 +66,8 @@ export class ConteosService {
 
   // ── BL4 — Conteo físico con ciclo de vida (no toca el ledger; rebasa apertura) ──
   /** Abre (o reanuda) un borrador de conteo físico de una bodega. Devuelve el id. */
-  async conteoFisicoAbrir(bodegaId: string, ciego = false): Promise<string> {
-    const { data, error } = await this.supabase.client.rpc('conteo_fisico_abrir', { p_bodega_id: bodegaId, p_ciego: ciego });
+  async conteoFisicoAbrir(bodegaId: string, ciego = false, ubicacionId: string | null = null): Promise<string> {
+    const { data, error } = await this.supabase.client.rpc('conteo_fisico_abrir', { p_bodega_id: bodegaId, p_ciego: ciego, p_ubicacion_id: ubicacionId });
     if (error) throw new Error(error.message);
     return data as string;
   }
