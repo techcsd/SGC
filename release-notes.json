@@ -6800,6 +6800,13 @@
         }
       ]
     },
+    "1.231.0": {
+      "titulo": "Conteo físico por ubicación",
+      "cambios": [
+        { "t": "nuevo", "m": "Inventario", "d": "Si el almacén tiene varias ubicaciones en Odoo, el conteo físico se hace por ubicación: eliges cuál contar (la principal viene preseleccionada), ves el sistema de esa ubicación y al aplicar solo cambia esa ubicación." },
+        { "t": "mejora", "m": "Inventario", "d": "Aplicar un conteo de una ubicación ya no mueve el stock del resto del almacén; el ajuste en Odoo se hace en esa ubicación. Si el almacén no tiene subdivisiones, nada cambia." }
+      ]
+    },
     "1.230.0": {
       "titulo": "Devolución a proveedor y existencias por ubicación",
       "cambios": [
