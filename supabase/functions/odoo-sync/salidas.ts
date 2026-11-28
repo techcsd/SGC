@@ -77,6 +77,12 @@ export function depsReales(admin: SupabaseClient, odoo: OdooClient, instanciaId:
           destinoId = data?.[0]?.odoo_location_id ?? null;
         }
       }
+      // EB-09: «Devolución a proveedor» no tiene obra ni almacen destino: el material sale hacia la ubicacion de PROVEEDORES de Odoo
+      // (antes quedaba en transito para siempre como «pendiente de ubicacion de obra»). El paso B ocurre al marcarse entregado, como en cualquier conduce.
+      if (destinoId == null && s.motivo === "devolucion" && !s.proyecto_id && !s.destino_almacen_id) {
+        const [prov] = (await odoo.call("stock.location", "search_read", [[["usage", "=", "supplier"], ["active", "=", true]]], { fields: ["id"], limit: 1, order: "id asc" })) ?? [];
+        destinoId = prov?.id ?? null;
+      }
       let paradaEntregada = false;
       if (s.ruta_parada_id) {
         const { data } = await admin.from("ruta_paradas").select("estado").eq("id", s.ruta_parada_id).maybeSingle();

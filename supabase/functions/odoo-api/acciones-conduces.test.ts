@@ -162,3 +162,36 @@ Deno.test("stock.disponible_productos: product_ids inválidos o vacíos → Para
   }
   assertEquals(threw, 3);
 });
+
+const UBIC = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+
+Deno.test("EB-09 validar_salida: con ubicacion valida consulta ESA ubicacion de Odoo (no la del almacen)", async () => {
+  const cuerpos: string[] = [];
+  const odoo = new OdooClient({
+    url: "https://odoo.test", db: "db", user: "u", apiKey: "k", companyId: 1,
+    entorno: (k) => k === "ODOO_HOSTS_ESCRITURA" ? "odoo.test" : undefined,
+    fetchFn: fakeFetch((b) => { cuerpos.push(b); return b.includes("authenticate") ? xmlInt(2) : xmlStruct(grupo(7, "Cemento", 10, 0)); }),
+  });
+  const admin = { ...adminFalso(), ubicacionOdoo: () => Promise.resolve(777) };
+  const r = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar({ odoo, admin, usuarioId: "u1" }, { bodega_id: BODEGA, items, ubicacion_id: UBIC });
+  assertEquals(r.ok, true);
+  const consulta = cuerpos.filter((b) => !b.includes("authenticate")).join("|");
+  assertEquals(consulta.includes("777"), true);
+  assertEquals(consulta.includes("<int>11</int>"), false);
+});
+
+Deno.test("EB-09 validar_salida: ubicacion de otro almacen / inactiva se rechaza", async () => {
+  const admin = { ...adminFalso(), ubicacionOdoo: () => Promise.resolve(null) };
+  const e = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar({ odoo: odooConStock(10), admin, usuarioId: "u1" }, { bodega_id: BODEGA, items, ubicacion_id: UBIC }).catch((x) => x);
+  assertEquals(e instanceof ConduceStockError, true);
+  assertEquals((e as ConduceStockError).codigo, "datos");
+});
+
+Deno.test("EB-09 emitir: ubicacion_origen_id opcional (sin ella todo igual) y debe ser uuid", () => {
+  const base = { fecha: "2026-11-28", bodega_id: BODEGA, motivo: "uso_proyecto", items };
+  assertEquals(DEFINICIONES_CONDUCES["salidas.emitir"].normalizar(base).ubicacion_origen_id, null);
+  assertEquals(DEFINICIONES_CONDUCES["salidas.emitir"].normalizar({ ...base, ubicacion_origen_id: UBIC }).ubicacion_origen_id, UBIC);
+  let fallo = false;
+  try { DEFINICIONES_CONDUCES["salidas.emitir"].normalizar({ ...base, ubicacion_origen_id: "no-uuid" }); } catch { fallo = true; }
+  assertEquals(fallo, true);
+});
