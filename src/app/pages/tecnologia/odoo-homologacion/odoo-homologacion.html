@@ -101,6 +101,68 @@
 </div>
 
 <!-- Catálogo de productos -->
+<h2 class="oh-h2">{{ 'Ubicaciones por almacén' | t }}</h2>
+<p class="oh-lead">{{ 'El stock del almacén es la suma de sus ubicaciones. La principal es la que se elige por defecto en conduces, entradas y conteos.' | t }}</p>
+<div class="table-wrapper sgc-card">
+  @if (loading()) {
+    <app-skeleton variant="table" [rows]="3" />
+  } @else if (almacenesConUbicaciones().length === 0) {
+    <div class="table-empty"><p>{{ 'Ningún almacén tiene subdivisiones en Odoo todavía: cada uno cuenta como una sola ubicación.' | t }}</p></div>
+  } @else {
+    @for (a of almacenesConUbicaciones(); track a.bodega.id) {
+      <h3 class="oh-h2">{{ a.bodega.nombre }}</h3>
+      <div class="table-scroll">
+        <table class="data-table" aria-label="{{ 'Ubicaciones por almacén' | t }}">
+          <thead><tr><th>{{ 'Ubicación' | t }}</th><th>{{ 'Ruta en Odoo' | t }}</th><th>{{ 'Principal' | t }}</th></tr></thead>
+          <tbody>
+            @for (u of a.filas; track u.id) {
+              <tr>
+                <td [style.padding-left.rem]="1 + nivel(u)">{{ u.nombre }}</td>
+                <td>{{ u.ruta ?? '—' }}</td>
+                <td>
+                  @if (u.principal) {
+                    <span class="badge badge--success">{{ 'Principal' | t }}</span>
+                  } @else {
+                    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="trabajando() !== null" (click)="marcarPrincipal(u)">{{ 'Marcar como principal' | t }}</button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+</div>
+
+<h2 class="oh-h2">{{ 'Obras y su ubicación en Odoo' | t }}</h2>
+<p class="oh-lead">{{ i18n.t('{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que Chai la cree y se vincule.', { n: obrasSinUbicacion().length }) }}</p>
+<div class="table-wrapper sgc-card">
+  @if (loading()) {
+    <app-skeleton variant="table" [rows]="4" />
+  } @else {
+    <div class="table-scroll">
+      <table class="data-table" aria-label="{{ 'Obras y su ubicación en Odoo' | t }}">
+        <thead><tr><th>{{ 'Obra' | t }}</th><th>{{ 'Ubicación en Odoo' | t }}</th></tr></thead>
+        <tbody>
+          @for (o of obras(); track o.proyecto_id) {
+            <tr>
+              <td>{{ o.nombre }}</td>
+              <td>
+                @if (o.odoo_location_id != null) {
+                  <span class="badge badge--success">{{ 'Vinculada' | t }} · {{ o.odoo_location_id }}</span>
+                } @else {
+                  <span class="badge badge--warning">{{ 'Falta crearla en Odoo' | t }}</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
 <h2 class="oh-h2">{{ 'Productos: propuestas por aprobar' | t }}</h2>
 <p class="oh-lead">{{ 'Nada se vincula sin aprobación. Revisa que el producto de Odoo sea realmente el mismo artículo (medida, presentación).' | t }}</p>
 <div class="table-wrapper sgc-card">
