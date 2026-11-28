@@ -438,9 +438,14 @@ export const DUDAS_CATEGORIAS: DudaCategoria[] = [
           'Ve a Inventario > Conteos > "Nuevo chequeo semanal", elige el almacén y ajusta la cantidad física de cada artículo (el sistema precarga la cantidad registrada). Al guardar, el stock se ajusta al conteo físico y las diferencias se reportan automáticamente a Dirección. Cada almacén de obra tiene además una tarea semanal recordatoria asignada a su Guarda-Almacén.',
       },
       {
+        pregunta: '¿Qué es una ubicación de almacén y cuándo me aparece para elegirla?',
+        respuesta:
+          'Un almacén puede tener varias ubicaciones en Odoo (por ejemplo, una por tipo de material). El stock del almacén es la suma de sus ubicaciones. Si el almacén que eliges tiene más de una, te aparece el campo "Ubicación de origen" (conduces y requisiciones), "Ubicación de destino" (entradas sin orden de compra) o "Ubicación a contar" (conteos); la principal viene preseleccionada, pero puedes elegir otra. En un conduce, las existencias que ves son las de la ubicación elegida. En un conteo se cuenta una ubicación a la vez y al aplicarlo solo cambia esa ubicación. Si el almacén no tiene subdivisiones, estos campos no aparecen y todo funciona como siempre. Tecnología administra las ubicaciones y marca la principal en Tecnología > Homologación con Odoo.',
+      },
+      {
         pregunta: '¿Qué es un conduce y dónde lo descargo?',
         respuesta:
-          'Cada salida de inventario genera automáticamente un conduce (nota de entrega). En Inventario > Conduces ves el historial completo; abre cualquiera con "Ver conduce" y usa "Imprimir / Guardar PDF" para descargarlo. Queda siempre disponible para reimprimir.',
+          'Cada salida de inventario genera automáticamente un conduce (nota de entrega). En Inventario > Conduces ves el historial completo; abre cualquiera con "Ver conduce" y usa "Imprimir" para la impresora o "Descargar PDF" para guardar el archivo. Queda siempre disponible para reimprimir.',
       },
       {
         pregunta: '¿Puedo cerrar/firmar la entrega de un conduce desde la web?',
