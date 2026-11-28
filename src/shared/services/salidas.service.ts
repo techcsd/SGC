@@ -87,6 +87,13 @@ export interface OdooSyncSalida {
   odoo_picking_entrada_id: number | null;
 }
 
+export interface UbicacionOrigenOpcion {
+  id: string;
+  nombre: string;
+  ruta: string;
+  principal: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class SalidasService {
   private supabase = inject(SupabaseService);
@@ -478,6 +485,18 @@ export class SalidasService {
     return !!(data as { permitido?: boolean } | null)?.permitido;
   }
 
+  /** EB-09 — ubicaciones activas de un almacén (sub-almacenes de Odoo). Con 0 o 1 no hay nada que elegir. */
+  async ubicacionesDeBodega(bodegaId: string): Promise<UbicacionOrigenOpcion[]> {
+    const { data, error } = await this.supabase.client
+      .from('bodega_ubicaciones')
+      .select('id, nombre, ruta, principal')
+      .eq('bodega_id', bodegaId)
+      .eq('activa', true)
+      .order('ruta');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as UbicacionOrigenOpcion[];
+  }
+
   /** Atomic insert (header + items). En almacenes con fuente Odoo valida existencias en vivo vía odoo-api. */
   async create(payload: SalidaFormData, userId: string | null): Promise<SalidaInventario> {
     void userId; // el gateway toma el autor de la sesión; no se confía en el cliente
@@ -509,6 +528,7 @@ export class SalidasService {
       extra['vehiculo_id'] = vehiculo_id;
     }
     if (header.destino_almacen_id) extra['destino_almacen_id'] = header.destino_almacen_id;
+    if (header.ubicacion_origen_id) extra['ubicacion_origen_id'] = header.ubicacion_origen_id;
     if (Object.keys(extra).length) {
       await this.supabase.client
         .from('salidas_inventario')

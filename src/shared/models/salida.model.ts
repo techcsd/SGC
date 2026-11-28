@@ -114,6 +114,8 @@ export interface SalidaFormData {
   proyecto_id: string | null;
   /** AL10 — destino = almacén central (Bodega Central), excluyente con proyecto_id. */
   destino_almacen_id?: string | null;
+  /** EB-09 — ubicación (sub-almacén de Odoo) de origen; null = la ubicación del almacén. */
+  ubicacion_origen_id?: string | null;
   motivo: string;
   responsable: string | null;
   /** BR2 — usuario responsable enlazado (además del snapshot de texto). */
