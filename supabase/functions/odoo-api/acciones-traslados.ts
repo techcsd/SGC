@@ -78,13 +78,15 @@ const pickingId = (p: Record<string, unknown>): number => {
   return id;
 };
 
-/** Defensa: nunca se toca un picking que no sea un traslado de SGC. Devuelve salida y paso deducidos del origin. */
-async function exigirTrasladoSgc(c: LlamadorOdoo, id: number): Promise<{ salidaId: string; paso: PasoTraslado }> {
+const RX_DEVOLUCION = /-D\d+$/;
+
+/** Defensa: nunca se toca un picking que no sea un traslado de SGC. Devuelve salida, paso y origin deducidos del origin. */
+async function exigirTrasladoSgc(c: LlamadorOdoo, id: number): Promise<{ salidaId: string; paso: PasoTraslado; origin: string }> {
   const p = await obtenerTraslado(c, id);
   if (!p) throw new ParamError("El movimiento no existe en Odoo.");
   const m = RX_ORIGIN.exec(String(p.origin ?? ""));
   if (!m) throw new ParamError("Ese movimiento de Odoo no fue creado desde SGC; no se puede operar desde aquí.");
-  return { salidaId: m[1].toLowerCase(), paso: m[2].toUpperCase() as PasoTraslado };
+  return { salidaId: m[1].toLowerCase(), paso: m[2].toUpperCase() as PasoTraslado, origin: String(p.origin) };
 }
 
 interface DefLectura<P> { normalizar(p: Record<string, unknown>): P; ejecutar(odoo: OdooTraslados, p: P): Promise<unknown> }
@@ -201,20 +203,18 @@ const trasladosCancelar: DefEscritura<{ picking_id: number }> = {
   },
 };
 
-const trasladosDevolver: DefEscritura<{ picking_id: number; secuencia: number }> = {
-  normalizar(p) {
-    let secuencia = 1;
-    if (p.secuencia !== undefined && p.secuencia !== null) {
-      if (typeof p.secuencia !== "number" || !Number.isInteger(p.secuencia) || p.secuencia < 1 || p.secuencia > 20) throw new ParamError("secuencia debe ser un entero entre 1 y 20.");
-      secuencia = p.secuencia;
-    }
-    return { picking_id: pickingId(p), secuencia };
-  },
-  async ejecutar(ctx, { picking_id, secuencia }) {
+/**
+ * Una sola devolución TOTAL por picking, con origin `<origin del picking>-D1` decidido por el servidor: repetir la acción (doble clic,
+ * reintento) es idempotente y completa la devolución si quedó sin validar. El cliente no elige la secuencia.
+ */
+const trasladosDevolver: DefEscritura<{ picking_id: number }> = {
+  normalizar: (p) => ({ picking_id: pickingId(p) }),
+  async ejecutar(ctx, { picking_id }) {
     const { odoo } = ctx;
-    const { salidaId, paso } = await exigirTrasladoSgc(odoo, picking_id);
+    const { salidaId, paso, origin } = await exigirTrasladoSgc(odoo, picking_id);
+    if (RX_DEVOLUCION.test(origin)) throw new ParamError("Ese movimiento ya es una devolución; no se puede devolver otra vez.");
     await autorizarPorSalida(ctx, salidaId);
-    const r = await devolverTraslado(odoo, picking_id, { salidaId, paso, secuencia, companyId: odoo.companyId });
+    const r = await devolverTraslado(odoo, picking_id, { salidaId, paso, companyId: odoo.companyId, origin: `${origin}-D1` });
     return { picking_id: r.pickingId, nombre: r.nombre, estado: r.estado, repetido: r.reutilizado };
   },
 };

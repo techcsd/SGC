@@ -113,9 +113,12 @@ function validarEntrada(e: EntradaTraslado): void {
   }
 }
 
+/** Un `origin` puede tener varios pickings (uno cancelado y su reemplazo): se prefiere el VIVO; solo si no hay otro se devuelve el cancelado. */
 export async function buscarPickingPorOrigin(c: LlamadorOdoo, origin: string): Promise<{ id: number; name: string; state: string } | null> {
-  const r = await c.call("stock.picking", "search_read", [[["origin", "=", origin]]], { fields: ["name", "state"], limit: 2, order: "id asc" });
-  return Array.isArray(r) && r.length ? { id: r[0].id, name: r[0].name, state: r[0].state } : null;
+  const r = await c.call("stock.picking", "search_read", [[["origin", "=", origin]]], { fields: ["name", "state"], limit: 10, order: "id asc" });
+  if (!Array.isArray(r) || !r.length) return null;
+  const p = r.find((x: Any) => x.state !== "cancel") ?? r[0];
+  return { id: p.id, name: p.name, state: p.state };
 }
 
 /** Crea el picking (borrador) o devuelve el que ya existe con el mismo `origin`. NO valida. */
@@ -123,7 +126,8 @@ export async function crearTraslado(c: LlamadorOdoo, e: EntradaTraslado): Promis
   validarEntrada(e);
   const origin = e.origin ?? originTraslado(e.salidaId, e.paso);
   const previo = await buscarPickingPorOrigin(c, origin);
-  if (previo) return { pickingId: previo.id, nombre: previo.name, estado: previo.state, reutilizado: true };
+  // Un picking CANCELADO no es un éxito que reutilizar (p. ej. el A que se canceló por sin_stock): se crea uno nuevo con el mismo origin.
+  if (previo && previo.state !== "cancel") return { pickingId: previo.id, nombre: previo.name, estado: previo.state, reutilizado: true };
   try {
     const id = await c.call("stock.picking", "create", [{
       picking_type_id: e.pickingTypeId,
@@ -216,7 +220,9 @@ export async function devolverTraslado(
     if (!p || p.state !== "done") throw new TrasladoError("estado_invalido", "Solo se puede devolver un movimiento ya validado.");
     const origin = opts.origin ?? `${originTraslado(opts.salidaId, opts.paso)}-D${opts.secuencia ?? 1}`;
     const previo = await buscarPickingPorOrigin(c, origin);
-    if (previo) return { pickingId: previo.id, nombre: previo.name, estado: previo.state, reutilizado: true };
+    if (previo?.state === "done") return { pickingId: previo.id, nombre: previo.name, estado: previo.state, reutilizado: true };
+    // Un intento anterior creó la devolución pero no llegó a validarla (timeout/fault): se completa; darla por hecha dejaría el stock sin mover.
+    if (previo && previo.state !== "cancel") return { ...(await validarTraslado(c, previo.id)), reutilizado: true };
     let items = opts.items;
     if (!items) {
       const moves = await c.call("stock.move", "read", [p.move_ids], { fields: ["product_id", "quantity", "product_uom"] });

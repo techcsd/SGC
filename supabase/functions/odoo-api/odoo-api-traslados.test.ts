@@ -248,3 +248,46 @@ Deno.test("traslados.*: las lecturas no exigen acceso por bodega (solo módulo i
   const o = odooTraslados();
   assertEquals((await manejar(req({ accion: "traslados.listar", params: {} }), deps(() => o.odoo, { sinDepAcceso: true }))).status, 200);
 });
+
+// ── devolver: idempotencia decidida por el servidor ──
+Deno.test("traslados.devolver: el `secuencia` del cliente se ignora; repetir (incluso con otra secuencia) no crea una 2.ª devolución", async () => {
+  const o = odooTraslados();
+  const d = deps(() => o.odoo);
+  await crearA(d);
+  const pid = o.f.pickings[0].id;
+  await manejar(req({ accion: "traslados.validar", params: { picking_id: pid } }), d);
+  const r1 = await manejar(req({ accion: "traslados.devolver", params: { picking_id: pid } }), d);
+  const r2 = await manejar(req({ accion: "traslados.devolver", params: { picking_id: pid, secuencia: 2 } }), d);
+  assertEquals([r1.status, r2.status], [200, 200]);
+  assertEquals((await cuerpo(r2)).data.repetido, true);
+  assertEquals(o.f.pickings.filter((p: Any) => /-D\d+$/.test(p.origin)).length, 1);
+  assertEquals(o.f.pickings[1].origin, `SGC-TRAS-${SALIDA}-A-D1`);
+});
+
+Deno.test("traslados.devolver: una devolución (…-D1) no se puede devolver otra vez", async () => {
+  const o = odooTraslados();
+  const d = deps(() => o.odoo);
+  await crearA(d);
+  const pid = o.f.pickings[0].id;
+  await manejar(req({ accion: "traslados.validar", params: { picking_id: pid } }), d);
+  await manejar(req({ accion: "traslados.devolver", params: { picking_id: pid } }), d);
+  const devId = o.f.pickings[1].id;
+  const antes = o.escrituras.length;
+  const r = await manejar(req({ accion: "traslados.devolver", params: { picking_id: devId } }), d);
+  assertEquals(r.status, 400);
+  assertEquals(o.escrituras.length, antes);
+});
+
+Deno.test("traslados.devolver: un complemento (…-A-C<huella>) se devuelve con SU origin, sin chocar con la devolución de A", async () => {
+  const o = odooTraslados();
+  const d = deps(() => o.odoo);
+  await crearA(d);
+  const a = o.f.pickings[0];
+  await manejar(req({ accion: "traslados.validar", params: { picking_id: a.id } }), d);
+  await manejar(req({ accion: "traslados.devolver", params: { picking_id: a.id } }), d); // devolución de A
+  o.f.pickings.push({ ...a, id: 77, name: "WH/INT/77", origin: `SGC-TRAS-${SALIDA}-A-Cabc123`, state: "done" });
+  const r = await manejar(req({ accion: "traslados.devolver", params: { picking_id: 77 } }), d);
+  assertEquals(r.status, 200);
+  assertEquals((await cuerpo(r)).data.repetido, false);
+  assert(o.f.pickings.some((p: Any) => p.origin === `SGC-TRAS-${SALIDA}-A-Cabc123-D1`));
+});
