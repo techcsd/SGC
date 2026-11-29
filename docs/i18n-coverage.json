@@ -1036,8 +1036,8 @@
     },
     {
       "pantalla": "inventario/conduce",
-      "total": 160,
-      "cubiertos": 160,
+      "total": 174,
+      "cubiertos": 174,
       "sin": 0,
       "pct": 100,
       "enScope": true,

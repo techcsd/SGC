@@ -9322,5 +9322,15 @@
   "(solicitud con fotos → recepción → baja, devolución o reparación, con auditoría).": "(demann ak foto → resepsyon → retire, retounen oswa reparasyon, ak odit).",
   "Es material dañado que vuelve al almacén (se registra como retiro de material dañado)": "Se materyèl domaje ki tounen nan depo a (anrejistre kòm retrè materyèl domaje)",
   "{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que se cree y se vincule.": "{n} chantye san kote nan Odoo: konduit yo rete «ap tann kote chantye» jiskaske yo kreye l epi lye l.",
-  "Es el almacén de la obra": "Se depo chantye a"
+  "Es el almacén de la obra": "Se depo chantye a",
+  "Estado de lo recibido": "Eta sa ki resevwa a",
+  "Recibí todo completo": "Mwen resevwa tout bagay konplè",
+  "Hubo faltantes": "Te gen bagay ki manke",
+  "todo OK": "tout OK",
+  "Marca solo las líneas que fallaron. El resto se da por recibido completo.": "Make sèlman liy ki gen pwoblèm yo. Rès la konsidere kòm resevwa konplè.",
+  "Faltaron": "Te manke",
+  "Motivo del faltante": "Rezon manke a",
+  "No llegó": "Pa rive",
+  "Llegó de menos": "Rive mwens",
+  "líneas con faltante": "liy ki gen manke"
 }

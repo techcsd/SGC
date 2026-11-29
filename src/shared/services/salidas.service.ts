@@ -271,11 +271,12 @@ export class SalidasService {
    *  firma, foto y cantidades entregadas. Devuelve el estado resultante. */
   async entregarConduce(
     salidaId: string,
-    items: { detalle_id: string; cantidad_recibida: number }[],
+    items: { detalle_id: string; cantidad_recibida: number; faltante_motivo?: string | null }[],
     receptor: string,
     firmaPath: string | null,
     fotoPath: string | null,
     notas: string | null,
+    recibidoCompleto: boolean | null = null,
   ): Promise<string> {
     const { data, error } = await this.supabase.client.rpc('entregar_conduce', {
       p_salida_id: salidaId,
@@ -284,6 +285,7 @@ export class SalidasService {
       p_firma_url: firmaPath,
       p_foto_url: fotoPath,
       p_notas: notas,
+      p_recibido_completo: recibidoCompleto,
     });
     if (error) throw new Error(error.message);
     this.notificaciones.refresh();

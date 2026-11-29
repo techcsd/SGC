@@ -33,11 +33,17 @@ import { ConducePdfService } from '../../../../shared/services/conduce-pdf.servi
 import { motivoOdooLegible } from '../../../../shared/utils/motivo-odoo.util';
 import { descargarBlob, nombreArchivoSeguro } from '../../../../shared/utils/descargar-archivo.util';
 
+type MotivoFaltante = 'no_llego' | 'de_menos' | 'danado';
+
+/** Recepción por excepción: la línea llega completa salvo que se marque `falla`. */
 interface ItemCierre {
   detalle_id: string;
   nombre: string;
   cantidad: number;
-  cantidad_recibida: number;
+  falla: boolean;
+  /** Cuánto faltó (solo aplica si `falla`). Se guarda cantidad_recibida = cantidad − faltante. */
+  faltante: number;
+  motivo: MotivoFaltante | null;
 }
 
 /** AC7 — firma canónica del conduce ya resuelta con su URL firmada para pintarla. */
@@ -132,6 +138,9 @@ export class Conduce implements OnInit {
   // ── Cierre de conduce por el chofer (paridad app de campo) ──
   mostrarCierre = signal(false);
   itemsCierre = signal<ItemCierre[]>([]);
+  /** false = "Recibí todo completo"; true = el receptor marcará líneas con faltante. */
+  hayFaltantes = signal(false);
+  lineasConFalla = computed(() => this.itemsCierre().filter((it) => it.falla));
   // Emisor = quien entrega (chofer/almacén). Se prellena con el usuario actual.
   emisorNombre = signal('');
   emisorCedula = signal('');
@@ -622,9 +631,12 @@ export class Conduce implements OnInit {
         detalle_id: d.id,
         nombre: d.articulo?.nombre ?? '—',
         cantidad: d.cantidad,
-        cantidad_recibida: d.cantidad,
+        falla: false,
+        faltante: 0,
+        motivo: null,
       })),
     );
+    this.hayFaltantes.set(false);
     this.mostrarCierre.set(true);
   }
 
@@ -655,11 +667,26 @@ export class Conduce implements OnInit {
     }
   }
 
-  updateRecibida(i: number, valor: string) {
+  private patchItem(i: number, cambio: Partial<ItemCierre>) {
+    this.itemsCierre.update((list) => list.map((it, idx) => (idx === i ? { ...it, ...cambio } : it)));
+  }
+
+  toggleFalla(i: number) {
+    const it = this.itemsCierre()[i];
+    if (!it) return;
+    this.patchItem(i, it.falla ? { falla: false, faltante: 0, motivo: null } : { falla: true, faltante: 1 });
+  }
+
+  setFaltante(i: number, valor: string) {
+    const it = this.itemsCierre()[i];
+    if (!it) return;
     const n = Number(valor);
-    this.itemsCierre.update((list) =>
-      list.map((it, idx) => (idx === i ? { ...it, cantidad_recibida: isNaN(n) ? 0 : n } : it)),
-    );
+    const acotado = isNaN(n) ? 0 : Math.min(Math.max(n, 0), it.cantidad);
+    this.patchItem(i, { faltante: acotado });
+  }
+
+  setMotivo(i: number, motivo: MotivoFaltante) {
+    this.patchItem(i, { motivo });
   }
 
   async onFotoCierre(event: Event) {
@@ -712,6 +739,17 @@ export class Conduce implements OnInit {
       this.cierreError.set('Indica quién recibe el material.');
       return;
     }
+    if (this.hayFaltantes()) {
+      const fallas = this.lineasConFalla();
+      if (!fallas.length) {
+        this.cierreError.set('Marca al menos una línea con faltante o elige "Recibí todo completo".');
+        return;
+      }
+      if (fallas.some((it) => it.faltante <= 0 || !it.motivo)) {
+        this.cierreError.set('En cada línea con faltante indica cuánto faltó y el motivo.');
+        return;
+      }
+    }
     if (!receptorPad || receptorPad.isEmpty()) {
       this.cierreError.set('Falta la firma de quien recibe.');
       return;
@@ -748,10 +786,16 @@ export class Conduce implements OnInit {
       const foto = this.fotoCierreFile();
       if (foto) fotoPath = await this.salidasService.subirEvidenciaConduce(s.id, 'foto', foto, 'jpg');
 
-      const items = this.itemsCierre().map((it) => ({
-        detalle_id: it.detalle_id,
-        cantidad_recibida: it.cantidad_recibida,
-      }));
+      // Recepción por excepción: "todo completo" no manda líneas; con faltantes se
+      // mandan TODAS las líneas (las que fallaron con su motivo, el resto completas).
+      const completo = !this.hayFaltantes();
+      const items = completo
+        ? []
+        : this.itemsCierre().map((it) => ({
+            detalle_id: it.detalle_id,
+            cantidad_recibida: it.falla ? it.cantidad - it.faltante : it.cantidad,
+            faltante_motivo: it.falla ? it.motivo : null,
+          }));
       await this.salidasService.entregarConduce(
         s.id,
         items,
@@ -759,6 +803,7 @@ export class Conduce implements OnInit {
         firmaPath,
         fotoPath,
         this.notasCierre().trim() || null,
+        completo,
       );
 
       // Recargar la salida + evidencia para reflejar el cierre.

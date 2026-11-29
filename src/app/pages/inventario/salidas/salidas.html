@@ -833,7 +833,12 @@
                   <span class="text-muted"> · {{ (d.cantidad / d.factor_aplicado) | number:'1.0-2' }} {{ d.unidad_capturada }}</span>
                 }
               </td>
-              <td class="text-right">{{ d.cantidad_recibida != null ? (d.cantidad_recibida | number) : '—' }}</td>
+              <td class="text-right">
+                {{ d.cantidad_recibida != null ? (d.cantidad_recibida | number) : '—' }}
+                @if (d.faltante_motivo) {
+                  <span class="sgc-badge sgc-badge--danger">{{ (d.faltante_motivo === 'no_llego' ? 'No llegó' : d.faltante_motivo === 'de_menos' ? 'Llegó de menos' : 'Dañado') | t }}</span>
+                }
+              </td>
             </tr>
           }
         </tbody>
