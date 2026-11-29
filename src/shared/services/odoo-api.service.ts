@@ -22,6 +22,8 @@ import {
   OdooUnidad,
   OdooProductoCreado,
   OdooUbicaciones,
+  OdooAlmacen,
+  OdooConduceDetalle,
 } from '../models/odoo.model';
 
 /**
@@ -84,6 +86,16 @@ export class OdooApiService {
     return this.invocar<OdooStockDisponibleBodega>('stock.disponible_bodega', {
       bodega_id: bodegaId, articulo_ids: articuloIds, refrescar, ...(ubicacionId ? { ubicacion_id: ubicacionId } : {}),
     });
+  }
+
+  /** Almacenes de Odoo (nombre y código). El gateway los cachea 10 min; el cliente solo los pide una vez por pantalla. */
+  async listarAlmacenes(): Promise<OdooAlmacen[]> {
+    return (await this.invocar<{ almacenes: OdooAlmacen[] }>('almacenes.listar', {})).data.almacenes;
+  }
+
+  /** Lo que Odoo dice de UN conduce: nombre del almacén, pickings A/B y cantidades por artículo (en vivo, sin caché). */
+  async detalleConduce(salidaId: string): Promise<OdooConduceDetalle> {
+    return (await this.invocar<OdooConduceDetalle>('conduces.odoo_detalle', { salida_id: salidaId })).data;
   }
 
   async emitirSalida(params: Record<string, unknown>): Promise<OdooSalidaEmitida> {

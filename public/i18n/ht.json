@@ -9322,5 +9322,13 @@
   "(solicitud con fotos → recepción → baja, devolución o reparación, con auditoría).": "(demann ak foto → resepsyon → retire, retounen oswa reparasyon, ak odit).",
   "Es material dañado que vuelve al almacén (se registra como retiro de material dañado)": "Se materyèl domaje ki tounen nan depo a (anrejistre kòm retrè materyèl domaje)",
   "{n} obra(s) sin ubicación en Odoo: sus conduces quedan «pendientes de ubicación de obra» hasta que se cree y se vincule.": "{n} chantye san kote nan Odoo: konduit yo rete «ap tann kote chantye» jiskaske yo kreye l epi lye l.",
-  "Es el almacén de la obra": "Se depo chantye a"
+  "Es el almacén de la obra": "Se depo chantye a",
+  "Nombre según Odoo": "Non selon Odoo",
+  "Datos de Odoo": "Done Odoo",
+  "Almacén y cantidades confirmados en Odoo.": "Depo ak kantite yo konfime nan Odoo.",
+  "Pendiente de publicar en Odoo": "Ap tann piblikasyon nan Odoo",
+  "Se muestran los datos de SGC hasta que Odoo los confirme.": "N ap montre done SGC yo jiskaske Odoo konfime yo.",
+  "Sin confirmar en Odoo": "Pa konfime nan Odoo",
+  "No se pudo consultar Odoo; se muestran los datos de SGC.": "Nou pa t kapab konsilte Odoo; n ap montre done SGC yo.",
+  "Consultando Odoo…": "N ap konsilte Odoo…"
 }

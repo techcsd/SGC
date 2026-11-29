@@ -39,7 +39,8 @@ import { OdooProductoPicker } from '../../../../shared/ui/odoo-producto-picker/o
 import { StockService } from '../../../../shared/services/stock.service';
 import { OdooApiService } from '../../../../shared/services/odoo-api.service';
 import { OdooProductoSolicitudesService } from '../../../../shared/services/odoo-producto-solicitudes.service';
-import { OdooProducto, OdooProductoInventarioSeleccionado } from '../../../../shared/models/odoo.model';
+import { OdooAlmacen, OdooProducto, OdooProductoInventarioSeleccionado } from '../../../../shared/models/odoo.model';
+import { nombreOdoo } from '../../../../shared/utils/conduce-odoo.util';
 import { DateRangeFilter, RangoFecha } from '../../../../shared/ui/date-range-filter/date-range-filter';
 import { formatFechaDisplay, todayIso } from '../../../../shared/utils/fecha.util';
 import { RequisicionItemsMapper, ReqItemMap } from '../../../../shared/ui/requisicion-items-mapper/requisicion-items-mapper';
@@ -158,7 +159,9 @@ export class Salidas implements OnInit {
   /** T13b / #202 — stock disponible por artículo en la bodega elegida (para el picker). */
   stockMap = signal<Record<string, number>>({});
   /** Contexto Odoo por almacén (fuente, homologación, contingencia, código). */
-  bodegasOdoo = signal<Record<string, { fuente_odoo: boolean; homologada: boolean; contingencia: boolean; codigo_odoo: string | null }>>({});
+  bodegasOdoo = signal<Record<string, { fuente_odoo: boolean; homologada: boolean; contingencia: boolean; codigo_odoo: string | null; odoo_warehouse_id: number | null }>>({});
+  /** Almacenes de Odoo: de ahí sale el NOMBRE que se muestra (SGC solo guarda el vínculo). */
+  almacenesOdoo = signal<OdooAlmacen[]>([]);
   stockOrigen = signal<'odoo' | 'sgc' | 'caido' | 'cargando'>('sgc');
   stockConsultadoEn = signal<string | null>(null);
   stockOdooError = signal('');
@@ -671,8 +674,9 @@ export class Salidas implements OnInit {
   }
 
   etiquetaBodega(b: Bodega): string {
-    const cod = this.bodegasOdoo()[b.id]?.codigo_odoo;
-    return cod ? `${b.nombre} (${cod})` : b.nombre;
+    const info = this.bodegasOdoo()[b.id];
+    const nombre = nombreOdoo(info?.odoo_warehouse_id, this.almacenesOdoo()) ?? b.nombre; // Odoo manda; SGC es respaldo
+    return info?.codigo_odoo ? `${nombre} (${info.codigo_odoo})` : nombre;
   }
 
   stockItem(articuloId: string | null | undefined): number | null {
@@ -742,9 +746,11 @@ export class Salidas implements OnInit {
       this.bodegas.set(bods.filter((b) => b.activo !== false)); // AR3 — sin almacenes inactivos
       try {
         const filas = await this.salidasService.bodegasConduceOdoo();
-        const mapa: Record<string, { fuente_odoo: boolean; homologada: boolean; contingencia: boolean; codigo_odoo: string | null }> = {};
-        for (const f of filas) mapa[f.bodega_id] = { fuente_odoo: f.fuente_odoo, homologada: f.homologada, contingencia: f.contingencia, codigo_odoo: f.codigo_odoo };
+        const mapa: Record<string, { fuente_odoo: boolean; homologada: boolean; contingencia: boolean; codigo_odoo: string | null; odoo_warehouse_id: number | null }> = {};
+        for (const f of filas) mapa[f.bodega_id] = { fuente_odoo: f.fuente_odoo, homologada: f.homologada, contingencia: f.contingencia, codigo_odoo: f.codigo_odoo, odoo_warehouse_id: f.odoo_warehouse_id };
         this.bodegasOdoo.set(mapa);
+        // Nombres de Odoo (no bloqueante): sin ellos se ve el nombre de SGC.
+        this.odooApi.listarAlmacenes().then((a) => this.almacenesOdoo.set(a)).catch(() => {});
       } catch { /* el formulario sigue; el stock local es el fallback visual */ }
       // AL10 — almacenes centrales (sin obra) como destino de traslado.
       this.almacenesDestino.set(
