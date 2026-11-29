@@ -12,7 +12,7 @@ import { conReintentoLectura } from "../_shared/odoo-backoff.ts";
 import { ACCIONES, ACCIONES_SIN_CACHE, type Accion, DEFINICIONES, ParamError } from "./acciones.ts";
 import {
   DEFINICIONES_TRASLADOS_ESCRITURA, DEFINICIONES_TRASLADOS_LECTURA, esAccionTrasladoEscritura, esAccionTrasladoLectura,
-  esErrorDeNegocioTraslado, type OdooTraslados,
+  esErrorDeNegocioTraslado, type CtxTraslados, type OdooTraslados, PermisoError,
 } from "./acciones-traslados.ts";
 import { ACCIONES_ESCRITURA, type AccionEscritura, type AdaptadoresEscritura, CODIGOS_REINTENTABLES, DEFINICIONES_ESCRITURA, MENSAJE_REINTENTAR } from "./acciones-escritura.ts";
 import { DEFINICIONES_CONDUCES, adminDesdeCliente, esAccionConduce } from "./acciones-conduces.ts";
@@ -47,6 +47,12 @@ export interface Deps {
    * NO se escribe. Se evalúa ANTES de tocar Odoo; la guardia del cliente sigue aplicándose en cada write.
    */
   bloqueoEscrituraTraslados?(): string | null;
+  /**
+   * Traslados — ¿puede el usuario (con SU JWT, no el service role) operar esta bodega? Llama a la función SQL existente
+   * `sgc.puede_ver_inventario_bodega` (solo lectura). LANZA si la infraestructura falla. Sin esta dependencia las
+   * escrituras de traslados se deniegan.
+   */
+  puedeVerBodega?(authHeader: string, bodegaId: string): Promise<boolean>;
 }
 
 const CODIGOS_FALLO_INFRA = new Set(["odoo_timeout", "odoo_no_disponible"]);
@@ -154,12 +160,15 @@ export async function manejar(req: Request, deps: Deps): Promise<Response> {
       if (esAccionTrasladoEscritura(accion)) {
         const def = DEFINICIONES_TRASLADOS_ESCRITURA[accion] as unknown as {
           normalizar(p: Record<string, unknown>): unknown;
-          ejecutar(ctx: { odoo: OdooTraslados; admin: SupabaseClient; usuarioId: string }, p: unknown): Promise<unknown>;
+          ejecutar(ctx: CtxTraslados, p: unknown): Promise<unknown>;
         };
         const norm = def.normalizar(params); // valida ANTES de consultar la política u Odoo
         const bloqueo = deps.bloqueoEscrituraTraslados ? deps.bloqueoEscrituraTraslados() : "La escritura hacia Odoo no está configurada.";
         if (bloqueo) return json({ error: bloqueo, error_code: "escritura_bloqueada" }, 403);
-        const data = await conResiliencia(deps, () => def.ejecutar({ odoo: deps.odoo(), admin: deps.admin(), usuarioId: cap.usuario_id }, norm), { reintentar: false });
+        const data = await conResiliencia(deps, () => def.ejecutar({
+          odoo: deps.odoo(), admin: deps.admin(), usuarioId: cap.usuario_id,
+          puedeVerBodega: deps.puedeVerBodega ? (bodegaId) => deps.puedeVerBodega!(auth, bodegaId) : undefined,
+        }, norm), { reintentar: false });
         return json({ data });
       }
       const def = DEFINICIONES_TRASLADOS_LECTURA[accion as "traslados.obtener"] as unknown as {
@@ -171,6 +180,7 @@ export async function manejar(req: Request, deps: Deps): Promise<Response> {
       return json({ data, consultado_en: new Date().toISOString(), cache: "miss" });
     } catch (e) {
       if (e instanceof ParamError) return json({ error: e.message }, 400);
+      if (e instanceof PermisoError) return json({ error: e.message, error_code: "sin_acceso_bodega" }, 403);
       if (esErrorDeNegocioTraslado(e)) {
         console.error(`[odoo-api] ${accion}: ${e.codigo} ${e.causa ?? ""}`);
         return json({ error: e.message, error_code: e.codigo }, 400);

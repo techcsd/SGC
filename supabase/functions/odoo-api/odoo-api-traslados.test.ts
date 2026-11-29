@@ -38,7 +38,7 @@ function adminFalso(over: { salida?: Any; detalle?: Any[]; bodegas?: Record<stri
   const tablas: Record<string, Any> = {
     salidas_inventario: over.salida === undefined ? { id: SALIDA, folio: "CND-1", estado: "despachado", es_prueba: false, bodega_id: "b1", destino_almacen_id: "b2", proyecto_id: null } : over.salida,
     detalle_salidas: over.detalle ?? [{ cantidad: 4, cantidad_recibida: null, articulos: { nombre: "Cemento", odoo_product_id: 7 } }],
-    bodegas: over.bodegas ?? { b1: { odoo_location_id: 8, odoo_warehouse_id: 1 }, b2: { odoo_location_id: 10, odoo_warehouse_id: 2 } },
+    bodegas: over.bodegas ?? { b1: { id: "b1", odoo_location_id: 8, odoo_warehouse_id: 1 }, b2: { id: "b2", odoo_location_id: 10, odoo_warehouse_id: 2 } },
   };
   const from = (t: string) => {
     let id: string | null = null;
@@ -53,7 +53,7 @@ function adminFalso(over: { salida?: Any; detalle?: Any[]; bodegas?: Record<stri
   return { from, rpc: () => Promise.resolve({ data: null, error: null }) } as Any;
 }
 
-interface Extra { modulos?: string[]; adminDb?: () => Any; sinPolitica?: boolean; politica?: () => string | null }
+interface Extra { /** Bodegas a las que el usuario NO tiene acceso (por defecto: todas permitidas). */ sinAcceso?: string[]; sinDepAcceso?: boolean; modulos?: string[]; adminDb?: () => Any; sinPolitica?: boolean; politica?: () => string | null }
 function deps(odoo?: () => OdooClient, x: Extra = {}): Deps {
   const d: Any = {
     autenticar: () => Promise.resolve({ usuario_id: "u1", es_admin: false, modulos: x.modulos ?? ["inventario"] }),
@@ -62,6 +62,7 @@ function deps(odoo?: () => OdooClient, x: Extra = {}): Deps {
     limite: new LimitePorUsuario(), circuito: new CircuitoOdoo(100, 30_000), semaforo: new SemaforoOdoo(100),
     origenes: [], admin: x.adminDb ?? (() => adminFalso()),
   };
+  if (!x.sinDepAcceso) d.puedeVerBodega = (_auth: string, bodegaId: string) => Promise.resolve(!(x.sinAcceso ?? []).includes(bodegaId));
   if (!x.sinPolitica) d.bloqueoEscrituraTraslados = x.politica ?? (() => null);
   return d as Deps;
 }
@@ -209,4 +210,41 @@ Deno.test("traslados.listar: la lectura no exige política de escritura (funcion
   const o = odooTraslados();
   const r = await manejar(req({ accion: "traslados.listar", params: {} }), deps(() => o.odoo, { politica: () => "bloqueado" }));
   assertEquals(r.status, 200);
+});
+
+// ── Permisos por bodega (puede_ver_inventario_bodega): ADR RBAC del plan — despachar exige acceso a origen Y destino ──
+Deno.test("traslados.crear: sin acceso a la bodega de origen o de destino → 403 sin_acceso_bodega y NO escribe", async () => {
+  for (const sinAcceso of [["b1"], ["b2"]]) {
+    const o = odooTraslados();
+    const r = await crearA(deps(() => o.odoo, { sinAcceso }));
+    assertEquals(r.status, 403, sinAcceso.join());
+    assertEquals((await cuerpo(r)).error_code, "sin_acceso_bodega");
+    assertEquals(o.escrituras, []);
+  }
+});
+
+Deno.test("traslados.*: sin la dependencia de permisos se deniega (fail closed)", async () => {
+  const o = odooTraslados();
+  assertEquals((await crearA(deps(() => o.odoo, { sinDepAcceso: true }))).status, 403);
+  assertEquals(o.escrituras, []);
+});
+
+Deno.test("traslados.validar/cancelar/devolver: sin acceso a las bodegas de la salida → 403 y NO escribe", async () => {
+  const o = odooTraslados();
+  await crearA(deps(() => o.odoo)); // lo crea alguien con acceso
+  const pid = o.f.pickings[0].id;
+  const antes = o.escrituras.length;
+  for (const sinAcceso of [["b1"], ["b2"]]) {
+    for (const a of ["traslados.validar", "traslados.cancelar", "traslados.devolver"]) {
+      const r = await manejar(req({ accion: a, params: { picking_id: pid } }), deps(() => o.odoo, { sinAcceso }));
+      assertEquals(r.status, 403, `${a} ${sinAcceso}`);
+      assertEquals((await cuerpo(r)).error_code, "sin_acceso_bodega");
+    }
+  }
+  assertEquals(o.escrituras.length, antes);
+});
+
+Deno.test("traslados.*: las lecturas no exigen acceso por bodega (solo módulo inventario)", async () => {
+  const o = odooTraslados();
+  assertEquals((await manejar(req({ accion: "traslados.listar", params: {} }), deps(() => o.odoo, { sinDepAcceso: true }))).status, 200);
 });
