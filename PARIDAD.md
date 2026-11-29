@@ -1431,4 +1431,7 @@ Web: directorio `/tecnologia/proveedores` (submódulo `tecnologia.proveedores`; 
 | Ubicaciones del almacén | RPC `stock_por_bodega_ubicacion` + homologación | consumir el mismo RPC |
 | Motivo legible de sync Odoo en el conduce | hecho | pendiente |
 | Borradores de Claude | pestaña en módulo Claude | n/a |
-| Cuarentena | deprecada (aditivo); sigue activa | retirar cuando F4 cierre |
+| Cuarentena | apagada (`inventario_cuarentena_activa=false`, F4 cerrada); sin DROP | retirar la UI restante (pendiente de csd-app) |
+| Ubicación en salidas/entradas de la app | RPC `registrar_salida_app` / `registrar_entrada_app` con `p_ubicacion_origen_id` / `p_ubicacion_destino_id` (dev y prod) | hecho (app 2.74.2+) |
+| Fijar ubicación de origen de un conduce ya creado | RPC `conduce_fijar_ubicacion_origen(p_salida_id, p_ubicacion_id)` (dev y prod; origen de obra = almacén de la obra, decisión 29-nov) | consumir el RPC desde requisición/conduce |
+| Aviso al bloquearse el Agente Ingeniero | `notif_tipo agente_ingeniero_bloqueado` (in_app + push) al módulo tecnología | recibir el push (sin probar en teléfono real) |
