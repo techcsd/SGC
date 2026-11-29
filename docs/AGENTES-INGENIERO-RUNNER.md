@@ -121,7 +121,7 @@ jobs:
       AGENTE_INGENIERO_GITHUB_TOKEN: ${{ secrets.AGENTE_INGENIERO_GITHUB_TOKEN }}
 ```
 
-Notas: (a) el PAT debe poder leer **SGC** (copia confiable de guardianes) y escribir en csd-app; (b) el job usa `environment: agentes-dev` resuelto en el repo llamador: crear ese Environment allí; (c) **pendiente PROMPT-157:** el `agente-guardian.yml` de csd-app (jobs `ci-agente`, `g1-determinista`, `g2-guardian`) debe ser una copia adaptada que haga checkout de `techcsd/SGC@main` para `scripts/guardianes`; no existe todavía; (d) csd-app **no** lleva `agente-promocion.yml`: la app nativa nunca se publica sola, y cualquier cambio de APK/AAB/tiendas es zona roja.
+Notas: (a) el PAT debe poder leer **SGC** (copia confiable de guardianes) y escribir en csd-app; (b) el job usa `environment: agentes-dev` resuelto en el repo llamador: crear ese Environment allí; (c) **pendiente PROMPT-157:** el `agente-guardian.yml` de csd-app (jobs `ci-agente`, `g1-determinista`, `g2-guardian`) debe ser una copia adaptada que haga checkout de `techcsd/SGC@main` para `scripts/guardianes`; no existe todavía; (d) **La promoción de los PR de agentes es automática en SGC y en csd-app** (decisión de Xaviel, 28-nov-2026): la PWA de csd-app se promueve sola igual que la web; lo que sigue siendo zona roja (nunca sin humano) es publicar APK/AAB o tocar tiendas.
 
 ## 6. Protección de ramas (propuesta, no aplicada)
 
