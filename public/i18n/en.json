@@ -9331,5 +9331,6 @@
   "Se muestran los datos de SGC hasta que Odoo los confirme.": "SGC data is shown until Odoo confirms it.",
   "Sin confirmar en Odoo": "Not confirmed in Odoo",
   "No se pudo consultar Odoo; se muestran los datos de SGC.": "Odoo could not be reached; SGC data is shown.",
-  "Consultando Odoo…": "Checking Odoo…"
+  "Consultando Odoo…": "Checking Odoo…",
+  "Tiene una devolución en Odoo: las cantidades son las despachadas.": "There is a return in Odoo: quantities shown are the dispatched ones."
 }

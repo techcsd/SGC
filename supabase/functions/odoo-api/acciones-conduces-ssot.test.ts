@@ -81,6 +81,18 @@ Deno.test("conduces.odoo_detalle: A y B publicados -> nombre del almacén y cant
   assert(typeof r.consultado_en === "string");
 });
 
+Deno.test("conduces.odoo_detalle: dos líneas con el mismo producto de Odoo NO reciben la cantidad sumada (se queda SGC)", async () => {
+  const admin = adminFalso();
+  admin.salida = (id) => Promise.resolve({ id, bodega_id: BODEGA, destino_almacen_id: null, lineas: [
+    { articulo_id: ART, odoo_product_id: 7 }, { articulo_id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", odoo_product_id: 7 },
+  ] });
+  const { odoo: o } = odoo({ pickings: [picking(1, `SGC-TRAS-${SALIDA}-A`)], moves: [move(10, 1, 10, 10)] });
+  const r = await DEFINICIONES_CONDUCES["conduces.odoo_detalle"].ejecutar(
+    { odoo: o, admin, usuarioId: "u1", puedeVerBodega: acceso([BODEGA]) }, { salida_id: SALIDA }) as Any;
+  assertEquals(r.lineas.map((l: Any) => [l.a, l.b]), [[null, null], [null, null]]);
+  assertEquals(r.picking_a.nombre, "WH/INT/00001"); // el picking sí se informa
+});
+
 Deno.test("conduces.odoo_detalle: aún sin picking en Odoo -> a/b null (el cliente muestra SGC etiquetado)", async () => {
   const r = await DEFINICIONES_CONDUCES["conduces.odoo_detalle"].ejecutar(
     { odoo: odoo().odoo, admin: adminFalso(), usuarioId: "u1", puedeVerBodega: acceso([BODEGA]) }, { salida_id: SALIDA }) as Any;

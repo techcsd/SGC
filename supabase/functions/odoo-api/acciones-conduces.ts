@@ -426,8 +426,15 @@ const odooDetalle = {
       leerPickingConduce(ctx.odoo, p.salida_id, "A"),
       leerPickingConduce(ctx.odoo, p.salida_id, "B"),
     ]);
+    // Odoo suma por producto: si varias líneas (o artículos SGC) apuntan al mismo producto no se puede atribuir la cantidad a una sola
+    // línea sin inflarla; esas líneas quedan sin dato de Odoo y el cliente muestra el de SGC.
+    const lineasPorProducto = new Map<number, number>();
+    for (const l of s.lineas) if (l.odoo_product_id) lineasPorProducto.set(l.odoo_product_id, (lineasPorProducto.get(l.odoo_product_id) ?? 0) + 1);
+    const atribuible = (productoId: number | null) => !!productoId && lineasPorProducto.get(productoId) === 1;
     const lineas: LineaVista[] = s.lineas.map((l) => ({
-      articulo_id: l.articulo_id, producto_odoo_id: l.odoo_product_id, a: cantidadDe(a, l.odoo_product_id), b: cantidadDe(b, l.odoo_product_id),
+      articulo_id: l.articulo_id, producto_odoo_id: l.odoo_product_id,
+      a: atribuible(l.odoo_product_id) ? cantidadDe(a, l.odoo_product_id) : null,
+      b: atribuible(l.odoo_product_id) ? cantidadDe(b, l.odoo_product_id) : null,
     }));
     const resumen = (pk: PickingConduce | null) => (pk ? { picking_id: pk.picking_id, nombre: pk.nombre, estado: pk.estado, con_devolucion: pk.con_devolucion } : null);
     return { almacen, homologada: !!bodega.odoo_warehouse_id, picking_a: resumen(a), picking_b: resumen(b), lineas, consultado_en: new Date().toISOString() };

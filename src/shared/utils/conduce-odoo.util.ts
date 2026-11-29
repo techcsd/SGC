@@ -36,8 +36,9 @@ export function cantidadesVista(item: ItemConduce, d: OdooConduceDetalle | null)
 }
 
 /** Estado de la fuente de datos para el cartel de la pantalla. */
-export function fuenteConduce(d: OdooConduceDetalle | null, fallo: 'sin_acceso' | 'error' | null, esPrueba: boolean): FuenteConduce {
-  if (esPrueba || fallo === 'sin_acceso') return 'no_aplica';
+/** `omitir`: conduce de prueba o anulado (sus pickings no existen o se cancelaron: rotularlo «pendiente» engañaría). */
+export function fuenteConduce(d: OdooConduceDetalle | null, fallo: 'sin_acceso' | 'error' | null, omitir: boolean): FuenteConduce {
+  if (omitir || fallo === 'sin_acceso') return 'no_aplica';
   if (fallo === 'error') return 'sin_odoo';
   if (!d) return 'cargando';
   if (!d.homologada) return 'no_aplica';

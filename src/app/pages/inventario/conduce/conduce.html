@@ -483,7 +483,7 @@
     @switch (fuenteDatos()) {
       @case ('odoo') {
         <p class="conduce__fuente-msg no-print"><span class="badge badge--success">{{ 'Datos de Odoo' | t }}</span>
-          {{ 'Almacén y cantidades confirmados en Odoo.' | t }}@if (odooVivo()?.picking_a; as pa) { <span class="conduce__odoo-ids">{{ pa.nombre }}</span> }</p>
+          {{ 'Almacén y cantidades confirmados en Odoo.' | t }}@if (odooVivo()?.picking_a; as pa) { <span class="conduce__odoo-ids">{{ pa.nombre }}</span> @if (pa.con_devolucion) { <span class="conduce__odoo-ids">{{ 'Tiene una devolución en Odoo: las cantidades son las despachadas.' | t }}</span> } }</p>
       }
       @case ('pendiente') {
         <p class="conduce__fuente-msg no-print"><span class="badge badge--warning">{{ 'Pendiente de publicar en Odoo' | t }}</span>
@@ -524,14 +524,14 @@
               <td>{{ item.talla || '' }}</td>
             }
             @let q = cantidades(item);
-            <td class="text-right" [class.conduce__diff]="q.despachada.difiere" [attr.title]="q.despachada.difiere ? tituloSgc(q.despachada.sgc) : null">{{ q.despachada.valor }}</td>
+            <td class="text-right" [class.conduce__diff]="q.despachada.difiere" [attr.title]="q.despachada.difiere ? tituloSgc(q.despachada.sgc) : null">{{ q.despachada.valor }}@if (q.despachada.difiere) { <span class="conduce__sr">{{ tituloSgc(q.despachada.sgc) }}</span> }</td>
             @if (s.estado !== 'despachado') {
               <td
                 class="text-right"
                 [class.conduce__short]="q.recibida.valor !== null && q.recibida.valor < (q.despachada.valor ?? item.cantidad)"
                 [class.conduce__diff]="q.recibida.difiere"
                 [attr.title]="q.recibida.difiere ? tituloSgc(q.recibida.sgc) : null"
-              >{{ q.recibida.valor ?? '—' }}</td>
+              >{{ q.recibida.valor ?? '—' }}@if (q.recibida.difiere) { <span class="conduce__sr">{{ tituloSgc(q.recibida.sgc) }}</span> }</td>
             }
             <td>{{ item.articulo?.unidad ?? '—' }}</td>
           </tr>

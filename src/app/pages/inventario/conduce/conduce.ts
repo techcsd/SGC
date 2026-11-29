@@ -84,7 +84,10 @@ export class Conduce implements OnInit {
   odooVivo = signal<OdooConduceDetalle | null>(null);
   private odooVivoFallo = signal<'sin_acceso' | 'error' | null>(null);
   consultandoOdooVivo = signal(false);
-  fuenteDatos = computed(() => fuenteConduce(this.odooVivo(), this.odooVivoFallo(), !!this.salida()?.es_prueba));
+  /** Prueba o anulado: no se consulta ni se rotula la fuente. */
+  private sinOdoo = computed(() => !!this.salida()?.es_prueba || this.salida()?.estado === 'anulado');
+  private odooVivoSeq = 0;
+  fuenteDatos = computed(() => fuenteConduce(this.odooVivo(), this.odooVivoFallo(), this.sinOdoo()));
   almacenOrigen = computed(() => {
     const d = this.odooVivo();
     return d?.almacen.origen_nombre === 'odoo'
@@ -100,16 +103,20 @@ export class Conduce implements OnInit {
   }
   /** Consulta a Odoo; nunca bloquea la pantalla: ante una falla se muestran los datos de SGC con la etiqueta «Sin confirmar en Odoo». */
   async cargarOdooVivo(id: string) {
-    if (this.salida()?.es_prueba) return; // los datos de prueba nunca van a Odoo
+    if (this.sinOdoo()) return; // prueba (nunca va a Odoo) o anulado
+    const seq = ++this.odooVivoSeq; // una respuesta tardía no pisa a una más nueva
     this.consultandoOdooVivo.set(true);
     this.odooVivoFallo.set(null);
     try {
-      this.odooVivo.set(await this.odooApi.detalleConduce(id));
+      const d = await this.odooApi.detalleConduce(id);
+      if (seq === this.odooVivoSeq) this.odooVivo.set(d);
     } catch (e) {
-      this.odooVivo.set(null);
-      this.odooVivoFallo.set(clasificarFallo(e));
+      if (seq === this.odooVivoSeq) {
+        this.odooVivo.set(null);
+        this.odooVivoFallo.set(clasificarFallo(e));
+      }
     } finally {
-      this.consultandoOdooVivo.set(false);
+      if (seq === this.odooVivoSeq) this.consultandoOdooVivo.set(false);
     }
   }
   reintentandoOdoo = signal(false);
@@ -844,6 +851,8 @@ export class Conduce implements OnInit {
   private async guardarPdfFirmado(s: SalidaInventario) {
     if (s.estado !== 'entregado' && s.estado !== 'entregado_incompleto') return;
     const firmas = [this.firmaEmisor(), this.firmaReceptor()].filter((f): f is FirmaConUrl => !!f);
+    // El PDF firmado se guarda y no se regenera: se consulta Odoo justo antes (lo cargado al abrir puede estar viejo).
+    await this.cargarOdooVivo(s.id);
     const path = await this.conducePdf.guardarFirmado(conDatosDeOdoo(s, this.odooVivo()), firmas);
     if (path) this.salida.update((x) => (x ? { ...x, pdf_firmado_path: path } : x));
   }
