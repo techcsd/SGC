@@ -4,19 +4,22 @@
 // o el interruptor ODOO_CONDUCE_FALLBACK_SGC=true (emergencia).
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import type { OdooClient } from "../_shared/odoo-client.ts";
-import { idSeguro, ParamError } from "./acciones.ts";
+import { idSeguro, ParamError, PermisoError } from "./acciones.ts";
 import {
   ConduceStockError, fallbackSgcHabilitado, MAX_ARTICULOS_DISPONIBLE, MAX_ITEMS_VALIDAR,
   MENSAJE_DEGRADADO, MENSAJE_FALLBACK_SGC, MENSAJE_ODOO_CAIDO, esOdooCaido, mensajeFaltantes, validarStockOdoo,
   type FaltanteEnriquecido, type ItemSalidaValidar,
 } from "../_shared/odoo-stock-directo.ts";
-import { disponibilidadPorProducto } from "../_shared/odoo-traslados.ts";
+import { disponibilidadPorProducto, existenciasPorProducto } from "../_shared/odoo-traslados.ts";
+import { listarAlmacenesOdoo } from "../_shared/odoo-stock-directo.ts";
+import { leerPickingConduce, type PickingConduce } from "../_shared/odoo-conduce-detalle.ts";
 
 export const ACCIONES_CONDUCES = [
   "stock.disponible_bodega",
   "stock.disponible_productos",
   "stock.validar_salida",
   "salidas.emitir",
+  "conduces.odoo_detalle",
 ] as const;
 export type AccionConduce = typeof ACCIONES_CONDUCES[number];
 export const esAccionConduce = (a: string): a is AccionConduce =>
@@ -59,8 +62,15 @@ export interface BodegaOdoo {
 }
 export interface ArticuloOdoo { id: string; nombre: string; odoo_product_id: number | null }
 
+export interface SalidaOdoo {
+  id: string; bodega_id: string; destino_almacen_id: string | null;
+  lineas: Array<{ articulo_id: string; odoo_product_id: number | null }>;
+}
+
 export interface AdminSgc {
   bodega(id: string): Promise<BodegaOdoo | null>;
+  /** Conduce con las bodegas que lo involucran y los artículos (con su vínculo a Odoo). null si no existe. */
+  salida?(id: string): Promise<SalidaOdoo | null>;
   articulos(ids: string[]): Promise<ArticuloOdoo[]>;
   /** DU — ¿se permite emitir validando contra el último stock conocido cuando Odoo no responde? */
   degradadoPermitido(): Promise<boolean>;
@@ -93,6 +103,17 @@ export function adminDesdeCliente(client: SupabaseClient): AdminSgc {
         codigo_odoo: data.codigo_odoo ?? null,
         fuente_odoo: !!corte?.fuente_odoo,
         contingencia: !!(cont && cont.length),
+      };
+    },
+    async salida(id) {
+      const { data, error } = await client.from("salidas_inventario").select("id, bodega_id, destino_almacen_id").eq("id", id).maybeSingle();
+      if (error) throw new Error(`salidas_inventario: ${error.message}`);
+      if (!data) return null;
+      const { data: det, error: e2 } = await client.from("detalle_salidas").select("articulo_id, articulos(odoo_product_id)").eq("salida_id", id);
+      if (e2) throw new Error(`detalle_salidas: ${e2.message}`);
+      return {
+        id: data.id, bodega_id: data.bodega_id, destino_almacen_id: data.destino_almacen_id ?? null,
+        lineas: ((det ?? []) as Any[]).map((d) => ({ articulo_id: d.articulo_id, odoo_product_id: d.articulos?.odoo_product_id ?? null })),
       };
     },
     async ubicacionOdoo(bodegaId, ubicacionId) {
@@ -201,7 +222,53 @@ async function validarContraOdoo(
 
 const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
 
-interface Ctx { odoo: OdooClient; admin: AdminSgc; usuarioId: string }
+interface Ctx {
+  odoo: OdooClient; admin: AdminSgc; usuarioId: string;
+  /** ¿Puede el usuario (con SU JWT) operar esta bodega? Sin esta dependencia se deniega (fail closed). */
+  puedeVerBodega?: (bodegaId: string) => Promise<boolean>;
+}
+const MENSAJE_SIN_ACCESO = "No tienes acceso a la bodega de este conduce.";
+
+/** Exige acceso a TODAS las bodegas dadas. */
+async function exigirAcceso(ctx: Ctx, ids: Array<string | null | undefined>): Promise<void> {
+  if (!ctx.puedeVerBodega) throw new PermisoError(MENSAJE_SIN_ACCESO);
+  for (const id of new Set(ids.filter((v): v is string => !!v))) {
+    if (!(await ctx.puedeVerBodega(id))) throw new PermisoError(MENSAJE_SIN_ACCESO);
+  }
+}
+
+/** Exige acceso a AL MENOS UNA bodega (quien recibe en el destino también puede ver el conduce). */
+async function exigirAlgunAcceso(ctx: Ctx, ids: Array<string | null | undefined>): Promise<void> {
+  if (!ctx.puedeVerBodega) throw new PermisoError(MENSAJE_SIN_ACCESO);
+  for (const id of new Set(ids.filter((v): v is string => !!v))) {
+    if (await ctx.puedeVerBodega(id)) return;
+  }
+  throw new PermisoError(MENSAJE_SIN_ACCESO);
+}
+
+export interface AlmacenVisible { warehouse_id: number | null; codigo: string | null; nombre: string; origen_nombre: "odoo" | "sgc" }
+
+/**
+ * Nombre del almacén según ODOO (fuente única). Si la bodega no está homologada o Odoo no lo devuelve, cae al nombre de SGC
+ * marcado `origen_nombre: "sgc"`: el nombre nunca bloquea una lectura que sí funcionó.
+ */
+export async function almacenVisible(odoo: OdooClient, bodega: BodegaOdoo): Promise<AlmacenVisible> {
+  const sgc: AlmacenVisible = { warehouse_id: bodega.odoo_warehouse_id, codigo: bodega.codigo_odoo, nombre: bodega.nombre, origen_nombre: "sgc" };
+  if (!bodega.odoo_warehouse_id) return sgc;
+  try {
+    const a = (await listarAlmacenesOdoo(odoo, odoo.companyId)).find((x) => x.warehouse_id === bodega.odoo_warehouse_id);
+    return a ? { warehouse_id: a.warehouse_id, codigo: a.codigo, nombre: a.nombre, origen_nombre: "odoo" } : sgc;
+  } catch (e) {
+    console.error("[odoo-api] almacenVisible: no se pudo leer el nombre del almacén en Odoo:", e instanceof Error ? e.message : e);
+    return sgc;
+  }
+}
+
+/** Forma histórica de `almacen` en las respuestas de stock, con el nombre de Odoo. */
+async function almacenDe(ctx: Ctx, bodega: BodegaOdoo) {
+  const a = await almacenVisible(ctx.odoo, bodega);
+  return { nombre: a.nombre, origen_nombre: a.origen_nombre, codigo_odoo: a.codigo ?? bodega.codigo_odoo, location_id: bodega.odoo_location_id, warehouse_id: bodega.odoo_warehouse_id };
+}
 
 const disponibleBodega = {
   normalizar(p: Record<string, unknown>) {
@@ -213,6 +280,7 @@ const disponibleBodega = {
     return { bodega_id, articulo_ids, ubicacion_id: ubicacionOpcional(p.ubicacion_id, "ubicacion_id") };
   },
   async ejecutar(ctx: Ctx, p: { bodega_id: string; articulo_ids: string[]; ubicacion_id?: string | null }) {
+    await exigirAcceso(ctx, [p.bodega_id]);
     const bodega0 = await ctx.admin.bodega(p.bodega_id);
     if (!bodega0) throw new ConduceStockError("datos", "El almacén no existe.");
     const bodega = await conUbicacion(ctx.admin, bodega0, p.ubicacion_id);
@@ -230,7 +298,7 @@ const disponibleBodega = {
     return {
       origen: "odoo" as const, fuente_odoo: true, homologada: true, contingencia: bodega.contingencia,
       consultado_en: new Date().toISOString(),
-      almacen: { nombre: bodega.nombre, codigo_odoo: bodega.codigo_odoo, location_id: bodega.odoo_location_id, warehouse_id: bodega.odoo_warehouse_id },
+      almacen: await almacenDe(ctx, bodega),
       filas: arts.map((a) => ({
         articulo_id: a.id, nombre: a.nombre, odoo_product_id: a.odoo_product_id,
         disponible: a.odoo_product_id ? r6(mapa.get(a.odoo_product_id) ?? 0) : 0,
@@ -244,6 +312,7 @@ const validarSalida = {
     return { bodega_id: uuid(p.bodega_id, "bodega_id"), items: leerItems(p.items), ubicacion_id: ubicacionOpcional(p.ubicacion_id, "ubicacion_id") };
   },
   async ejecutar(ctx: Ctx, p: { bodega_id: string; items: ItemIn[]; ubicacion_id?: string | null }) {
+    await exigirAcceso(ctx, [p.bodega_id]);
     const prep = await preparar(ctx.admin, p.bodega_id, p.items);
     const { itemsOdoo, sinHomologar } = prep;
     const bodega = await conUbicacion(ctx.admin, prep.bodega, p.ubicacion_id);
@@ -271,6 +340,7 @@ const emitir = {
     };
   },
   async ejecutar(ctx: Ctx, p: ReturnType<typeof emitir.normalizar>) {
+    await exigirAcceso(ctx, [p.bodega_id]);
     const prep = await preparar(ctx.admin, p.bodega_id, p.items);
     const { itemsOdoo, sinHomologar } = prep;
     const bodega = await conUbicacion(ctx.admin, prep.bodega, p.ubicacion_origen_id);
@@ -307,6 +377,7 @@ const disponibleProductos = {
     return { bodega_id, product_ids };
   },
   async ejecutar(ctx: Ctx, p: { bodega_id: string; product_ids: number[] }) {
+    await exigirAcceso(ctx, [p.bodega_id]);
     const bodega = await ctx.admin.bodega(p.bodega_id);
     if (!bodega) throw new ConduceStockError("datos", "El almacén no existe.");
     if (!bodega.fuente_odoo || !bodega.odoo_location_id) {
@@ -316,16 +387,50 @@ const disponibleProductos = {
         filas: p.product_ids.map((producto_id) => ({ producto_id, disponible: 0, fisica: 0, reservada: 0 })),
       };
     }
-    const mapa = await disponibilidadPorProducto(ctx.odoo, bodega.odoo_location_id, p.product_ids);
+    const mapa = await existenciasPorProducto(ctx.odoo, bodega.odoo_location_id, p.product_ids);
     return {
       origen: "odoo" as const, fuente_odoo: true, homologada: true, contingencia: bodega.contingencia,
       consultado_en: new Date().toISOString(),
-      almacen: { nombre: bodega.nombre, codigo_odoo: bodega.codigo_odoo, location_id: bodega.odoo_location_id, warehouse_id: bodega.odoo_warehouse_id },
+      almacen: await almacenDe(ctx, bodega),
       filas: p.product_ids.map((producto_id) => {
-        const disponible = r6(mapa.get(producto_id) ?? 0);
-        return { producto_id, disponible, fisica: disponible, reservada: 0 };
+        const e = mapa.get(producto_id);
+        return { producto_id, disponible: r6(e?.disponible ?? 0), fisica: r6(e?.fisica ?? 0), reservada: r6(e?.reservada ?? 0) };
       }),
     };
+  },
+};
+
+interface LineaVista { articulo_id: string; producto_odoo_id: number | null; a: { pedido: number; hecho: number } | null; b: { pedido: number; hecho: number } | null }
+
+const cantidadDe = (pk: PickingConduce | null, productoId: number | null): { pedido: number; hecho: number } | null => {
+  if (!pk || !productoId) return null;
+  const l = pk.lineas.find((x) => x.producto_odoo_id === productoId);
+  return l ? { pedido: l.pedido, hecho: l.hecho } : null;
+};
+
+/**
+ * Lo que ODOO dice de un conduce ya existente (nombre del almacén, pickings A/B y cantidades por artículo), en vivo y sin caché.
+ * No escribe nada. `a`/`b` = null mientras Odoo no tenga el picking (pendiente de publicar): el cliente muestra los datos de SGC etiquetados.
+ */
+const odooDetalle = {
+  normalizar: (p: Record<string, unknown>) => ({ salida_id: uuid(p.salida_id, "salida_id") }),
+  async ejecutar(ctx: Ctx, p: { salida_id: string }) {
+    if (!ctx.admin.salida) throw new Error("AdminSgc.salida no está disponible.");
+    const s = await ctx.admin.salida(p.salida_id);
+    if (!s) throw new ParamError("El conduce no existe.");
+    await exigirAlgunAcceso(ctx, [s.bodega_id, s.destino_almacen_id]);
+    const bodega = await ctx.admin.bodega(s.bodega_id);
+    if (!bodega) throw new ConduceStockError("datos", "El almacén no existe.");
+    const [almacen, a, b] = await Promise.all([
+      almacenVisible(ctx.odoo, bodega),
+      leerPickingConduce(ctx.odoo, p.salida_id, "A"),
+      leerPickingConduce(ctx.odoo, p.salida_id, "B"),
+    ]);
+    const lineas: LineaVista[] = s.lineas.map((l) => ({
+      articulo_id: l.articulo_id, producto_odoo_id: l.odoo_product_id, a: cantidadDe(a, l.odoo_product_id), b: cantidadDe(b, l.odoo_product_id),
+    }));
+    const resumen = (pk: PickingConduce | null) => (pk ? { picking_id: pk.picking_id, nombre: pk.nombre, estado: pk.estado, con_devolucion: pk.con_devolucion } : null);
+    return { almacen, homologada: !!bodega.odoo_warehouse_id, picking_a: resumen(a), picking_b: resumen(b), lineas, consultado_en: new Date().toISOString() };
   },
 };
 
@@ -334,4 +439,5 @@ export const DEFINICIONES_CONDUCES = {
   "stock.disponible_productos": disponibleProductos,
   "stock.validar_salida": validarSalida,
   "salidas.emitir": emitir,
+  "conduces.odoo_detalle": odooDetalle,
 };

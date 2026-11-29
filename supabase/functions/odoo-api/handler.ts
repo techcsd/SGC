@@ -203,17 +203,24 @@ export async function manejar(req: Request, deps: Deps): Promise<Response> {
     try {
       const def = DEFINICIONES_CONDUCES[accion as keyof typeof DEFINICIONES_CONDUCES] as unknown as {
         normalizar(p: Record<string, unknown>): unknown;
-        ejecutar(ctx: { odoo: OdooClient; admin: ReturnType<typeof adminDesdeCliente>; usuarioId: string }, p: unknown): Promise<unknown>;
+        ejecutar(ctx: {
+          odoo: OdooClient; admin: ReturnType<typeof adminDesdeCliente>; usuarioId: string;
+          puedeVerBodega?: (bodegaId: string) => Promise<boolean>;
+        }, p: unknown): Promise<unknown>;
       };
       const norm = def.normalizar(params);
       const data = await conResiliencia(
         deps,
-        () => def.ejecutar({ odoo: deps.odoo(), admin: adminDesdeCliente(deps.admin()), usuarioId: cap.usuario_id }, norm),
+        () => def.ejecutar({
+          odoo: deps.odoo(), admin: adminDesdeCliente(deps.admin()), usuarioId: cap.usuario_id,
+          puedeVerBodega: deps.puedeVerBodega ? (bodegaId) => deps.puedeVerBodega!(auth, bodegaId) : undefined,
+        }, norm),
         { reintentar: accion !== "salidas.emitir" },
       );
       return json({ data, consultado_en: new Date().toISOString(), cache: "miss" });
     } catch (e) {
       if (e instanceof ParamError) return json({ error: e.message }, 400);
+      if (e instanceof PermisoError) return json({ error: e.message, error_code: "sin_acceso_bodega" }, 403);
       if (e instanceof ConduceStockError) {
         console.error(`[odoo-api] ${accion}: ${e.codigo} ${e.message}`);
         const status = e.codigo === "odoo_caido" ? 503 : 400;

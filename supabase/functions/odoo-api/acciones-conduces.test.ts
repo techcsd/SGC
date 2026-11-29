@@ -41,7 +41,7 @@ const items = [{ articulo_id: ART, cantidad: 8 }];
 
 Deno.test("stock.validar_salida: ok cuando Odoo tiene disponible", async () => {
   const r = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar(
-    { odoo: odooConStock(10, 0), admin: adminFalso(), usuarioId: "u1" },
+    { odoo: odooConStock(10, 0), admin: adminFalso(), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     { bodega_id: BODEGA, items },
   );
   assertEquals(r.ok, true);
@@ -50,7 +50,7 @@ Deno.test("stock.validar_salida: ok cuando Odoo tiene disponible", async () => {
 
 Deno.test("stock.validar_salida: sin_stock lista solicitado y disponible", async () => {
   const e = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar(
-    { odoo: odooConStock(3, 0), admin: adminFalso(), usuarioId: "u1" },
+    { odoo: odooConStock(3, 0), admin: adminFalso(), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     { bodega_id: BODEGA, items },
   ).catch((x) => x);
   assertEquals(e instanceof ConduceStockError, true);
@@ -61,7 +61,7 @@ Deno.test("stock.validar_salida: sin_stock lista solicitado y disponible", async
 
 Deno.test("stock.validar_salida: artículo no homologado", async () => {
   const e = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar(
-    { odoo: odooConStock(10), admin: adminFalso({ product: null }), usuarioId: "u1" },
+    { odoo: odooConStock(10), admin: adminFalso({ product: null }), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     { bodega_id: BODEGA, items },
   ).catch((x) => x);
   assertEquals((e as ConduceStockError).codigo, "no_homologado");
@@ -78,7 +78,7 @@ Deno.test("salidas.emitir: Odoo caído sin contingencia bloquea y no registra", 
   });
   const reg: string[] = [];
   const e = await DEFINICIONES_CONDUCES["salidas.emitir"].ejecutar(
-    { odoo: caido, admin: adminFalso({ registrado: reg }), usuarioId: "u1" },
+    { odoo: caido, admin: adminFalso({ registrado: reg }), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     DEFINICIONES_CONDUCES["salidas.emitir"].normalizar({ fecha: "2026-11-21", bodega_id: BODEGA, motivo: "uso_proyecto", items }),
   ).catch((x) => x);
   assertEquals((e as ConduceStockError).codigo, "odoo_caido");
@@ -90,7 +90,7 @@ Deno.test("salidas.emitir: Odoo caído con contingencia registra en modo sgc", a
   const odoo = { call: caido, companyId: 1 } as unknown as OdooClient;
   const reg: string[] = [];
   const r = await DEFINICIONES_CONDUCES["salidas.emitir"].ejecutar(
-    { odoo, admin: adminFalso({ contingencia: true, registrado: reg }), usuarioId: "u1" },
+    { odoo, admin: adminFalso({ contingencia: true, registrado: reg }), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     DEFINICIONES_CONDUCES["salidas.emitir"].normalizar({ fecha: "2026-11-21", bodega_id: BODEGA, motivo: "uso_proyecto", items }),
   );
   assertEquals(r.validacion, "sgc");
@@ -99,7 +99,7 @@ Deno.test("salidas.emitir: Odoo caído con contingencia registra en modo sgc", a
 
 Deno.test("stock.validar_salida: bodega sin fuente Odoo no consulta existencias", async () => {
   const r = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar(
-    { odoo: odooConStock(0), admin: adminFalso({ fuente: false }), usuarioId: "u1" },
+    { odoo: odooConStock(0), admin: adminFalso({ fuente: false }), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     { bodega_id: BODEGA, items },
   );
   assertEquals(r, { ok: true, origen: "sgc", faltantes: [] });
@@ -111,7 +111,7 @@ const odooCaido = () => ({ call: () => { throw new OdooError("odoo_no_disponible
 Deno.test("DU degradado: Odoo caído + sondeo reciente => emite en modo sgc, avisa y deja constancia", async () => {
   const reg: string[] = []; const marcados: string[] = [];
   const r = await DEFINICIONES_CONDUCES["salidas.emitir"].ejecutar(
-    { odoo: odooCaido(), admin: adminFalso({ degradado: true, registrado: reg, marcados }), usuarioId: "u1" },
+    { odoo: odooCaido(), admin: adminFalso({ degradado: true, registrado: reg, marcados }), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     DEFINICIONES_CONDUCES["salidas.emitir"].normalizar({ fecha: "2026-11-22", bodega_id: BODEGA, motivo: "uso_proyecto", items }),
   );
   assertEquals(reg, ["sgc"]); assertEquals(r.validacion, "sgc");
@@ -121,7 +121,7 @@ Deno.test("DU degradado: Odoo caído + sondeo reciente => emite en modo sgc, avi
 Deno.test("DU degradado: Odoo caído + sondeo viejo/apagado => bloquea (odoo_caido) y no registra", async () => {
   const reg: string[] = []; const marcados: string[] = [];
   const e = await DEFINICIONES_CONDUCES["salidas.emitir"].ejecutar(
-    { odoo: odooCaido(), admin: adminFalso({ degradado: false, registrado: reg, marcados }), usuarioId: "u1" },
+    { odoo: odooCaido(), admin: adminFalso({ degradado: false, registrado: reg, marcados }), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     DEFINICIONES_CONDUCES["salidas.emitir"].normalizar({ fecha: "2026-11-22", bodega_id: BODEGA, motivo: "uso_proyecto", items }),
   ).catch((x) => x);
   assertEquals((e as ConduceStockError).codigo, "odoo_caido"); assertEquals(reg, []); assertEquals(marcados, []);
@@ -130,7 +130,7 @@ Deno.test("DU degradado: Odoo caído + sondeo viejo/apagado => bloquea (odoo_cai
 Deno.test("DU degradado: 'sin stock' en Odoo NUNCA se degrada, aunque el modo esté permitido", async () => {
   const reg: string[] = []; const marcados: string[] = [];
   const e = await DEFINICIONES_CONDUCES["salidas.emitir"].ejecutar(
-    { odoo: odooConStock(2), admin: adminFalso({ degradado: true, registrado: reg, marcados }), usuarioId: "u1" },
+    { odoo: odooConStock(2), admin: adminFalso({ degradado: true, registrado: reg, marcados }), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     DEFINICIONES_CONDUCES["salidas.emitir"].normalizar({ fecha: "2026-11-22", bodega_id: BODEGA, motivo: "uso_proyecto", items }),
   ).catch((x) => x);
   assertEquals((e as ConduceStockError).codigo, "sin_stock"); assertEquals(reg, []); assertEquals(marcados, []);
@@ -138,16 +138,16 @@ Deno.test("DU degradado: 'sin stock' en Odoo NUNCA se degrada, aunque el modo es
 
 Deno.test("stock.disponible_productos: devuelve la existencia viva por producto de Odoo", async () => {
   const r = await DEFINICIONES_CONDUCES["stock.disponible_productos"].ejecutar(
-    { odoo: odooConStock(12, 2), admin: adminFalso(), usuarioId: "u1" },
+    { odoo: odooConStock(12, 2), admin: adminFalso(), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     DEFINICIONES_CONDUCES["stock.disponible_productos"].normalizar({ bodega_id: BODEGA, product_ids: [7, 7] }),
   );
   assertEquals(r.origen, "odoo");
-  assertEquals(r.filas, [{ producto_id: 7, disponible: 10, fisica: 10, reservada: 0 }]);
+  assertEquals(r.filas, [{ producto_id: 7, disponible: 10, fisica: 12, reservada: 2 }]); // físico y reservado REALES de Odoo (antes se fingía fisica=disponible)
 });
 
 Deno.test("stock.disponible_productos: producto sin quant aparece con 0", async () => {
   const r = await DEFINICIONES_CONDUCES["stock.disponible_productos"].ejecutar(
-    { odoo: odooConStock(4, 0), admin: adminFalso(), usuarioId: "u1" },
+    { odoo: odooConStock(4, 0), admin: adminFalso(), usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) },
     DEFINICIONES_CONDUCES["stock.disponible_productos"].normalizar({ bodega_id: BODEGA, product_ids: [7, 99] }),
   );
   assertEquals(r.filas.find((f) => f.producto_id === 99)?.disponible, 0);
@@ -173,7 +173,7 @@ Deno.test("EB-09 validar_salida: con ubicacion valida consulta ESA ubicacion de 
     fetchFn: fakeFetch((b) => { cuerpos.push(b); return b.includes("authenticate") ? xmlInt(2) : xmlStruct(grupo(7, "Cemento", 10, 0)); }),
   });
   const admin = { ...adminFalso(), ubicacionOdoo: () => Promise.resolve(777) };
-  const r = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar({ odoo, admin, usuarioId: "u1" }, { bodega_id: BODEGA, items, ubicacion_id: UBIC });
+  const r = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar({ odoo, admin, usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) }, { bodega_id: BODEGA, items, ubicacion_id: UBIC });
   assertEquals(r.ok, true);
   const consulta = cuerpos.filter((b) => !b.includes("authenticate")).join("|");
   assertEquals(consulta.includes("777"), true);
@@ -182,7 +182,7 @@ Deno.test("EB-09 validar_salida: con ubicacion valida consulta ESA ubicacion de 
 
 Deno.test("EB-09 validar_salida: ubicacion de otro almacen / inactiva se rechaza", async () => {
   const admin = { ...adminFalso(), ubicacionOdoo: () => Promise.resolve(null) };
-  const e = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar({ odoo: odooConStock(10), admin, usuarioId: "u1" }, { bodega_id: BODEGA, items, ubicacion_id: UBIC }).catch((x) => x);
+  const e = await DEFINICIONES_CONDUCES["stock.validar_salida"].ejecutar({ odoo: odooConStock(10), admin, usuarioId: "u1", puedeVerBodega: () => Promise.resolve(true) }, { bodega_id: BODEGA, items, ubicacion_id: UBIC }).catch((x) => x);
   assertEquals(e instanceof ConduceStockError, true);
   assertEquals((e as ConduceStockError).codigo, "datos");
 });
