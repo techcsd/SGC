@@ -478,13 +478,6 @@ export class SalidasService {
     }[];
   }
 
-  /** DU — ¿se permite emitir con el último stock conocido cuando Odoo no responde? (el servidor decide igual al emitir) */
-  async degradadoPermitido(): Promise<boolean> {
-    const { data, error } = await this.supabase.client.rpc('odoo_degradado_permitido');
-    if (error) return false;
-    return !!(data as { permitido?: boolean } | null)?.permitido;
-  }
-
   /** EB-09 — ubicaciones activas de un almacén (sub-almacenes de Odoo). Con 0 o 1 no hay nada que elegir. */
   async ubicacionesDeBodega(bodegaId: string): Promise<UbicacionOrigenOpcion[]> {
     const { data, error } = await this.supabase.client

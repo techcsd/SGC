@@ -36,7 +36,6 @@ import { QtyStepper } from '../../../../shared/ui/qty-stepper/qty-stepper';
 import { HighlightItemDirective } from '../../../../shared/directives/highlight-item.directive';
 import { ArticuloPicker, ArticuloPickerSelection } from '../../../../shared/ui/articulo-picker/articulo-picker';
 import { OdooProductoPicker } from '../../../../shared/ui/odoo-producto-picker/odoo-producto-picker';
-import { StockService } from '../../../../shared/services/stock.service';
 import { OdooApiService } from '../../../../shared/services/odoo-api.service';
 import { OdooProductoSolicitudesService } from '../../../../shared/services/odoo-producto-solicitudes.service';
 import { OdooProducto, OdooProductoInventarioSeleccionado } from '../../../../shared/models/odoo.model';
@@ -81,7 +80,6 @@ export class Salidas implements OnInit {
   private proyectosService = inject(ProyectosService);
   private solicitudesMaterialService = inject(SolicitudesMaterialService);
   private vehiculosService = inject(VehiculosService);
-  private stockService = inject(StockService);
   private odooApi = inject(OdooApiService);
   private odooSolicitudes = inject(OdooProductoSolicitudesService);
   private toast = inject(ToastService);
@@ -611,6 +609,10 @@ export class Salidas implements OnInit {
     }
   }
 
+  /**
+   * Existencias para el conduce. El backend decide la fuente (SGC u Odoo en vivo, con contingencia o modo
+   * degradado incluidos) y contesta siempre con la misma forma: aquí solo se muestra lo que responde.
+   */
   private async loadStockForBodega(bodegaId: string | null) {
     if (!bodegaId) {
       this.stockMap.set({});
@@ -619,51 +621,36 @@ export class Salidas implements OnInit {
       this.stockOdooError.set('');
       return;
     }
-    const ctx = this.bodegasOdoo()[bodegaId];
-    if (ctx?.fuente_odoo) {
-      this.stockOrigen.set('cargando');
-      this.stockOdooError.set('');
-      try {
-        const ids = this.articulos().map((a) => a.id);
-        if (!ids.length) {
-          this.stockMap.set({});
-          this.stockOrigen.set('odoo');
-          return;
-        }
-        const ubic = this.ubicacionesOrigen().length > 1 ? this.form.controls.ubicacion_origen_id.value : null;
-        const r = await this.odooApi.disponibleBodega(bodegaId, ids, true, ubic);
-        const mapa: Record<string, number> = {};
-        for (const f of r.data.filas) mapa[f.articulo_id] = f.disponible;
-        this.stockMap.set(mapa);
-        this.stockOrigen.set('odoo');
-        this.stockConsultadoEn.set(r.data.consultado_en ?? r.consultado_en ?? null);
-      } catch (e: unknown) {
-        const degradado = !ctx.contingencia && (await this.salidasService.degradadoPermitido().catch(() => false));
-        if (ctx.contingencia || degradado) {
-          try {
-            this.stockMap.set(await this.stockService.getMapByBodega(bodegaId));
-            this.stockOrigen.set('sgc');
-            this.stockOdooError.set(this.i18n.t(degradado
-              ? 'Odoo no responde. Se muestra el último stock conocido de SGC; el conduce quedará marcado para revisión cuando Odoo vuelva.'
-              : 'Odoo no responde. Se muestra el stock local porque hay una contingencia vigente.'));
-            return;
-          } catch { /* cae al bloqueo */ }
-        }
-        this.stockMap.set({});
-        this.stockOrigen.set('caido');
-        this.stockConsultadoEn.set(null);
-        this.stockOdooError.set(e instanceof Error ? e.message : this.i18n.t('No se pudo consultar las existencias en Odoo.'));
-      }
+    const ids = this.articulos().map((a) => a.id);
+    if (!ids.length) {
+      this.stockMap.set({});
+      this.stockOrigen.set(this.bodegasOdoo()[bodegaId]?.fuente_odoo ? 'odoo' : 'sgc');
       return;
     }
+    this.stockOrigen.set('cargando');
+    this.stockOdooError.set('');
     try {
-      this.stockMap.set(await this.stockService.getMapByBodega(bodegaId));
-      this.stockOrigen.set('sgc');
-      this.stockConsultadoEn.set(null);
-      this.stockOdooError.set('');
-    } catch {
+      const ubic = this.ubicacionesOrigen().length > 1 ? this.form.controls.ubicacion_origen_id.value : null;
+      const r = await this.odooApi.disponibleBodega(bodegaId, ids, true, ubic);
+      const mapa: Record<string, number> = {};
+      for (const f of r.data.filas) mapa[f.articulo_id] = f.disponible;
+      this.stockMap.set(mapa);
+      this.stockOrigen.set(r.data.origen);
+      this.stockConsultadoEn.set(r.data.consultado_en ?? r.consultado_en ?? null);
+      this.stockOdooError.set(this.avisoStock(r.data.aviso));
+    } catch (e: unknown) {
       this.stockMap.set({});
+      this.stockOrigen.set('caido');
+      this.stockConsultadoEn.set(null);
+      this.stockOdooError.set(e instanceof Error ? e.message : this.i18n.t('No se pudo consultar las existencias en Odoo.'));
     }
+  }
+
+  /** Texto del aviso que el backend marca (contingencia o modo degradado); '' si no hay. */
+  private avisoStock(aviso: 'contingencia' | 'degradado' | undefined): string {
+    if (aviso === 'degradado') return this.i18n.t('Odoo no responde. Se muestra el último stock conocido de SGC; el conduce quedará marcado para revisión cuando Odoo vuelva.');
+    if (aviso === 'contingencia') return this.i18n.t('Odoo no responde. Se muestra el stock local porque hay una contingencia vigente.');
+    return '';
   }
 
   bodegaOdoo(id: string | null | undefined) {

@@ -23,9 +23,10 @@ const odooConStock = (qty: number, reserved = 0) =>
 const BODEGA = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const ART = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 
-function adminFalso(over: Partial<{ fuente: boolean; contingencia: boolean; location: number | null; product: number | null; registrado?: string[]; degradado: boolean; marcados: string[] }> = {}): AdminSgc {
+function adminFalso(over: Partial<{ fuente: boolean; contingencia: boolean; location: number | null; product: number | null; registrado?: string[]; degradado: boolean; marcados: string[]; stock: number }> = {}): AdminSgc {
   const registrado: string[] = over.registrado ?? [];
   return {
+    stockSgc: (_b, ids) => Promise.resolve(new Map(ids.map((i) => [i, over.stock ?? 0]))),
     degradadoPermitido: () => Promise.resolve(over.degradado ?? false),
     registrarDegradado: (salidaId) => { over.marcados?.push(salidaId); return Promise.resolve(); },
     bodega: (id) => Promise.resolve({
@@ -194,4 +195,39 @@ Deno.test("EB-09 emitir: ubicacion_origen_id opcional (sin ella todo igual) y de
   let fallo = false;
   try { DEFINICIONES_CONDUCES["salidas.emitir"].normalizar({ ...base, ubicacion_origen_id: "no-uuid" }); } catch { fallo = true; }
   assertEquals(fallo, true);
+});
+
+// ── El front no decide la fuente: stock.disponible_bodega responde siempre con la misma forma ──
+const pidoDisponible = { bodega_id: BODEGA, articulo_ids: [ART] };
+const disp = (ctx: Parameters<typeof DEFINICIONES_CONDUCES["stock.disponible_bodega"]["ejecutar"]>[0]) =>
+  DEFINICIONES_CONDUCES["stock.disponible_bodega"].ejecutar(ctx, DEFINICIONES_CONDUCES["stock.disponible_bodega"].normalizar(pidoDisponible));
+
+Deno.test("stock.disponible_bodega: bodega SGC devuelve el stock de SGC con la misma forma", async () => {
+  const r = await disp({ odoo: odooConStock(99), admin: adminFalso({ fuente: false, stock: 12 }), usuarioId: "u1" });
+  assertEquals(r.origen, "sgc");
+  assertEquals(r.filas.map((f) => f.disponible), [12]);
+});
+
+Deno.test("stock.disponible_bodega: bodega Odoo devuelve el stock vivo de Odoo", async () => {
+  const r = await disp({ odoo: odooConStock(10, 0), admin: adminFalso({ stock: 12 }), usuarioId: "u1" });
+  assertEquals(r.origen, "odoo");
+  assertEquals(r.filas.map((f) => f.disponible), [10]);
+});
+
+Deno.test("stock.disponible_bodega: Odoo caído + contingencia responde con stock SGC y aviso", async () => {
+  const r = await disp({ odoo: odooCaido(), admin: adminFalso({ contingencia: true, stock: 5 }), usuarioId: "u1" });
+  assertEquals(r.origen, "sgc");
+  assertEquals(r.filas.map((f) => f.disponible), [5]);
+  assertEquals(typeof (r as { aviso?: string }).aviso, "string");
+});
+
+Deno.test("stock.disponible_bodega: Odoo caído + degradado permitido marca degradado", async () => {
+  const r = await disp({ odoo: odooCaido(), admin: adminFalso({ degradado: true, stock: 5 }), usuarioId: "u1" });
+  assertEquals(r.origen, "sgc");
+  assertEquals((r as { degradado?: boolean }).degradado, true);
+});
+
+Deno.test("stock.disponible_bodega: Odoo caído sin contingencia ni degradado bloquea", async () => {
+  const e = await disp({ odoo: odooCaido(), admin: adminFalso({ stock: 5 }), usuarioId: "u1" }).catch((x) => x);
+  assertEquals((e as ConduceStockError).codigo, "odoo_caido");
 });
