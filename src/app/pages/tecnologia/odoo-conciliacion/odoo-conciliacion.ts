@@ -108,6 +108,36 @@ export class TecOdooConciliacion implements OnInit {
     }
   }
 
+  /** EC3 — hallazgo que se está justificando y su motivo (≥ 15 caracteres, lo exige también el servidor). */
+  justificando = signal<string | null>(null);
+  motivoJustificacion = signal('');
+  guardandoJustificacion = signal(false);
+  motivoValido = computed(() => this.motivoJustificacion().trim().length >= 15);
+
+  abrirJustificar(d: DiscrepanciaOdoo) {
+    this.motivoJustificacion.set('');
+    this.justificando.set(d.id);
+  }
+
+  cancelarJustificar() {
+    this.justificando.set(null);
+  }
+
+  async guardarJustificacion(d: DiscrepanciaOdoo) {
+    if (!this.motivoValido() || this.guardandoJustificacion()) return;
+    this.guardandoJustificacion.set(true);
+    try {
+      await this.svc.justificar(d.id, this.motivoJustificacion().trim());
+      this.toast.success(this.i18n.t('Hallazgo justificado'));
+      this.justificando.set(null);
+      await this.cargar();
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo justificar'), presentarError(e, { pantalla: 'la conciliación con Odoo', accion: 'justificar el hallazgo' }).mensajeUsuario);
+    } finally {
+      this.guardandoJustificacion.set(false);
+    }
+  }
+
   async conciliarAhora() {
     this.corriendo.set(true);
     try {

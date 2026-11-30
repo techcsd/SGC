@@ -54,3 +54,15 @@ el conteo de las 2 semanas desde la primera semana limpia. El cierre lo decide X
 
 > Cifras tomadas de prod con consultas de solo lectura (`begin read only`); sin datos personales. Volver a correr las consultas 1–3 antes
 > de decidir.
+
+## Plan de cierre de #204 — causas y qué mueve cada número (corte 30-nov-2026, solo lectura)
+| Medida | Causa real | Qué la mueve | Cuándo |
+|---|---|---|---|
+| **p99 ≈ 3 días / 40 % < 2 min** | Dos publicaciones (`crear` del 25-nov y del 27-nov) quedaron atoradas por el problema de Odoo 19 y se reintentaron a mano el 28-nov a las 18:06. Desde entonces: 63 s (29-nov) y 8 s (26-nov). | Nada que arreglar: salen de la ventana de 7 días por `creado_en`. | 25-nov sale el 2-dic; 27-nov sale el 4-dic. |
+| **5 muestras (mín. 10)** | Poco volumen: 27 eventos completados en 14 días, solo 2 desde el 28-nov. | Uso normal (≥ 5 conduces publicados por semana, cada uno genera ≥ 2 eventos). | Depende del uso. |
+| **24 `picking_a_no_validado`** | Son **conduces históricos de ago–oct** (mismos de #202): siguen en `despachado`, sin confirmar, con su evento cancelado por «sin existencias». 15 tienen ruta, 8 creadores distintos. | Operación decide cada uno: **anular** (desde 1.237.0 es posible aunque A esté publicado; aquí A está cancelado) o cerrarlo. Lista en Administración › Conduces huérfanos. | Cuando operación decida. |
+| **17 «fuera de canal»** | «Picking SGC modificado por otro usuario de Odoo»: pickings 896-912, detectados el 22-nov y nunca vistos de nuevo. Los pickings nuevos (981-983 del 25-nov) NO se marcan, así que no es un fallo del detector. Hipótesis: intervención manual de Tecnología con otra cuenta de Odoo el 22-nov. | **Justificar** cada uno con motivo (nuevo en 1.238.0, Tecnología › Conciliación › Justificar); queda resuelto, con quién y cuándo, y el conciliador ya no lo reabre. | Tras confirmar la hipótesis. |
+| **6 `picking_huerfano`** | Pickings `SGC-TRAS-<uuid>-A/B/-D1` creados el 30-nov que no corresponden a ninguna salida de SGC: coinciden con las pruebas en vivo de #374 (A y B con devolución). | **Justificar** (misma herramienta) tras confirmarlo con quien las hizo. | Tras confirmar. |
+| **1 `transito_vencido`** | Material en tránsito 282 h. | Se resuelve con la recepción/anulación del conduce. | — |
+
+**Calendario realista:** si desde hoy no entran nuevos «fuera de canal», la primera semana limpia termina hacia el **4-dic** (cuando sale de la ventana la publicación lenta del 27-nov) **y** siempre que haya ≥ 10 muestras; las 2 semanas seguidas se cumplirían hacia el **18-dic**. El 2-dic no.

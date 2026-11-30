@@ -9378,5 +9378,10 @@
   "Foto del daño (recomendada)": "Photo of the damage (recommended)",
   "Ver foto del daño": "View photo of the damage",
   "Conduces atascados": "Stuck delivery notes",
-  "3 días o más sin confirmar": "3 days or more unconfirmed"
+  "3 días o más sin confirmar": "3 days or more unconfirmed",
+  "Hallazgo justificado": "Finding justified",
+  "No se pudo justificar": "Could not justify",
+  "Justificar": "Justify",
+  "Justificar hallazgo": "Justify finding",
+  "Motivo (qué pasó y por qué es aceptable; mínimo 15 caracteres)": "Reason (what happened and why it is acceptable; at least 15 characters)"
 }

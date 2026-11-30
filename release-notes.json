@@ -6949,6 +6949,12 @@
       "cambios": [
         { "t": "arreglo", "m": "Inventario", "d": "Al cambiar el artículo de un renglón de una requisición aprobada, «Renglones» y «Avance de despacho» ya muestran el artículo nuevo sin tener que cerrar y volver a abrir; el texto original queda como «pidió: …»." }
       ]
+    },
+    "1.238.0": {
+      "titulo": "Justificar un hallazgo de la conciliación con Odoo",
+      "cambios": [
+        { "t": "nuevo", "m": "Tecnología", "d": "En Tecnología › Conciliación con Odoo, cada hallazgo abierto tiene un botón «Justificar»: explicas qué pasó y por qué es aceptable (mínimo 15 caracteres), el hallazgo queda resuelto y la conciliación ya no lo vuelve a abrir. Queda registrado quién lo justificó y cuándo, y se puede deshacer." }
+      ]
     }
   }
 }
