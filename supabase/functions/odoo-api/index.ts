@@ -70,6 +70,15 @@ const deps: Deps = {
     }
     return null;
   },
+  // Con el JWT del USUARIO (no service role): la función decide por auth.uid(). Solo lectura.
+  async puedeVerBodega(authHeader: string, bodegaId: string): Promise<boolean> {
+    const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      db: { schema: "sgc" }, global: { headers: { Authorization: authHeader } },
+    });
+    const { data, error } = await supabase.rpc("puede_ver_inventario_bodega", { p_bodega_id: bodegaId });
+    if (error) throw new Error(`puede_ver_inventario_bodega: ${error.message}`); // infraestructura -> 500 genérico
+    return data === true;
+  },
   admin: () => (adminCliente ??= createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, { db: { schema: "sgc" } })),
   caches,
   limite: new LimitePorUsuario(),

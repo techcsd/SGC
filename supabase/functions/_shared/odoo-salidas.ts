@@ -126,7 +126,8 @@ export async function publicarSalida(d: DepsSalida, salidaId: string, intentos: 
     // Paso A
     const itemsA = itemsDe(s, "A");
     if (!itemsA.length) throw new TrasladoError("datos", "El conduce no tiene cantidades a trasladar.");
-    const pa = A ? { pickingId: A.id } : await d.lib.crear({ salidaId: s.id, paso: "A", origenLocationId: s.origenLocationId, destinoLocationId: transito, pickingTypeId: tipo, companyId: s.companyId, items: itemsA, folio: s.folio });
+    // Un A CANCELADO (p. ej. el que se canceló por sin_stock) no se reutiliza: «Reintentar» crea y valida uno nuevo.
+    const pa = A && A.state !== "cancel" ? { pickingId: A.id } : await d.lib.crear({ salidaId: s.id, paso: "A", origenLocationId: s.origenLocationId, destinoLocationId: transito, pickingTypeId: tipo, companyId: s.companyId, items: itemsA, folio: s.folio });
     a = pa.pickingId;
     if (!A || A.state !== "done") {
       try {

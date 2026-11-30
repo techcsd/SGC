@@ -3,7 +3,7 @@ import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { OdooError } from "./odoo-client.ts";
 import { validarCamposOdoo19 } from "./odoo-contrato-19.ts";
 import {
-  cancelarTraslado, crearTraslado, devolverTraslado, faltantesDeStock, type LlamadorOdoo, originTraslado, publicarNotaPicking,
+  buscarPickingPorOrigin, cancelarTraslado, crearTraslado, devolverTraslado, faltantesDeStock, type LlamadorOdoo, originTraslado, publicarNotaPicking,
   resolverAutorOdoo, textoChatter, TrasladoError, validarTraslado,
 } from "./odoo-traslados.ts";
 
@@ -178,4 +178,37 @@ Deno.test("chatter: texto plano (sin HTML), firma «vía SGC» y email_from si e
   const { c, notas } = odooFalso();
   await publicarNotaPicking(c, 1, "Hola <i>x</i>", { partnerId: 9, via: "empleado", sinCorreo: true }, "sgc@csd.test");
   assertEquals([notas[0].body.includes("<"), notas[0].author_id, notas[0].email_from, notas[0].subtype_xmlid], [false, 9, "sgc@csd.test", "mail.mt_note"]);
+});
+
+// ── Auditoría de traslados: devolver sin validar, picking cancelado que bloquea el reintento ──
+const ENT = { salidaId: "s1", paso: "A" as const, origenLocationId: 8, destinoLocationId: 13, pickingTypeId: 5, companyId: 1, items: [{ productId: 7, cantidad: 4 }] };
+
+Deno.test("devolver: si el intento anterior creó la devolución pero no la validó, el reintento la VALIDA (no la da por hecha)", async () => {
+  let fallar = false;
+  const f = odooFalso({ falla: (_m, mt) => (fallar && mt === "button_validate" ? new Error("boom") : null) });
+  const a = await crearTraslado(f.c, ENT); await validarTraslado(f.c, a.pickingId);
+  fallar = true;
+  await assertRejects(() => devolverTraslado(f.c, a.pickingId, { salidaId: "s1", paso: "A", companyId: 1 }), TrasladoError);
+  const huerfana = f.pickings.find((p) => p.origin === `${originTraslado("s1", "A")}-D1`);
+  assertEquals(huerfana?.state === "done", false); // la devolución quedó creada y sin validar
+  fallar = false;
+  const r = await devolverTraslado(f.c, a.pickingId, { salidaId: "s1", paso: "A", companyId: 1 });
+  assertEquals([r.estado, r.pickingId, huerfana?.state], ["done", huerfana?.id, "done"]);
+});
+
+Deno.test("buscarPickingPorOrigin: con un cancelado y uno vivo del mismo origin devuelve el vivo", async () => {
+  const f = odooFalso();
+  const a = await crearTraslado(f.c, ENT); await cancelarTraslado(f.c, a.pickingId);
+  assertEquals((await buscarPickingPorOrigin(f.c, originTraslado("s1", "A")))?.state, "cancel"); // solo hay el cancelado
+  f.pickings.push({ ...f.pickings[0], id: 2, name: "WH/INT/2", state: "draft" });
+  assertEquals((await buscarPickingPorOrigin(f.c, originTraslado("s1", "A")))?.id, 2);
+});
+
+Deno.test("crear: si el picking del mismo origin está CANCELADO se crea uno nuevo (no se devuelve el cancelado como éxito)", async () => {
+  const f = odooFalso();
+  const a = await crearTraslado(f.c, ENT); await cancelarTraslado(f.c, a.pickingId);
+  const b = await crearTraslado(f.c, ENT);
+  assertEquals([b.reutilizado, b.pickingId !== a.pickingId, b.estado], [false, true, "draft"]);
+  const c = await crearTraslado(f.c, ENT); // y ahora sí es idempotente sobre el vivo
+  assertEquals([c.reutilizado, c.pickingId], [true, b.pickingId]);
 });
