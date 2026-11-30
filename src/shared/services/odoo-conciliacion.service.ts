@@ -84,4 +84,10 @@ export class OdooConciliacionService {
     const { error } = await this.supabase.client.functions.invoke('odoo-conciliar', { body: { tarea: 'diaria' } });
     if (error) throw new Error(error.message);
   }
+
+  /** EC3 — justifica un hallazgo con un motivo (≥ 15 caracteres): queda resuelto y el conciliador ya no lo reabre. Tecnología/admin. */
+  async justificar(discrepanciaId: string, motivo: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('odoo_discrepancia_justificar', { p_id: discrepanciaId, p_motivo: motivo });
+    if (error) throw new Error(error.message);
+  }
 }

@@ -6933,6 +6933,12 @@
       "cambios": [
         { "t": "arreglo", "m": "Tecnología", "d": "Un fallo de red mientras el equipo está sin conexión (por ejemplo «NetworkError when attempting to fetch resource») ya no llega al panel de errores como si fuera un bug cuando el equipo está sin conexión o cuando la petición se cortó al salir o recargar la página. En cualquier otro caso se sigue reportando, marcado como fallo de red." }
       ]
+    },
+    "1.238.0": {
+      "titulo": "Justificar un hallazgo de la conciliación con Odoo",
+      "cambios": [
+        { "t": "nuevo", "m": "Tecnología", "d": "En Tecnología › Conciliación con Odoo, cada hallazgo abierto tiene un botón «Justificar»: explicas qué pasó y por qué es aceptable (mínimo 15 caracteres), el hallazgo queda resuelto y la conciliación ya no lo vuelve a abrir. Queda registrado quién lo justificó y cuándo, y se puede deshacer." }
+      ]
     }
   }
 }

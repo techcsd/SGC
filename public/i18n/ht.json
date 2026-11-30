@@ -9357,5 +9357,10 @@
   "Sin posición hace": "Pa gen pozisyon depi",
   "Animaciones de cabecera": "Animasyon tèt paj",
   "Muestra una pequeña animación junto al título de cada pantalla. Con «movimiento reducido» queda quieta.": "Montre yon ti animasyon bò tit chak ekran. Avèk «mouvman redwi» li rete kanpe.",
-  "No se pudo sincronizar con Odoo. Tecnología ya lo está revisando.": "Pa t kapab senkronize ak Odoo. Teknoloji deja ap gade sa."
+  "No se pudo sincronizar con Odoo. Tecnología ya lo está revisando.": "Pa t kapab senkronize ak Odoo. Teknoloji deja ap gade sa.",
+  "Hallazgo justificado": "Rezilta jistifye",
+  "No se pudo justificar": "Pa t kapab jistifye",
+  "Justificar": "Jistifye",
+  "Justificar hallazgo": "Jistifye rezilta a",
+  "Motivo (qué pasó y por qué es aceptable; mínimo 15 caracteres)": "Rezon (sa ki pase ak poukisa li akseptab; omwen 15 karaktè)"
 }

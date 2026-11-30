@@ -9358,5 +9358,10 @@
   "Sin posición hace": "No position for",
   "Animaciones de cabecera": "Header animations",
   "Muestra una pequeña animación junto al título de cada pantalla. Con «movimiento reducido» queda quieta.": "Shows a small animation next to each screen's title. With «reduced motion» it stays still.",
-  "No se pudo sincronizar con Odoo. Tecnología ya lo está revisando.": "Could not sync with Odoo. Technology is already looking into it."
+  "No se pudo sincronizar con Odoo. Tecnología ya lo está revisando.": "Could not sync with Odoo. Technology is already looking into it.",
+  "Hallazgo justificado": "Finding justified",
+  "No se pudo justificar": "Could not justify",
+  "Justificar": "Justify",
+  "Justificar hallazgo": "Justify finding",
+  "Motivo (qué pasó y por qué es aceptable; mínimo 15 caracteres)": "Reason (what happened and why it is acceptable; at least 15 characters)"
 }
