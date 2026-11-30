@@ -474,7 +474,8 @@
                   <tr [class.req-line-cancelada]="a.estado === 'cancelada'"
                       [class.req-line-cubierta]="a.pendiente === 0 && a.cubierto > 0 && a.estado !== 'cancelada'">
                     <td>
-                      {{ a.descripcion }}
+                      {{ nombreAvance(a) }}
+                      @if (nombreAvance(a).trim().toLowerCase() !== a.descripcion.trim().toLowerCase()) { <span class="req-detail__pidio">{{ 'pidió:' | t }} {{ a.descripcion }}</span> }
                       @if (a.estado === 'cancelada') { <span class="req-line-tag">{{ 'quitada' | t }}</span> }
                     </td>
                     <td>{{ a.solicitado }}</td>
