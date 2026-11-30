@@ -49,3 +49,6 @@
 }
 
 :host-context(html.motion-reduced) .pulso-obras__anillo--pendiente { animation: none; }
+
+// EC2 — título + botón «Ocultar»
+.pulso-obras__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; .chart-title { margin: 0; } }

@@ -6,6 +6,8 @@ import type { OdooClient } from "../_shared/odoo-client.ts";
 import { CAMPOS_PROVEEDOR, dominioCompaniaPartner, leerProveedores, proveedorDesdeFila } from "../_shared/odoo-proveedores.ts";
 
 export class ParamError extends Error {}
+/** El usuario no tiene acceso a la bodega: el gateway responde 403 `sin_acceso_bodega`. */
+export class PermisoError extends Error {}
 
 export const ACCIONES = [
   "productos.buscar", "productos.listar", "categorias.listar", "unidades.listar",

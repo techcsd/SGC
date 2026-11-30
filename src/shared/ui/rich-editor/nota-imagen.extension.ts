@@ -23,7 +23,7 @@ import { NodeSelection } from '@tiptap/pm/state';
 export interface NotaImagenOptions {
   resolverUrl: (src: string) => Promise<string>;
   copiarAlPortapapeles: (url: string) => Promise<void>;
-  descargar: (url: string, nombre: string) => void;
+  descargar: (url: string, nombre: string) => void | Promise<void>;
   /** Pide confirmación antes de quitar. `true` = sigue adelante. */
   confirmarQuitar: (src: string) => Promise<boolean>;
   /** Se llama tras confirmar Y quitar el nodo del documento (ya no está en el
@@ -153,6 +153,7 @@ export const NotaImagen = Image.extend<NotaImagenOptions>({
       const nombreArchivo = decodeURIComponent(rutaOriginal.split('/').pop() ?? 'imagen')
         .replace(/^nota-img:/, '').slice(0, 40);
       meta.textContent = nombreArchivo;
+      img.dataset['ruta'] = rutaOriginal;
 
       this.options
         .resolverUrl(rutaOriginal)
@@ -163,7 +164,15 @@ export const NotaImagen = Image.extend<NotaImagenOptions>({
             estado.remove();
             if (img.naturalWidth) meta.textContent = `${nombreArchivo} · ${img.naturalWidth}×${img.naturalHeight}`;
           };
-          img.onerror = () => { estado.textContent = 'No se pudo cargar la imagen.'; };
+          // EC8 — si la firma venció (1 h) la miniatura falla: se vuelve a pedir UNA vez antes de rendirse.
+          let reintentada = false;
+          img.onerror = () => {
+            if (reintentada) { estado.textContent = 'No se pudo cargar la imagen.'; return; }
+            reintentada = true;
+            this.options.resolverUrl(rutaOriginal)
+              .then((u: string) => { urlActual = u; img.src = u; })
+              .catch(() => { estado.textContent = 'No se pudo cargar la imagen.'; });
+          };
         })
         .catch(() => {
           estado.textContent = 'No se pudo cargar la imagen.';
@@ -185,13 +194,19 @@ export const NotaImagen = Image.extend<NotaImagenOptions>({
           vivo.textContent = '';
         }, 1800);
       };
+      // EC8 — la firma de Storage vence: copiar/descargar/pantalla completa piden una URL FRESCA en el momento de la acción
+      // (nunca reutilizan la que se firmó al pintar la nota; vencida respondía InvalidJWT y se guardaba ese JSON como «imagen»).
+      const urlFresca = async (ruta = rutaOriginal, previa = urlActual): Promise<string> => {
+        try { return await this.options.resolverUrl(ruta); } catch { return previa; }
+      };
       const copiar = async (btn: HTMLButtonElement, esTexto = false) => {
         if (!urlActual) return;
+        const url = await urlFresca();
         try {
-          await this.options.copiarAlPortapapeles(urlActual);
+          await this.options.copiarAlPortapapeles(url);
           feedback(btn, 'Imagen copiada', esTexto);
         } catch {
-          this.options.descargar(urlActual, 'imagen.png');
+          await this.options.descargar(url, 'imagen');
           this.options.notificar('error', 'No se pudo copiar la imagen', 'Tu navegador no dejó copiar la imagen; se descargó.');
           feedback(btn, 'Se descargó la imagen', esTexto);
         }
@@ -229,12 +244,21 @@ export const NotaImagen = Image.extend<NotaImagenOptions>({
         overlay.tabIndex = -1;
         const imgFull = document.createElement('img');
         imgFull.className = 'nota-img-visor__img';
+        const rutaDe = (i: HTMLImageElement) => i.dataset['ruta'] ?? rutaOriginal;
+        let reintentoFull = -1;
+        // EC8 — la imagen grande también puede traer una firma vencida: se vuelve a pedir una vez por imagen.
+        imgFull.onerror = () => {
+          if (reintentoFull === idx) return;
+          reintentoFull = idx;
+          void this.options.resolverUrl(rutaDe(todas[idx] ?? img)).then((u: string) => { imgFull.src = u; }).catch(() => undefined);
+        };
         const contador = document.createElement('span');
         contador.className = 'nota-img-visor__contador';
         const pintar = () => {
           const actual = todas[idx] ?? img;
           imgFull.src = actual.src;
           imgFull.alt = actual.alt;
+          reintentoFull = -1;
           contador.textContent = todas.length > 1 ? `${idx + 1} / ${todas.length}` : '';
         };
         const mover = (delta: number) => {
@@ -289,7 +313,9 @@ export const NotaImagen = Image.extend<NotaImagenOptions>({
         overlay.addEventListener('click', (e) => { if (e.target === overlay) cerrar(); });
         bCerrar.addEventListener('click', cerrar);
         bCopiar.addEventListener('click', () => void copiar(bCopiar, true));
-        bDescargar.addEventListener('click', () => this.options.descargar(imgFull.src, 'imagen.png'));
+        bDescargar.addEventListener('click', () => {
+          void urlFresca(rutaDe(todas[idx] ?? img), imgFull.src).then((u) => this.options.descargar(u, 'imagen'));
+        });
         bQuitar.addEventListener('click', () => { cerrar(); quitar(); });
       };
 

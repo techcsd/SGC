@@ -74,3 +74,6 @@
     border-bottom: 1px solid var(--border);
   }
 }
+
+// EC2 — título + botón «Ocultar»
+.flujo-requisicion__cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; .chart-title { margin: 0; } }

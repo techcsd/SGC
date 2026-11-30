@@ -809,3 +809,12 @@ html.motion-reduced {
   .mv-estado-pulse { animation: none !important; }
 }
 html.motion-reduced .mv-estado-pulse { animation: none !important; }
+
+// EC5 — animación de cabecera junto al <h1> de cada pantalla (la inserta CabeceraAnimadaService). Posicionada a la izquierda del
+// título para no tocar el flujo del h1 ni sus hijos. En móvil estrecho se oculta (no le quita espacio al título).
+.con-cabecera-anim { position: relative; padding-left: 52px; min-height: 40px; }
+.cabecera-anim { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: inline-flex; pointer-events: none; }
+@media (max-width: 480px) {
+  .con-cabecera-anim { padding-left: 0; min-height: 0; }
+  .cabecera-anim { display: none; }
+}

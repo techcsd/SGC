@@ -271,11 +271,12 @@ export class SalidasService {
    *  firma, foto y cantidades entregadas. Devuelve el estado resultante. */
   async entregarConduce(
     salidaId: string,
-    items: { detalle_id: string; cantidad_recibida: number }[],
+    items: { detalle_id: string; cantidad_recibida: number; faltante_motivo?: string | null }[],
     receptor: string,
     firmaPath: string | null,
     fotoPath: string | null,
     notas: string | null,
+    recibidoCompleto: boolean | null = null,
   ): Promise<string> {
     const { data, error } = await this.supabase.client.rpc('entregar_conduce', {
       p_salida_id: salidaId,
@@ -284,6 +285,7 @@ export class SalidasService {
       p_firma_url: firmaPath,
       p_foto_url: fotoPath,
       p_notas: notas,
+      p_recibido_completo: recibidoCompleto,
     });
     if (error) throw new Error(error.message);
     this.notificaciones.refresh();
@@ -476,13 +478,6 @@ export class SalidasService {
       bodega_id: string; nombre: string; odoo_warehouse_id: number | null; odoo_location_id: number | null;
       codigo_odoo: string | null; fuente_odoo: boolean; homologada: boolean; contingencia: boolean;
     }[];
-  }
-
-  /** DU — ¿se permite emitir con el último stock conocido cuando Odoo no responde? (el servidor decide igual al emitir) */
-  async degradadoPermitido(): Promise<boolean> {
-    const { data, error } = await this.supabase.client.rpc('odoo_degradado_permitido');
-    if (error) return false;
-    return !!(data as { permitido?: boolean } | null)?.permitido;
   }
 
   /** EB-09 — ubicaciones activas de un almacén (sub-almacenes de Odoo). Con 0 o 1 no hay nada que elegir. */

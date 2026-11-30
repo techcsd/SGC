@@ -34,7 +34,7 @@ export interface ImagenEditorConfig {
   subir: (file: File) => Promise<string>;
   resolverUrl: (src: string) => Promise<string>;
   copiarAlPortapapeles: (url: string) => Promise<void>;
-  descargar: (url: string, nombre: string) => void;
+  descargar: (url: string, nombre: string) => void | Promise<void>;
   /** DG7 — pide confirmación (reusa el `confirm-dialog` de la app) antes de quitar una imagen. */
   confirmarQuitar: (src: string) => Promise<boolean>;
   /** DG7 — se llama tras confirmar Y quitar el nodo del documento. `deshacer()`

@@ -7,7 +7,8 @@
 // todo de la BD con service role; las demás reciben el id del picking y el edge comprueba que sea un traslado SGC
 // (origin con el prefijo) y deduce salida/paso del origin. Todas son idempotentes por `origin`.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { ParamError } from "./acciones.ts";
+import { ParamError, PermisoError } from "./acciones.ts";
+export { PermisoError };
 import { idSeguro } from "./acciones.ts";
 import {
   cancelarTraslado, crearTraslado, devolverTraslado, type ItemTraslado, listarTraslados, type LlamadorOdoo, obtenerTraslado,
@@ -24,7 +25,44 @@ export const esAccionTrasladoEscritura = (a: string): a is AccionTrasladoEscritu
 
 /** Lo que las acciones necesitan del cliente Odoo (OdooClient lo cumple). */
 export type OdooTraslados = LlamadorOdoo & { companyId: number };
-export interface CtxTraslados { odoo: OdooTraslados; admin: SupabaseClient; usuarioId: string }
+export interface CtxTraslados {
+  odoo: OdooTraslados; admin: SupabaseClient; usuarioId: string;
+  /** ¿Puede el usuario (con SU JWT) operar esta bodega? Sin esta dependencia las escrituras se deniegan (fail closed). */
+  puedeVerBodega?: (bodegaId: string) => Promise<boolean>;
+}
+
+const MENSAJE_SIN_ACCESO = "No tienes acceso a la bodega de este traslado.";
+
+/** Exige acceso del usuario a TODAS las bodegas. Fail closed si no hay dependencia de permisos. */
+async function exigirAcceso(ctx: CtxTraslados, ids: Array<string | null | undefined>): Promise<void> {
+  if (!ctx.puedeVerBodega) throw new PermisoError(MENSAJE_SIN_ACCESO);
+  for (const id of new Set(ids.filter((v): v is string => !!v))) {
+    if (!(await ctx.puedeVerBodega(id))) throw new PermisoError(MENSAJE_SIN_ACCESO);
+  }
+}
+
+interface SalidaBodegas { bodega_id: string | null; destino_almacen_id: string | null; proyecto_id: string | null }
+
+/** Bodega destino de SGC: la elegida en la salida o, si no hay, la activa del proyecto. */
+async function bodegaDestino(admin: SupabaseClient, s: SalidaBodegas): Promise<{ id: string; odoo_location_id: number | null } | null> {
+  if (s.destino_almacen_id) {
+    const { data } = await admin.from("bodegas").select("id, odoo_location_id").eq("id", s.destino_almacen_id).maybeSingle();
+    return data ?? null;
+  }
+  if (s.proyecto_id) {
+    const { data } = await admin.from("bodegas").select("id, odoo_location_id").eq("proyecto_id", s.proyecto_id).eq("activo", true).limit(1);
+    return data?.[0] ?? null;
+  }
+  return null;
+}
+
+/** Autoriza operar un picking SGC ya existente: el usuario debe poder ver la bodega de origen Y la de destino de su salida. */
+async function autorizarPorSalida(ctx: CtxTraslados, salidaId: string): Promise<void> {
+  const { data: s } = await ctx.admin.from("salidas_inventario").select("bodega_id, destino_almacen_id, proyecto_id").eq("id", salidaId).maybeSingle();
+  if (!s) throw new ParamError("La salida de este traslado no existe en SGC.");
+  const destino = await bodegaDestino(ctx.admin, s);
+  await exigirAcceso(ctx, [s.bodega_id, destino?.id]);
+}
 
 const RX_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RX_ORIGIN = new RegExp(`^${PREFIJO_ORIGIN}([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-([AB])(?:-.*)?$`, "i");
@@ -39,13 +77,15 @@ const pickingId = (p: Record<string, unknown>): number => {
   return id;
 };
 
-/** Defensa: nunca se toca un picking que no sea un traslado de SGC. Devuelve salida y paso deducidos del origin. */
-async function exigirTrasladoSgc(c: LlamadorOdoo, id: number): Promise<{ salidaId: string; paso: PasoTraslado }> {
+const RX_DEVOLUCION = /-D\d+$/;
+
+/** Defensa: nunca se toca un picking que no sea un traslado de SGC. Devuelve salida, paso y origin deducidos del origin. */
+async function exigirTrasladoSgc(c: LlamadorOdoo, id: number): Promise<{ salidaId: string; paso: PasoTraslado; origin: string }> {
   const p = await obtenerTraslado(c, id);
   if (!p) throw new ParamError("El movimiento no existe en Odoo.");
   const m = RX_ORIGIN.exec(String(p.origin ?? ""));
   if (!m) throw new ParamError("Ese movimiento de Odoo no fue creado desde SGC; no se puede operar desde aquí.");
-  return { salidaId: m[1].toLowerCase(), paso: m[2].toUpperCase() as PasoTraslado };
+  return { salidaId: m[1].toLowerCase(), paso: m[2].toUpperCase() as PasoTraslado, origin: String(p.origin) };
 }
 
 interface DefLectura<P> { normalizar(p: Record<string, unknown>): P; ejecutar(odoo: OdooTraslados, p: P): Promise<unknown> }
@@ -100,7 +140,8 @@ const trasladosCrear: DefEscritura<{ salida_id: string; paso: PasoTraslado }> = 
     if (typeof p.salida_id !== "string" || !RX_UUID.test(p.salida_id)) throw new ParamError("salida_id es obligatorio y debe ser un UUID válido.");
     return { salida_id: p.salida_id.toLowerCase(), paso: normalizarPaso(p.paso) };
   },
-  async ejecutar({ odoo, admin }, { salida_id, paso }) {
+  async ejecutar(ctx, { salida_id, paso }) {
+    const { odoo, admin } = ctx;
     // D5: todo sale de la BD de SGC, nada del cliente.
     const { data: s } = await admin.from("salidas_inventario").select("id, folio, estado, es_prueba, bodega_id, destino_almacen_id, proyecto_id").eq("id", salida_id).maybeSingle();
     if (!s) throw new ParamError("La salida no existe en SGC.");
@@ -116,14 +157,9 @@ const trasladosCrear: DefEscritura<{ salida_id: string; paso: PasoTraslado }> = 
     if (sinVinculo.length) throw new ParamError(`Hay ${sinVinculo.length} artículo(s) sin vincular a Odoo; vincúlalos en Homologación antes de publicar.`);
 
     const { data: bo } = await admin.from("bodegas").select("odoo_location_id, odoo_warehouse_id").eq("id", s.bodega_id).maybeSingle();
-    let destino: number | null = null;
-    if (s.destino_almacen_id) {
-      const { data } = await admin.from("bodegas").select("odoo_location_id").eq("id", s.destino_almacen_id).maybeSingle();
-      destino = data?.odoo_location_id ?? null;
-    } else if (s.proyecto_id) {
-      const { data } = await admin.from("bodegas").select("odoo_location_id").eq("proyecto_id", s.proyecto_id).eq("activo", true).limit(1);
-      destino = data?.[0]?.odoo_location_id ?? null;
-    }
+    const bodegaDest = await bodegaDestino(admin, s);
+    await exigirAcceso(ctx, [s.bodega_id, bodegaDest?.id]);
+    const destino: number | null = bodegaDest?.odoo_location_id ?? null;
     if (!bo?.odoo_location_id || !bo?.odoo_warehouse_id) throw new ParamError("El almacén de origen no está homologado con Odoo.");
     if (!destino) throw new ParamError("El destino no está homologado con Odoo.");
 
@@ -146,8 +182,10 @@ const trasladosCrear: DefEscritura<{ salida_id: string; paso: PasoTraslado }> = 
 
 const trasladosValidar: DefEscritura<{ picking_id: number }> = {
   normalizar: (p) => ({ picking_id: pickingId(p) }),
-  async ejecutar({ odoo }, { picking_id }) {
-    await exigirTrasladoSgc(odoo, picking_id);
+  async ejecutar(ctx, { picking_id }) {
+    const { odoo } = ctx;
+    const { salidaId } = await exigirTrasladoSgc(odoo, picking_id);
+    await autorizarPorSalida(ctx, salidaId);
     const r = await validarTraslado(odoo, picking_id);
     return { picking_id: r.pickingId, nombre: r.nombre, estado: r.estado, repetido: r.reutilizado };
   },
@@ -155,25 +193,27 @@ const trasladosValidar: DefEscritura<{ picking_id: number }> = {
 
 const trasladosCancelar: DefEscritura<{ picking_id: number }> = {
   normalizar: (p) => ({ picking_id: pickingId(p) }),
-  async ejecutar({ odoo }, { picking_id }) {
-    await exigirTrasladoSgc(odoo, picking_id);
+  async ejecutar(ctx, { picking_id }) {
+    const { odoo } = ctx;
+    const { salidaId } = await exigirTrasladoSgc(odoo, picking_id);
+    await autorizarPorSalida(ctx, salidaId);
     const r = await cancelarTraslado(odoo, picking_id);
     return { picking_id, estado: r.estado };
   },
 };
 
-const trasladosDevolver: DefEscritura<{ picking_id: number; secuencia: number }> = {
-  normalizar(p) {
-    let secuencia = 1;
-    if (p.secuencia !== undefined && p.secuencia !== null) {
-      if (typeof p.secuencia !== "number" || !Number.isInteger(p.secuencia) || p.secuencia < 1 || p.secuencia > 20) throw new ParamError("secuencia debe ser un entero entre 1 y 20.");
-      secuencia = p.secuencia;
-    }
-    return { picking_id: pickingId(p), secuencia };
-  },
-  async ejecutar({ odoo }, { picking_id, secuencia }) {
-    const { salidaId, paso } = await exigirTrasladoSgc(odoo, picking_id);
-    const r = await devolverTraslado(odoo, picking_id, { salidaId, paso, secuencia, companyId: odoo.companyId });
+/**
+ * Una sola devolución TOTAL por picking, con origin `<origin del picking>-D1` decidido por el servidor: repetir la acción (doble clic,
+ * reintento) es idempotente y completa la devolución si quedó sin validar. El cliente no elige la secuencia.
+ */
+const trasladosDevolver: DefEscritura<{ picking_id: number }> = {
+  normalizar: (p) => ({ picking_id: pickingId(p) }),
+  async ejecutar(ctx, { picking_id }) {
+    const { odoo } = ctx;
+    const { salidaId, paso, origin } = await exigirTrasladoSgc(odoo, picking_id);
+    if (RX_DEVOLUCION.test(origin)) throw new ParamError("Ese movimiento ya es una devolución; no se puede devolver otra vez.");
+    await autorizarPorSalida(ctx, salidaId);
+    const r = await devolverTraslado(odoo, picking_id, { salidaId, paso, companyId: odoo.companyId, origin: `${origin}-D1` });
     return { picking_id: r.pickingId, nombre: r.nombre, estado: r.estado, repetido: r.reutilizado };
   },
 };

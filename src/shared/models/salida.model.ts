@@ -14,6 +14,8 @@ export interface DetalleSalida {
   articulo?: { nombre: string; codigo: string; unidad: string };
   cantidad: number;
   cantidad_recibida: number | null;
+  /** Motivo del faltante capturado por el receptor (recepción por excepción). */
+  faltante_motivo?: 'no_llego' | 'de_menos' | 'danado' | null;
   /** Talla indicada para artículos EPP con requiere_talla (se muestra en el conduce). */
   talla?: string | null;
   /** BM5 — con qué unidad se capturó (ej. 'atado') y su factor; cantidad SIEMPRE en base. */

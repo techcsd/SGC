@@ -125,3 +125,11 @@ Deno.test("sin stock al validar A recien creado: se cancela el borrador huerfano
   const r = await publicarSalida(deps, "s1", 1);
   assertEquals([r.estado, log.includes("cancelar 100")], ["error", true]);
 });
+
+Deno.test("reintento tras sin_stock: el A cancelado NO se reutiliza; se crea y valida uno nuevo", async () => {
+  const { deps, log, marcas } = armar({}, { "SGC-TRAS-s1-A": { id: 50, state: "cancel" } });
+  const r = await publicarSalida(deps, "s1", 2);
+  assertEquals(r.estado, "completado");
+  assertEquals(log, ["crear A 8->13 [10,4]", "validar 100"]);
+  assertEquals(marcas[0].a, 100);
+});

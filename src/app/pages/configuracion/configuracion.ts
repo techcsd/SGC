@@ -17,6 +17,8 @@ import { AjustesNotificaciones } from '../ajustes-notificaciones/ajustes-notific
 import { UserService } from '../../core/services/user.service';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { PreferenciasService } from '../../../shared/services/preferencias.service';
+import { DashboardSeccionesService } from '../../../shared/services/dashboard-secciones.service';
+import { SECCIONES_DASHBOARD, SeccionDashboardId } from '../../../shared/utils/dashboard-secciones.util';
 import { PrivacidadService } from '../../../shared/services/privacidad.service';
 import { ThemeService, TemaPreferencia } from '../../../shared/services/theme.service';
 import { ToastService } from '../../../shared/services/toast.service';
@@ -62,6 +64,8 @@ export class Configuracion implements OnInit {
   private users = inject(UserService);
   private supabase = inject(SupabaseService);
   private prefsService = inject(PreferenciasService);
+  dashSecciones = inject(DashboardSeccionesService);
+  readonly seccionesDashboard = SECCIONES_DASHBOARD;
   private privacidad = inject(PrivacidadService);
   private theme = inject(ThemeService);
   private toast = inject(ToastService);
@@ -274,6 +278,20 @@ export class Configuracion implements OnInit {
     } catch (e) {
       this.toast.errorFrom(e, 'No se pudo guardar');
     }
+  }
+
+  /** EC5 — animación junto al título de cada pantalla (server-side: sigue a la persona entre dispositivos). */
+  async setAnimacionesCabecera(activo: boolean) {
+    try {
+      await this.prefsService.set('animaciones_cabecera', String(activo));
+    } catch (e) {
+      this.toast.errorFrom(e, 'No se pudo guardar');
+    }
+  }
+
+  /** EC2 — mostrar/ocultar una sección del Dashboard (mismo estado que el botón «Ocultar» de cada sección). */
+  setSeccionDashboard(id: SeccionDashboardId, visible: boolean) {
+    void (visible ? this.dashSecciones.mostrar(id) : this.dashSecciones.ocultar(id));
   }
 
   async setCompaFlotanteRecordarPosicion(activo: boolean) {

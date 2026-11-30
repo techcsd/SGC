@@ -7,6 +7,9 @@
 
   &__head { display: flex; align-items: center; gap: 12px; }
   &__title { font-size: 16px; font-weight: 700; margin: 0; }
+  &__ocultar { margin-left: auto; }
+  &__bloque-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; .tv__sub { margin: 0; } }
+  &__aviso { font-size: 12.5px; color: var(--text-2); margin: 8px 2px 0; font-weight: 600; }
   &__live {
     display: inline-flex;
     align-items: center;
@@ -48,6 +51,7 @@
     gap: 14px;
     margin-top: 14px;
   }
+  &__grid--una { grid-template-columns: 1fr; }
   &__bloque { min-width: 0; }
   &__sub { font-size: 12px; font-weight: 700; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 8px; }
 
@@ -157,7 +161,7 @@
   }
   &__veh-halo { fill: var(--brand); opacity: 0.18; animation: tv-pulso 2s ease-in-out infinite; }
   &__veh-punto { fill: var(--brand); }
-  &__veh-label { font-size: 3px; fill: var(--text-2); font-weight: 600; }
+  &__veh-label { font-size: 3.6px; fill: var(--text-2); font-weight: 600; paint-order: stroke; stroke: var(--surface); stroke-width: 0.8px; }
   &__mapa-nota { font-size: 11px; color: var(--text-3); margin: 6px 2px 0; }
 
   // DG3 — posición vieja (>15 min, umbral AV1-like): gris/atenuada, "sin señal".

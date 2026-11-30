@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (10650/10651 literales de 204 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (10668/10669 literales de 204 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -66,7 +66,7 @@
 | compras/solicitudes-vencidas | scope | 14 | 14 | 0 | 100% |
 | conduce-qr | scope | 3 | 3 | 0 | 100% |
 | configuracion/claude | enforce | 32 | 32 | 0 | 100% |
-| configuracion | enforce | 58 | 58 | 0 | 100% |
+| configuracion | enforce | 66 | 66 | 0 | 100% |
 | dashboard | enforce | 71 | 71 | 0 | 100% |
 | demo/escenarios | enforce | 14 | 14 | 0 | 100% |
 | demo/progreso | enforce | 9 | 9 | 0 | 100% |
@@ -110,7 +110,7 @@
 | inventario/articulos | enforce | 94 | 94 | 0 | 100% |
 | inventario/bodegas | enforce | 69 | 69 | 0 | 100% |
 | inventario/categorias | enforce | 23 | 23 | 0 | 100% |
-| inventario/conduce | enforce | 160 | 160 | 0 | 100% |
+| inventario/conduce | enforce | 169 | 169 | 0 | 100% |
 | inventario/conduce-externo-ficha | enforce | 36 | 36 | 0 | 100% |
 | inventario/conduce-externo-form | enforce | 63 | 63 | 0 | 100% |
 | inventario/conduces | enforce | 34 | 34 | 0 | 100% |
@@ -191,7 +191,7 @@
 | tecnologia/consultas-compa | enforce | 23 | 23 | 0 | 100% |
 | tecnologia/cotizaciones | enforce | 82 | 82 | 0 | 100% |
 | tecnologia/design-system | enforce | 130 | 130 | 0 | 100% |
-| tecnologia/dev-notes | enforce | 76 | 76 | 0 | 100% |
+| tecnologia/dev-notes | enforce | 77 | 77 | 0 | 100% |
 | tecnologia/envios-automaticos | enforce | 27 | 27 | 0 | 100% |
 | tecnologia/estadisticas | enforce | 37 | 37 | 0 | 100% |
 | tecnologia/guia | enforce | 9 | 9 | 0 | 100% |

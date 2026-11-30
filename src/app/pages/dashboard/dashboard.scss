@@ -382,8 +382,9 @@
 
 .dashboard-header {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
 }
 
 .dashboard-greeting {

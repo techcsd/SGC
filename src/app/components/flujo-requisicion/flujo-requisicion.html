@@ -1,6 +1,9 @@
-@if (puedeVer() && !cargando() && !error() && etapas().length) {
+@if (puedeVer() && secciones.esVisible('flujo_requisicion') && !cargando() && !error() && etapas().length) {
   <section class="chart-card" aria-labelledby="flujo-requisicion-title">
-    <h2 class="chart-title" id="flujo-requisicion-title">{{ 'Requisición → recepción' | t }}</h2>
+    <div class="flujo-requisicion__cab">
+      <h2 class="chart-title" id="flujo-requisicion-title">{{ 'Requisición → recepción' | t }}</h2>
+      <app-seccion-ocultar seccion="flujo_requisicion" titulo="Requisición → recepción" />
+    </div>
     <p class="flujo-requisicion__nota">{{ 'Últimos 30 días · toca una etapa para ver la lista' | t }}</p>
     <ul class="flujo-requisicion__lista">
       @for (e of etapas(); track e.etapa) {

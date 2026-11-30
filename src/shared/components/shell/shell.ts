@@ -42,6 +42,7 @@ import { NavItem, NavSubItem, construirIndiceMenu, moduloActualDesdeRuta } from 
 import { esAtajoCtrlK, esAtajoBarra, esCampoDeTexto } from './atajo-buscador.util';
 import { CompaFlotante } from '../compa-flotante/compa-flotante';
 import { PreferenciasService } from '../../services/preferencias.service';
+import { CabeceraAnimadaService } from '../../services/cabecera-animada.service';
 import { UiFlagsService } from '../../services/ui-flags.service';
 import { compaFlotanteVisible } from '../compa-flotante/compa-flotante-visibilidad.util';
 
@@ -78,6 +79,7 @@ export class Shell implements OnInit {
   private practica = inject(PracticaService); // F6 (DG5) — insignia de "Demo"
   private i18n = inject(I18nService);
   private preferencias = inject(PreferenciasService); // DG — Compa flotante (preferencia por persona)
+  private cabeceraAnimada = inject(CabeceraAnimadaService); // EC5 — animación junto al título de cada pantalla
   /** CQ2 — modo inmersivo (oculta sidebar + header), activado por pantallas como Dev notes. */
   protected fullscreenMode = inject(FullscreenModeService);
 
@@ -672,6 +674,7 @@ export class Shell implements OnInit {
   }
 
   ngOnInit() {
+    this.cabeceraAnimada.iniciar();
     void this.uiFlags.cargar();
     // AZ10 — límite duro de 1 h de la sesión impersonada: si ya venció, salir; si no, vigilar.
     if (this.authService.hayImpersonacion()) {

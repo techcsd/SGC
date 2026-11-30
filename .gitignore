@@ -103,3 +103,4 @@ deno.lock
 
 # Graphify
 /graphify-out/
+qa/mock/capturas/

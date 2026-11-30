@@ -30,14 +30,23 @@ import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { ConduceQrService } from '../../../../shared/services/conduce-qr.service';
 import { ConducePdfService } from '../../../../shared/services/conduce-pdf.service';
+import { OdooApiService } from '../../../../shared/services/odoo-api.service';
+import type { OdooConduceDetalle } from '../../../../shared/models/odoo.model';
+import { cantidadesVista, clasificarFallo, conDatosDeOdoo, fuenteConduce } from '../../../../shared/utils/conduce-odoo.util';
 import { motivoOdooLegible } from '../../../../shared/utils/motivo-odoo.util';
 import { descargarBlob, nombreArchivoSeguro } from '../../../../shared/utils/descargar-archivo.util';
 
+type MotivoFaltante = 'no_llego' | 'de_menos' | 'danado';
+
+/** Recepción por excepción: la línea llega completa salvo que se marque `falla`. */
 interface ItemCierre {
   detalle_id: string;
   nombre: string;
   cantidad: number;
-  cantidad_recibida: number;
+  falla: boolean;
+  /** Cuánto faltó (solo aplica si `falla`). Se guarda cantidad_recibida = cantidad − faltante. */
+  faltante: number;
+  motivo: MotivoFaltante | null;
 }
 
 /** AC7 — firma canónica del conduce ya resuelta con su URL firmada para pintarla. */
@@ -62,6 +71,7 @@ export class Conduce implements OnInit {
   private salidasService = inject(SalidasService);
   private conduceQr = inject(ConduceQrService);
   private conducePdf = inject(ConducePdfService);
+  private odooApi = inject(OdooApiService);
   /** DS-34/#74 — QR para recibir/firmar/cerrar (solo si el flag conduce_qr_activo está encendido). */
   qrDataUrl = signal<string | null>(null);
   private supabase = inject(SupabaseService);
@@ -75,6 +85,46 @@ export class Conduce implements OnInit {
   marcandoPrueba = signal(false);
   // DS-12 — estado de sincronización con Odoo (traslado A/B) + «Reintentar» (Tecnología/admin).
   odooSync = signal<OdooSyncSalida | null>(null);
+
+  // Odoo como fuente única: nombre del almacén y cantidades de los pickings A/B, EN VIVO. SGC solo es respaldo y se etiqueta como tal.
+  odooVivo = signal<OdooConduceDetalle | null>(null);
+  private odooVivoFallo = signal<'sin_acceso' | 'error' | null>(null);
+  consultandoOdooVivo = signal(false);
+  /** Prueba o anulado: no se consulta ni se rotula la fuente. */
+  private sinOdoo = computed(() => !!this.salida()?.es_prueba || this.salida()?.estado === 'anulado');
+  private odooVivoSeq = 0;
+  fuenteDatos = computed(() => fuenteConduce(this.odooVivo(), this.odooVivoFallo(), this.sinOdoo()));
+  almacenOrigen = computed(() => {
+    const d = this.odooVivo();
+    return d?.almacen.origen_nombre === 'odoo'
+      ? { nombre: d.almacen.nombre, deOdoo: true }
+      : { nombre: this.salida()?.bodega?.nombre ?? null, deOdoo: false };
+  });
+  cantidades(item: { articulo_id: string; cantidad: number; cantidad_recibida: number | null }) {
+    return cantidadesVista(item, this.odooVivo());
+  }
+  /** Tooltip de una cantidad que Odoo contradice: el valor que tenía SGC. */
+  tituloSgc(valor: number | null): string {
+    return `${this.i18n.t('SGC')}: ${valor ?? '—'}`;
+  }
+  /** Consulta a Odoo; nunca bloquea la pantalla: ante una falla se muestran los datos de SGC con la etiqueta «Sin confirmar en Odoo». */
+  async cargarOdooVivo(id: string) {
+    if (this.sinOdoo()) return; // prueba (nunca va a Odoo) o anulado
+    const seq = ++this.odooVivoSeq; // una respuesta tardía no pisa a una más nueva
+    this.consultandoOdooVivo.set(true);
+    this.odooVivoFallo.set(null);
+    try {
+      const d = await this.odooApi.detalleConduce(id);
+      if (seq === this.odooVivoSeq) this.odooVivo.set(d);
+    } catch (e) {
+      if (seq === this.odooVivoSeq) {
+        this.odooVivo.set(null);
+        this.odooVivoFallo.set(clasificarFallo(e));
+      }
+    } finally {
+      if (seq === this.odooVivoSeq) this.consultandoOdooVivo.set(false);
+    }
+  }
   reintentandoOdoo = signal(false);
   puedeReintentarOdoo = computed(() => this.esAdmin() || this.userService.esTecnologia());
   /** EB-13 — motivo legible + acción siguiente; un conduce sin publicar nunca queda mudo. */
@@ -132,6 +182,9 @@ export class Conduce implements OnInit {
   // ── Cierre de conduce por el chofer (paridad app de campo) ──
   mostrarCierre = signal(false);
   itemsCierre = signal<ItemCierre[]>([]);
+  /** false = "Recibí todo completo"; true = el receptor marcará líneas con faltante. */
+  hayFaltantes = signal(false);
+  lineasConFalla = computed(() => this.itemsCierre().filter((it) => it.falla));
   // Emisor = quien entrega (chofer/almacén). Se prellena con el usuario actual.
   emisorNombre = signal('');
   emisorCedula = signal('');
@@ -353,6 +406,7 @@ export class Conduce implements OnInit {
     try {
       const s = await this.salidasService.getById(id);
       this.salida.set(s);
+      void this.cargarOdooVivo(id); // no bloqueante
       this.salidasService.getOdooSync(id).then((o) => this.odooSync.set(o)).catch(() => {});
       if (s.estado !== 'anulado') this.conduceQr.qrDataUrl(id).then((q) => this.qrDataUrl.set(q)).catch(() => {});
       void this.cargarTransferChk(id); // CM4 — estado real del botón transferir
@@ -439,6 +493,7 @@ export class Conduce implements OnInit {
       await this.salidasService.reintentarOdooSync(s.id);
       this.toast.success(this.i18n.t('Reintento programado'));
       this.odooSync.set(await this.salidasService.getOdooSync(s.id));
+      void this.cargarOdooVivo(s.id);
     } catch (e) {
       this.toast.error(this.i18n.t('No se pudo reintentar'), humanizeError(e).mensaje);
     } finally {
@@ -452,6 +507,7 @@ export class Conduce implements OnInit {
     if (!s) return;
     const fresca = await this.salidasService.getById(s.id);
     this.salida.set(fresca);
+    void this.cargarOdooVivo(s.id);
     await this.loadEvidencia(fresca);
     this.salidasService.getOdooSync(s.id).then((o) => this.odooSync.set(o)).catch(() => {});
     this.salidasService.getFase(s.id).then((f) => this.fase.set(f)).catch(() => {});
@@ -622,9 +678,12 @@ export class Conduce implements OnInit {
         detalle_id: d.id,
         nombre: d.articulo?.nombre ?? '—',
         cantidad: d.cantidad,
-        cantidad_recibida: d.cantidad,
+        falla: false,
+        faltante: 0,
+        motivo: null,
       })),
     );
+    this.hayFaltantes.set(false);
     this.mostrarCierre.set(true);
   }
 
@@ -655,11 +714,26 @@ export class Conduce implements OnInit {
     }
   }
 
-  updateRecibida(i: number, valor: string) {
+  private patchItem(i: number, cambio: Partial<ItemCierre>) {
+    this.itemsCierre.update((list) => list.map((it, idx) => (idx === i ? { ...it, ...cambio } : it)));
+  }
+
+  toggleFalla(i: number) {
+    const it = this.itemsCierre()[i];
+    if (!it) return;
+    this.patchItem(i, it.falla ? { falla: false, faltante: 0, motivo: null } : { falla: true, faltante: 1 });
+  }
+
+  setFaltante(i: number, valor: string) {
+    const it = this.itemsCierre()[i];
+    if (!it) return;
     const n = Number(valor);
-    this.itemsCierre.update((list) =>
-      list.map((it, idx) => (idx === i ? { ...it, cantidad_recibida: isNaN(n) ? 0 : n } : it)),
-    );
+    const acotado = isNaN(n) ? 0 : Math.min(Math.max(n, 0), it.cantidad);
+    this.patchItem(i, { faltante: acotado });
+  }
+
+  setMotivo(i: number, motivo: MotivoFaltante) {
+    this.patchItem(i, { motivo });
   }
 
   async onFotoCierre(event: Event) {
@@ -712,6 +786,17 @@ export class Conduce implements OnInit {
       this.cierreError.set('Indica quién recibe el material.');
       return;
     }
+    if (this.hayFaltantes()) {
+      const fallas = this.lineasConFalla();
+      if (!fallas.length) {
+        this.cierreError.set('Marca al menos una línea con faltante o elige "Recibí todo completo".');
+        return;
+      }
+      if (fallas.some((it) => it.faltante <= 0 || !it.motivo)) {
+        this.cierreError.set('En cada línea con faltante indica cuánto faltó y el motivo.');
+        return;
+      }
+    }
     if (!receptorPad || receptorPad.isEmpty()) {
       this.cierreError.set('Falta la firma de quien recibe.');
       return;
@@ -748,10 +833,16 @@ export class Conduce implements OnInit {
       const foto = this.fotoCierreFile();
       if (foto) fotoPath = await this.salidasService.subirEvidenciaConduce(s.id, 'foto', foto, 'jpg');
 
-      const items = this.itemsCierre().map((it) => ({
-        detalle_id: it.detalle_id,
-        cantidad_recibida: it.cantidad_recibida,
-      }));
+      // Recepción por excepción: "todo completo" no manda líneas; con faltantes se
+      // mandan TODAS las líneas (las que fallaron con su motivo, el resto completas).
+      const completo = !this.hayFaltantes();
+      const items = completo
+        ? []
+        : this.itemsCierre().map((it) => ({
+            detalle_id: it.detalle_id,
+            cantidad_recibida: it.falla ? it.cantidad - it.faltante : it.cantidad,
+            faltante_motivo: it.falla ? it.motivo : null,
+          }));
       await this.salidasService.entregarConduce(
         s.id,
         items,
@@ -759,6 +850,7 @@ export class Conduce implements OnInit {
         firmaPath,
         fotoPath,
         this.notasCierre().trim() || null,
+        completo,
       );
 
       // Recargar la salida + evidencia para reflejar el cierre.
@@ -784,7 +876,7 @@ export class Conduce implements OnInit {
     this.descargandoPdf.set(true);
     try {
       const firmas = [this.firmaEmisor(), this.firmaReceptor()].filter((f): f is FirmaConUrl => !!f);
-      const blob = await this.conducePdf.generarBlob(s, firmas);
+      const blob = await this.conducePdf.generarBlob(conDatosDeOdoo(s, this.odooVivo()), firmas);
       descargarBlob(blob, nombreArchivoSeguro(`conduce-${conduceNumero(s.id)}`, 'pdf'));
     } catch (e) {
       this.toast.error(this.i18n.t('No se pudo generar el PDF'), e instanceof Error ? e.message : undefined);
@@ -804,7 +896,9 @@ export class Conduce implements OnInit {
   private async guardarPdfFirmado(s: SalidaInventario) {
     if (s.estado !== 'entregado' && s.estado !== 'entregado_incompleto') return;
     const firmas = [this.firmaEmisor(), this.firmaReceptor()].filter((f): f is FirmaConUrl => !!f);
-    const path = await this.conducePdf.guardarFirmado(s, firmas);
+    // El PDF firmado se guarda y no se regenera: se consulta Odoo justo antes (lo cargado al abrir puede estar viejo).
+    await this.cargarOdooVivo(s.id);
+    const path = await this.conducePdf.guardarFirmado(conDatosDeOdoo(s, this.odooVivo()), firmas);
     if (path) this.salida.update((x) => (x ? { ...x, pdf_firmado_path: path } : x));
   }
 

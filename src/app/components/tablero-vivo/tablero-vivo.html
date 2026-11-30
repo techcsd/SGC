@@ -1,5 +1,5 @@
-@if (puedeVer()) {
-  <section class="tv sgc-card" aria-label="Hoy, en vivo">
+@if (puedeVer() && secciones.esVisible('hoy_en_vivo')) {
+  <section class="tv sgc-card" [attr.aria-label]="'Hoy, en vivo' | t">
     <header class="tv__head">
       <h2 class="tv__title">{{ 'Hoy, en vivo' | t }}</h2>
       @if (enVivo()) {
@@ -7,6 +7,7 @@
       } @else if (datos()) {
         <span class="tv__live tv__live--poll"><span class="tv__live-punto" aria-hidden="true"></span>{{ 'Actualiza cada 30 s' | t }}</span>
       }
+      <app-seccion-ocultar class="tv__ocultar" seccion="hoy_en_vivo" titulo="Hoy, en vivo" />
     </header>
 
     @if (error() && !datos()) { <p class="tv__error">{{ error() }}</p> }
@@ -85,74 +86,96 @@
       }
 
       @if (!hayMovimiento()) {
-        <p class="tv__vacio">{{ 'Todavía no hay movimiento hoy.' | t }}</p>
-      } @else {
-        <div class="tv__grid">
-          <!-- Flujo de pedidos del día -->
-          <div class="tv__bloque">
-            <h3 class="tv__sub">{{ 'Flujo de pedidos (hoy)' | t }}</h3>
-            <ol class="tv__etapas">
-              @for (e of ETAPAS; track e.key; let last = $last) {
-                <li class="tv__etapa" [class.tv__etapa--viva]="d.flujo[e.key] > 0">
-                  <span class="tv__etapa-num">{{ d.flujo[e.key] | number:'1.0-0' }}</span>
-                  <span class="tv__etapa-label">{{ e.label | t }}</span>
-                  @if (!last) { <span class="tv__etapa-flecha" aria-hidden="true">›</span> }
-                </li>
-              }
-            </ol>
+        <!-- EC3 — con todo en 0 se dice la hora: un cero mudo parece un tablero roto -->
+        <p class="tv__vacio">{{ 'Aún no hay movimiento hoy' | t }} · {{ consultadoA() }}</p>
+      }
 
-            <ul class="tv__feed" aria-live="polite">
-              @for (ev of d.eventos; track ev.at + ev.tipo) {
-                <li class="tv__evento">
-                  <svg class="tv__evento-icono" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconoEvento(ev.tipo)"/></svg>
-                  <span class="tv__evento-texto">{{ ev.titulo }}@if (ev.detalle) { <span class="tv__evento-detalle"> · {{ ev.detalle }}</span> }</span>
-                  <span class="tv__evento-hora">{{ hora(ev.at) }}</span>
-                </li>
-              } @empty {
-                <li class="tv__evento tv__evento--vacio">{{ 'Sin eventos todavía.' | t }}</li>
-              }
-            </ul>
-          </div>
-
-          <!-- Flota en vivo (mapa esquemático SVG propio) -->
-          <div class="tv__bloque">
-            <h3 class="tv__sub">{{ 'Flota en vivo' | t }}</h3>
-            @if (flotaSvg().length) {
-              <svg class="tv__mapa" viewBox="0 0 100 70" role="img" [attr.aria-label]="'Posiciones de la flota' | t">
-                <!-- retícula esquemática (no es un mapa real: posiciones relativas) -->
-                @for (l of [14, 28, 42, 56]; track l) {
-                  <line x1="0" [attr.y1]="l" x2="100" [attr.y2]="l" class="tv__mapa-linea" />
-                }
-                @for (l of [20, 40, 60, 80]; track l) {
-                  <line [attr.x1]="l" y1="0" [attr.x2]="l" y2="70" class="tv__mapa-linea" />
-                }
-                @for (v of flotaSvg(); track v.vehiculo_id) {
-                  <g class="tv__veh" [class.tv__veh--sin-senal]="v.sinSenal" [style.transform]="'translate(' + v.x + 'px,' + v.y + 'px)'">
-                    <circle r="2.6" class="tv__veh-halo" />
-                    <circle r="1.6" class="tv__veh-punto" />
-                    <text x="3.4" y="1.1" class="tv__veh-label">{{ v.etiqueta }}</text>
-                  </g>
-                }
-              </svg>
-              <p class="tv__mapa-nota">{{ 'Posición reciente (últimas 12 h, la manda la app de los choferes).' | t }}</p>
-              <ul class="tv__eta-lista">
-                @for (v of flotaSvg(); track v.vehiculo_id) {
-                  <li class="tv__eta-item" [class.tv__eta-item--sin-senal]="v.sinSenal">
-                    <span class="tv__eta-veh">{{ v.etiqueta }}</span>
-                    @if (v.sinSenal) {
-                      <span class="tv__eta-valor tv__eta-valor--vacio">{{ 'Sin señal hace' | t }} {{ v.edad_min }} min</span>
-                    } @else if (v.etaMin !== null) {
-                      <span class="tv__eta-valor">{{ 'Llega en' | t }} {{ v.etaMin }} min</span>
-                    } @else {
-                      <span class="tv__eta-valor tv__eta-valor--vacio">{{ 'ETA no disponible' | t }}</span>
-                    }
+      @if (secciones.esVisible('flujo_pedidos') || secciones.esVisible('flota_en_vivo')) {
+        <div class="tv__grid" [class.tv__grid--una]="!secciones.esVisible('flujo_pedidos') || !secciones.esVisible('flota_en_vivo')">
+          @if (secciones.esVisible('flujo_pedidos')) {
+            <!-- Flujo de pedidos del día -->
+            <div class="tv__bloque">
+              <div class="tv__bloque-cab">
+                <h3 class="tv__sub">{{ 'Flujo de pedidos (hoy)' | t }}</h3>
+                <app-seccion-ocultar seccion="flujo_pedidos" titulo="Flujo de pedidos (hoy)" />
+              </div>
+              <ol class="tv__etapas">
+                @for (e of ETAPAS; track e.key; let last = $last) {
+                  <li class="tv__etapa" [class.tv__etapa--viva]="d.flujo[e.key] > 0">
+                    <span class="tv__etapa-num">{{ d.flujo[e.key] | number:'1.0-0' }}</span>
+                    <span class="tv__etapa-label">{{ e.label | t }}</span>
+                    @if (!last) { <span class="tv__etapa-flecha" aria-hidden="true">›</span> }
                   </li>
                 }
+              </ol>
+
+              <ul class="tv__feed" aria-live="polite">
+                @for (ev of d.eventos; track ev.at + ev.tipo) {
+                  <li class="tv__evento">
+                    <svg class="tv__evento-icono" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="iconoEvento(ev.tipo)"/></svg>
+                    <span class="tv__evento-texto">{{ ev.titulo }}@if (ev.detalle) { <span class="tv__evento-detalle"> · {{ ev.detalle }}</span> }</span>
+                    <span class="tv__evento-hora">{{ hora(ev.at) }}</span>
+                  </li>
+                } @empty {
+                  <li class="tv__evento tv__evento--vacio">{{ 'Sin eventos todavía.' | t }}</li>
+                }
               </ul>
-            } @else {
-              <p class="tv__vacio">{{ 'Ningún vehículo ha mandado su posición en las últimas 12 h.' | t }}</p>
-            }
-          </div>
+            </div>
+          }
+
+          @if (secciones.esVisible('flota_en_vivo')) {
+            <!-- Flota en vivo: mapa real (Google Maps) y, si no hay key o falla, retícula esquemática SVG -->
+            <div class="tv__bloque">
+              <div class="tv__bloque-cab">
+                <h3 class="tv__sub">{{ 'Flota en vivo' | t }}</h3>
+                <app-seccion-ocultar seccion="flota_en_vivo" titulo="Flota en vivo" />
+              </div>
+              @if (flotaSvg().length) {
+                @if (mapaDisponible()) {
+                  <app-flota-mapa [puntos]="puntosMapa()" (noDisponible)="mapaDisponible.set(false)" />
+                } @else {
+                  <svg class="tv__mapa" viewBox="0 0 100 70" role="img" [attr.aria-label]="'Posiciones de la flota' | t">
+                    <!-- retícula esquemática (no es un mapa real: posiciones relativas) -->
+                    @for (l of [14, 28, 42, 56]; track l) {
+                      <line x1="0" [attr.y1]="l" x2="100" [attr.y2]="l" class="tv__mapa-linea" />
+                    }
+                    @for (l of [20, 40, 60, 80]; track l) {
+                      <line [attr.x1]="l" y1="0" [attr.x2]="l" y2="70" class="tv__mapa-linea" />
+                    }
+                    @for (v of flotaSvg(); track v.vehiculo_id) {
+                      <g class="tv__veh" [class.tv__veh--sin-senal]="v.sinSenal" [style.transform]="'translate(' + v.x + 'px,' + v.y + 'px)'">
+                        <title>{{ v.etiqueta }} · {{ v.edad_min }} min</title>
+                        <circle r="2.6" class="tv__veh-halo" />
+                        <circle r="1.6" class="tv__veh-punto" />
+                        <text [attr.x]="v.alaIzquierda ? -3.6 : 3.6" y="1.2" [attr.text-anchor]="v.alaIzquierda ? 'end' : 'start'" class="tv__veh-label">{{ v.etiqueta }}</text>
+                      </g>
+                    }
+                  </svg>
+                  <p class="tv__mapa-nota">{{ 'Esquema de posiciones relativas (el mapa no está disponible ahora).' | t }}</p>
+                }
+                @if (todosSinSenal()) {
+                  <p class="tv__aviso">{{ 'Sin posición hace' | t }} {{ minutosSinSenal() }} min · {{ 'última' | t }} {{ ultimaPosicionA() }}</p>
+                }
+                <p class="tv__mapa-nota">{{ 'Posición reciente (últimas 12 h, la manda la app de los choferes).' | t }}</p>
+                <ul class="tv__eta-lista">
+                  @for (v of flotaSvg(); track v.vehiculo_id) {
+                    <li class="tv__eta-item" [class.tv__eta-item--sin-senal]="v.sinSenal">
+                      <span class="tv__eta-veh">{{ v.etiqueta }}</span>
+                      @if (v.sinSenal) {
+                        <span class="tv__eta-valor tv__eta-valor--vacio">{{ 'Sin señal hace' | t }} {{ v.edad_min }} min</span>
+                      } @else if (v.etaMin !== null) {
+                        <span class="tv__eta-valor">{{ 'Llega en' | t }} {{ v.etaMin }} min</span>
+                      } @else {
+                        <span class="tv__eta-valor tv__eta-valor--vacio">{{ 'ETA no disponible' | t }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+              } @else {
+                <p class="tv__vacio">{{ 'Ningún vehículo ha mandado su posición en las últimas 12 h.' | t }} · {{ consultadoA() }}</p>
+              }
+            </div>
+          }
         </div>
       }
     }

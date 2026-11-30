@@ -151,4 +151,49 @@ describe('TableroVivoComponent', () => {
     expect(comp.usosSinCerrarDetalle().length).toBe(1);
     expect(comp.usosSinCerrarDetalle()[0].horas_abierto).toBe(30);
   });
+
+  // ── EC3 — retícula esquemática: nada pegado a la esquina ni etiquetas cortadas ──
+  it('EC3: un solo vehículo queda centrado (antes se iba a la esquina superior izquierda)', () => {
+    const comp = TestBed.createComponent(TableroVivoComponent).componentInstance;
+    comp.datos.set(datosBase({ flota: [vehiculo(3)] }));
+    const v = comp.flotaSvg()[0];
+    expect([v.x, v.y]).toEqual([50, 35]);
+  });
+
+  it('EC3: dos vehículos en el mismo punto también quedan centrados', () => {
+    const comp = TestBed.createComponent(TableroVivoComponent).componentInstance;
+    comp.datos.set(datosBase({ flota: [vehiculo(3, { vehiculo_id: 'a' }), vehiculo(4, { vehiculo_id: 'b' })] }));
+    expect(comp.flotaSvg().map((v) => [v.x, v.y])).toEqual([[50, 35], [50, 35]]);
+  });
+
+  it('EC3: con varios vehículos todos caben en el lienzo y la etiqueta va hacia adentro', () => {
+    const comp = TestBed.createComponent(TableroVivoComponent).componentInstance;
+    comp.datos.set(datosBase({ flota: [
+      vehiculo(3, { vehiculo_id: 'a', lat: 18.40, lng: -70.00 }),
+      vehiculo(3, { vehiculo_id: 'b', lat: 18.60, lng: -69.80 }),
+      vehiculo(3, { vehiculo_id: 'c', lat: 18.50, lng: -69.90 }),
+    ] }));
+    const pts = comp.flotaSvg();
+    for (const v of pts) {
+      expect(v.x).toBeGreaterThanOrEqual(10);
+      expect(v.x).toBeLessThanOrEqual(90);
+      expect(v.y).toBeGreaterThanOrEqual(10);
+      expect(v.y).toBeLessThanOrEqual(60);
+      expect(v.alaIzquierda).toBe(v.x > 56);
+    }
+  });
+
+  it('EC3: todos sin señal → se dice cuántos minutos y la hora de la última posición', () => {
+    const comp = TestBed.createComponent(TableroVivoComponent).componentInstance;
+    comp.datos.set(datosBase({ flota: [vehiculo(74, { vehiculo_id: 'a' }), vehiculo(90, { vehiculo_id: 'b' })] }));
+    expect(comp.todosSinSenal()).toBe(true);
+    expect(comp.minutosSinSenal()).toBe(74);
+    expect(comp.ultimaPosicionA()).not.toBe('');
+  });
+
+  it('EC3: con al menos un vehículo con señal NO se muestra el aviso de «todos sin señal»', () => {
+    const comp = TestBed.createComponent(TableroVivoComponent).componentInstance;
+    comp.datos.set(datosBase({ flota: [vehiculo(74, { vehiculo_id: 'a' }), vehiculo(2, { vehiculo_id: 'b' })] }));
+    expect(comp.todosSinSenal()).toBe(false);
+  });
 });

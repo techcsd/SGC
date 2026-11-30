@@ -596,8 +596,8 @@
     },
     {
       "pantalla": "configuracion",
-      "total": 58,
-      "cubiertos": 58,
+      "total": 66,
+      "cubiertos": 66,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1036,8 +1036,8 @@
     },
     {
       "pantalla": "inventario/conduce",
-      "total": 160,
-      "cubiertos": 160,
+      "total": 169,
+      "cubiertos": 169,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1846,8 +1846,8 @@
     },
     {
       "pantalla": "tecnologia/dev-notes",
-      "total": 76,
-      "cubiertos": 76,
+      "total": 77,
+      "cubiertos": 77,
       "sin": 0,
       "pct": 100,
       "enScope": true,
