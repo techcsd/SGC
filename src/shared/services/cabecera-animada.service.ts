@@ -5,7 +5,6 @@ import { SaludoAnimado } from '../ui/saludo-animado/saludo-animado';
 import { esDashboard, varianteParaRuta } from '../motion/cabecera-animada';
 
 const CLASE_H1 = 'con-cabecera-anim';
-const MAX_ESPERA_H1_MS = 4000;
 
 /**
  * EC5 — pone la animación del módulo junto al primer `<h1>` de la pantalla, sin editar ninguna de las ~200 plantillas.
@@ -23,7 +22,6 @@ export class CabeceraAnimadaService {
   private host: HTMLElement | null = null;
   private h1: HTMLElement | null = null;
   private observer: MutationObserver | null = null;
-  private limite: ReturnType<typeof setTimeout> | null = null;
   private pendiente = false;
   private iniciado = false;
 
@@ -43,14 +41,14 @@ export class CabeceraAnimadaService {
     const main = document.getElementById('main-content');
     if (!main) return;
     this.reubicar(main, variante);
-    // La pantalla puede pintar su título más tarde (lazy, datos): se vigila el contenido un rato y se recoloca si el título se rehace.
+    // La pantalla puede pintar o rehacer su título en cualquier momento (lazy, datos, @if): se vigila mientras dure la ruta y se recoloca
+    // si el título se rehace. Es barato: un rAF por ráfaga de cambios y un isConnected.
     this.observer = new MutationObserver(() => {
       if (this.pendiente) return;
       this.pendiente = true;
       window.requestAnimationFrame(() => this.reubicar(main, variante));
     });
     this.observer.observe(main, { childList: true, subtree: true });
-    this.limite = setTimeout(() => { if (this.host?.isConnected) this.observer?.disconnect(); }, MAX_ESPERA_H1_MS);
   }
 
   /** Coloca la animación junto al primer h1 si aún no está (o si el h1 se rehízo). */
@@ -88,7 +86,6 @@ export class CabeceraAnimadaService {
   private quitar(): void {
     this.observer?.disconnect();
     this.observer = null;
-    if (this.limite) { clearTimeout(this.limite); this.limite = null; }
     this.destruirRef();
   }
 }
