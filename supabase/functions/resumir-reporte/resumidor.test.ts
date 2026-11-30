@@ -1,6 +1,6 @@
 // DB6 — tests del resumidor (proveedor mockeado).
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { construirPromptUsuario, parsearResumen } from "./resumidor.ts";
+import { construirPromptUsuario, mimeImagenPorBytes, parsearResumen } from "./resumidor.ts";
 
 const CTX = {
   asunto: "ERROR AL REGISTRAR UNA HECHADA ANTERIOR",
@@ -37,4 +37,16 @@ Deno.test("no-hotfix: prompt_hotfix queda null aunque el modelo mande texto", ()
 Deno.test("sin resumen_ronda → null (no se guarda basura)", () => {
   assertEquals(parsearResumen(`{"es_hotfix":true}`), null);
   assertEquals(parsearResumen("texto sin json"), null);
+});
+
+Deno.test("mimeImagenPorBytes: el tipo sale de los bytes, no de la extensión (PNG guardado como .jpg)", () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+  const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0]);
+  const webp = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4, 0x57, 0x45, 0x42, 0x50]);
+  const heic = new Uint8Array([0, 0, 0, 0x18, 0x66, 0x74, 0x79, 0x70, 0x68, 0x65, 0x69, 0x63]);
+  assertEquals(mimeImagenPorBytes(png), "image/png");
+  assertEquals(mimeImagenPorBytes(jpg), "image/jpeg");
+  assertEquals(mimeImagenPorBytes(webp), "image/webp");
+  assertEquals(mimeImagenPorBytes(heic), null);
+  assertEquals(mimeImagenPorBytes(new Uint8Array([])), null);
 });
