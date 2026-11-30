@@ -11,3 +11,10 @@
 - Fecha: 2026-11-30
 - OK: Xaviel autorizó llevar a prod si las pruebas en dev salían bien («haz release, bump, push y todo a dev, prueba tú mismo. y si todo sale bien envía a prod») 2026-11-30
 - No probado: Odoo real (flujos de #372/#373/#374 solo con pruebas automáticas y revisión de diff), descarga contra el Storage real, tema oscuro real de la app, la key de Google Maps de prod, otra sesión del mismo usuario viendo lo mismo en el Dashboard, traducciones `ht` (escritas a máquina, requieren revisión humana).
+
+- [x] Build y tests (build con guards, ng test 552, Deno 603/0)
+- [x] Descarga de fotos — Playwright Chromium y Firefox (Storage simulado)
+- [x] Dashboard: ocultar/mostrar, persistencia, Flota en vivo 1/2/5 — Chromium y Firefox contra dev con login
+- [x] Cabecera animada: 22 pantallas — Chromium y Firefox contra dev con login
+- [ ] Odoo real (conduces 372/373/374), tema oscuro real, key de Maps de prod
+Probado por: Claude Code (sesión asistida, ronda EC) · 2026-11-30
