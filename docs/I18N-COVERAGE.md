@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (10660/10661 literales de 204 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (10668/10669 literales de 204 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -66,7 +66,7 @@
 | compras/solicitudes-vencidas | scope | 14 | 14 | 0 | 100% |
 | conduce-qr | scope | 3 | 3 | 0 | 100% |
 | configuracion/claude | enforce | 32 | 32 | 0 | 100% |
-| configuracion | enforce | 58 | 58 | 0 | 100% |
+| configuracion | enforce | 66 | 66 | 0 | 100% |
 | dashboard | enforce | 71 | 71 | 0 | 100% |
 | demo/escenarios | enforce | 14 | 14 | 0 | 100% |
 | demo/progreso | enforce | 9 | 9 | 0 | 100% |

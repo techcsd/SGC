@@ -1,0 +1,87 @@
+// EC5 — animación de cabecera. SVG y movimiento portados TAL CUAL del mock aprobado (Claude Design: Main + Modulos).
+// Solo transform/opacity/stroke-dashoffset. Colores por variables locales (claro/oscuro); nada hardcodeado en el SVG.
+:host {
+  --sa-navy: #0f1f33;
+  --sa-azul: #2a4a75;
+  --sa-gris: #d0d5dd;
+  --sa-papel: #ffffff;
+  --sa-tinta: #101828;
+  --sa-naranja: #f97316;
+  --sa-naranja-osc: #ea580c;
+  --sa-naranja-claro: #fdba74;
+  display: inline-flex;
+  flex: none;
+  line-height: 0;
+  vertical-align: middle;
+}
+// Tema oscuro: el navy pasa a un tono claro y el papel a oscuro para no desaparecer sobre el fondo.
+:host-context(html[data-theme='dark']) {
+  --sa-navy: #dbe5f3;
+  --sa-azul: #7f9fcc;
+  --sa-gris: #475467;
+  --sa-papel: #1b2635;
+  --sa-tinta: #e5e7eb;
+}
+// `hidden` (preferencia apagada) debe ganarle a display:inline-flex
+:host([hidden]) { display: none; }
+.sa__svg { width: var(--sa-tam, 72px); height: var(--sa-tam, 72px); display: block; overflow: visible; }
+.sa-fb { transform-box: fill-box; }
+
+@keyframes sgcJib{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}
+@keyframes sgcHook{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes sgcWheel{to{transform:rotate(360deg)}}
+@keyframes sgcRoad{from{transform:translateX(0)}to{transform:translateX(-12px)}}
+@keyframes sgcDrop{0%,10%{transform:translateY(-14px);opacity:0}30%{transform:translateY(0);opacity:1}100%{transform:translateY(0);opacity:1}}
+@keyframes sgcRoll{0%,100%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
+@keyframes sgcWrite{0%{stroke-dashoffset:40}70%,100%{stroke-dashoffset:0}}
+@keyframes sgcPen{0%{transform:translate(0,0)}70%,100%{transform:translate(15px,0)}}
+@keyframes mGrow{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes mBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes mBlink{0%,100%{opacity:.25}50%{opacity:1}}
+@keyframes mStamp{0%,55%{transform:scale(2.2);opacity:0}70%{transform:scale(1);opacity:1}100%{transform:scale(1);opacity:1}}
+@keyframes mBeam{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes mPanL{0%,100%{transform:translateY(3px)}50%{transform:translateY(-3px)}}
+@keyframes mPanR{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+@keyframes mSwing{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(9deg)}}
+@keyframes mCheck{0%{stroke-dashoffset:14}35%,100%{stroke-dashoffset:0}}
+@keyframes mSpin{to{transform:rotate(360deg)}}
+@keyframes mCursor{0%,49%{opacity:1}50%,100%{opacity:0}}
+@keyframes mDot{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-4px)}}
+@keyframes mEye{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+.sa-fb{transform-box:fill-box}
+.sa-a-jib{transform-origin:32px 14px;animation:sgcJib 6s ease-in-out infinite}
+.sa-a-hook{animation:sgcHook 4.5s ease-in-out infinite}
+.sa-o-wheel{transform-origin:center;animation:sgcWheel 1.1s linear infinite}
+.sa-o-road{animation:sgcRoad 0.7s linear infinite}
+.sa-o-box1{animation:sgcDrop 4s ease-out infinite}
+.sa-o-box2{animation:sgcDrop 4s ease-out .5s infinite}
+.sa-o-box3{animation:sgcDrop 4s ease-out 1s infinite}
+.sa-o-cart{animation:sgcRoll 3s ease-in-out infinite}
+.sa-o-line{stroke-dasharray:40;animation:sgcWrite 3.2s ease-in-out infinite}
+.sa-o-pen{animation:sgcPen 3.2s ease-in-out infinite}
+.sa-fb{transform-box:fill-box}
+.sa-m-bar{transform-origin:bottom;animation:mGrow 3.2s ease-in-out infinite}
+.sa-m-bob{animation:mBob 3s ease-in-out infinite}
+.sa-m-win{animation:mBlink 3.4s ease-in-out infinite}
+.sa-m-stamp{transform-origin:center;animation:mStamp 3.6s ease-out infinite}
+.sa-m-beam{transform-origin:32px 16px;animation:mBeam 4.4s ease-in-out infinite}
+.sa-m-panl{animation:mPanL 4.4s ease-in-out infinite}
+.sa-m-panr{animation:mPanR 4.4s ease-in-out infinite}
+.sa-m-swing{transform-origin:10px 52px;animation:mSwing 4s ease-in-out infinite}
+.sa-m-check{stroke-dasharray:14;animation:mCheck 3.6s ease-in-out infinite}
+.sa-m-hand-h{transform-origin:32px 32px;animation:mSpin 24s linear infinite}
+.sa-m-hand-m{transform-origin:32px 32px;animation:mSpin 6s linear infinite}
+.sa-m-led{animation:mBlink 1.6s ease-in-out infinite}
+.sa-m-cursor{animation:mCursor 1.1s steps(1) infinite}
+.sa-m-gear{transform-origin:32px 32px;animation:mSpin 12s linear infinite}
+.sa-m-dot{animation:mDot 1.4s ease-in-out infinite}
+.sa-m-eye{transform-origin:center;animation:mEye 5s infinite}
+
+// Quieto: pestaña oculta o fuera de pantalla (la clase la pone el componente).
+:host(.sa--pausa) .sa__svg * { animation-play-state: paused !important; }
+// Movimiento reducido (SO o ajuste del usuario): sin animar, queda como imagen fija. CJ4.
+@media (prefers-reduced-motion: reduce) {
+  .sa__svg * { animation: none !important; }
+}
+:host-context(html.motion-reduced) .sa__svg * { animation: none !important; }
+

@@ -9345,5 +9345,7 @@
   "última": "last",
   "Mapa de la flota": "Fleet map",
   "Cargando mapa…": "Loading map…",
-  "Sin posición hace": "No position for"
+  "Sin posición hace": "No position for",
+  "Animaciones de cabecera": "Header animations",
+  "Muestra una pequeña animación junto al título de cada pantalla. Con «movimiento reducido» queda quieta.": "Shows a small animation next to each screen's title. With «reduced motion» it stays still."
 }

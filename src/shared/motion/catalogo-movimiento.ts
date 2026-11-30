@@ -58,6 +58,8 @@ export const MOTION_IDS = {
   // DF5-B — Pulso de obras (Ronda DF, F6b): anillo que respira en naranja
   // mientras falta el parte del día (solo box-shadow, sin transform de layout).
   pulsoObraPendiente: 'pulso-obra-pendiente',
+  // EC5 — animación junto al saludo del Dashboard (grúa, 72 px) y al título de cada pantalla (variante del módulo, 40 px).
+  cabeceraAnimada: 'cabecera-animada',
 } as const;
 
 export type MotionId = (typeof MOTION_IDS)[keyof typeof MOTION_IDS];
@@ -180,5 +182,13 @@ export const CATALOGO_MOVIMIENTO: MovimientoEntry[] = [
     pantallas: ['dashboard'],
     duracionMs: 1800, curva: 'ease-in-out', reducido: 'El anillo queda estático (naranja o verde, sin latido)', desdeVersion: '1.207.0',
     previewKey: 'pulso-obra-pendiente', estado: 'en_uso',
+  },
+  // EC5 — cabecera animada (nivel base: micro-movimiento de pantalla, nunca más de uno a la vez).
+  {
+    id: MOTION_IDS.cabeceraAnimada, nombre: 'Animación de cabecera', nivel: 'base', sistema: 'web',
+    donde: 'Grúa junto a «Bienvenido» en el Dashboard (72 px) y la variante de cada módulo junto al título de la pantalla (40 px)',
+    pantallas: ['dashboard', 'todas las pantallas de módulo'],
+    duracionMs: 6000, curva: 'ease-in-out', reducido: 'Queda quieta (imagen fija); también quieta con la pestaña oculta o fuera de pantalla',
+    desdeVersion: '1.235.0', previewKey: 'cabecera-animada', estado: 'en_uso',
   },
 ];

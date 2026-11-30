@@ -2,6 +2,8 @@
 
   <!-- Page header -->
   <div class="dashboard-header">
+    <!-- EC5 — grúa torre animada junto al saludo (decorativa; se apaga en Configuración › Apariencia) -->
+    <app-saludo-animado class="dashboard-header__anim" variante="grua" [tamano]="72" />
     <div>
       <h1 class="dashboard-greeting">{{ getGreeting() }}</h1>
       <p class="dashboard-subtitle">{{ 'Resumen general del sistema' | t }}</p>
