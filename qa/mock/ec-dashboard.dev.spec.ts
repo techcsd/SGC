@@ -34,6 +34,17 @@ async function entrar(page: Page) {
   await page.locator('button[type="submit"]').click();
   await page.waitForURL('**/dashboard', { timeout: 40_000 });
   await despejar(page);
+  await restaurarSecciones(page);
+}
+
+/** Una corrida abortada deja secciones ocultas en la preferencia del usuario de pruebas: se restauran antes de empezar. */
+async function restaurarSecciones(page: Page) {
+  const botones = page.locator('.secciones-ocultas__boton');
+  for (let i = 0; i < 6 && (await botones.count()) > 0; i++) {
+    const guardado = page.waitForResponse((r) => r.url().includes('set_mi_preferencia'), { timeout: 8_000 }).catch(() => null);
+    await botones.first().click();
+    await guardado;
+  }
 }
 
 /** Cierra avisos que tapan la pantalla al entrar (novedades de versión, logo de arranque). */
