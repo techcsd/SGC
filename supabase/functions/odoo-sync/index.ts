@@ -9,6 +9,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { envRequerido } from "../_shared/env.ts";
+import { LEASE_SEGUNDOS, limiteLote } from "../_shared/odoo-lote.ts";
 import { edgeSeguro } from "../_shared/edge-seguro.ts";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { verificarMaestro } from "../_shared/odoo-maestros.ts";
@@ -79,8 +80,8 @@ Deno.serve(edgeSeguro({ nombre: "odoo-sync", headersExtra: "x-sync-secret" }, as
   const { data: eventos, error: errReclamar } = await admin.rpc("odoo_v1_reclamar_eventos", {
     p_instancia: instanciaId,
     p_procesador: "odoo-sync",
-    p_limite: body.limite ?? 20,
-    p_lease_segundos: 120,
+    p_limite: limiteLote(body.limite),
+    p_lease_segundos: LEASE_SEGUNDOS,
   });
   if (errReclamar) {
     console.error("[odoo-sync] reclamar_eventos:", errReclamar);

@@ -9332,5 +9332,14 @@
   "Motivo del faltante": "Rezon manke a",
   "No llegó": "Pa rive",
   "Llegó de menos": "Rive mwens",
-  "líneas con faltante": "liy ki gen manke"
+  "líneas con faltante": "liy ki gen manke",
+  "Nombre según Odoo": "Non selon Odoo",
+  "Datos de Odoo": "Done Odoo",
+  "Almacén y cantidades confirmados en Odoo.": "Depo ak kantite yo konfime nan Odoo.",
+  "Pendiente de publicar en Odoo": "Ap tann piblikasyon nan Odoo",
+  "Se muestran los datos de SGC hasta que Odoo los confirme.": "N ap montre done SGC yo jiskaske Odoo konfime yo.",
+  "Sin confirmar en Odoo": "Pa konfime nan Odoo",
+  "No se pudo consultar Odoo; se muestran los datos de SGC.": "Nou pa t kapab konsilte Odoo; n ap montre done SGC yo.",
+  "Consultando Odoo…": "N ap konsilte Odoo…",
+  "Tiene una devolución en Odoo: las cantidades son las despachadas.": "Gen yon retounen nan Odoo: kantite yo montre se sa ki te voye a."
 }

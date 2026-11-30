@@ -30,6 +30,9 @@ import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { ConduceQrService } from '../../../../shared/services/conduce-qr.service';
 import { ConducePdfService } from '../../../../shared/services/conduce-pdf.service';
+import { OdooApiService } from '../../../../shared/services/odoo-api.service';
+import type { OdooConduceDetalle } from '../../../../shared/models/odoo.model';
+import { cantidadesVista, clasificarFallo, conDatosDeOdoo, fuenteConduce } from '../../../../shared/utils/conduce-odoo.util';
 import { motivoOdooLegible } from '../../../../shared/utils/motivo-odoo.util';
 import { descargarBlob, nombreArchivoSeguro } from '../../../../shared/utils/descargar-archivo.util';
 
@@ -68,6 +71,7 @@ export class Conduce implements OnInit {
   private salidasService = inject(SalidasService);
   private conduceQr = inject(ConduceQrService);
   private conducePdf = inject(ConducePdfService);
+  private odooApi = inject(OdooApiService);
   /** DS-34/#74 — QR para recibir/firmar/cerrar (solo si el flag conduce_qr_activo está encendido). */
   qrDataUrl = signal<string | null>(null);
   private supabase = inject(SupabaseService);
@@ -81,6 +85,46 @@ export class Conduce implements OnInit {
   marcandoPrueba = signal(false);
   // DS-12 — estado de sincronización con Odoo (traslado A/B) + «Reintentar» (Tecnología/admin).
   odooSync = signal<OdooSyncSalida | null>(null);
+
+  // Odoo como fuente única: nombre del almacén y cantidades de los pickings A/B, EN VIVO. SGC solo es respaldo y se etiqueta como tal.
+  odooVivo = signal<OdooConduceDetalle | null>(null);
+  private odooVivoFallo = signal<'sin_acceso' | 'error' | null>(null);
+  consultandoOdooVivo = signal(false);
+  /** Prueba o anulado: no se consulta ni se rotula la fuente. */
+  private sinOdoo = computed(() => !!this.salida()?.es_prueba || this.salida()?.estado === 'anulado');
+  private odooVivoSeq = 0;
+  fuenteDatos = computed(() => fuenteConduce(this.odooVivo(), this.odooVivoFallo(), this.sinOdoo()));
+  almacenOrigen = computed(() => {
+    const d = this.odooVivo();
+    return d?.almacen.origen_nombre === 'odoo'
+      ? { nombre: d.almacen.nombre, deOdoo: true }
+      : { nombre: this.salida()?.bodega?.nombre ?? null, deOdoo: false };
+  });
+  cantidades(item: { articulo_id: string; cantidad: number; cantidad_recibida: number | null }) {
+    return cantidadesVista(item, this.odooVivo());
+  }
+  /** Tooltip de una cantidad que Odoo contradice: el valor que tenía SGC. */
+  tituloSgc(valor: number | null): string {
+    return `${this.i18n.t('SGC')}: ${valor ?? '—'}`;
+  }
+  /** Consulta a Odoo; nunca bloquea la pantalla: ante una falla se muestran los datos de SGC con la etiqueta «Sin confirmar en Odoo». */
+  async cargarOdooVivo(id: string) {
+    if (this.sinOdoo()) return; // prueba (nunca va a Odoo) o anulado
+    const seq = ++this.odooVivoSeq; // una respuesta tardía no pisa a una más nueva
+    this.consultandoOdooVivo.set(true);
+    this.odooVivoFallo.set(null);
+    try {
+      const d = await this.odooApi.detalleConduce(id);
+      if (seq === this.odooVivoSeq) this.odooVivo.set(d);
+    } catch (e) {
+      if (seq === this.odooVivoSeq) {
+        this.odooVivo.set(null);
+        this.odooVivoFallo.set(clasificarFallo(e));
+      }
+    } finally {
+      if (seq === this.odooVivoSeq) this.consultandoOdooVivo.set(false);
+    }
+  }
   reintentandoOdoo = signal(false);
   puedeReintentarOdoo = computed(() => this.esAdmin() || this.userService.esTecnologia());
   /** EB-13 — motivo legible + acción siguiente; un conduce sin publicar nunca queda mudo. */
@@ -362,6 +406,7 @@ export class Conduce implements OnInit {
     try {
       const s = await this.salidasService.getById(id);
       this.salida.set(s);
+      void this.cargarOdooVivo(id); // no bloqueante
       this.salidasService.getOdooSync(id).then((o) => this.odooSync.set(o)).catch(() => {});
       if (s.estado !== 'anulado') this.conduceQr.qrDataUrl(id).then((q) => this.qrDataUrl.set(q)).catch(() => {});
       void this.cargarTransferChk(id); // CM4 — estado real del botón transferir
@@ -448,6 +493,7 @@ export class Conduce implements OnInit {
       await this.salidasService.reintentarOdooSync(s.id);
       this.toast.success(this.i18n.t('Reintento programado'));
       this.odooSync.set(await this.salidasService.getOdooSync(s.id));
+      void this.cargarOdooVivo(s.id);
     } catch (e) {
       this.toast.error(this.i18n.t('No se pudo reintentar'), humanizeError(e).mensaje);
     } finally {
@@ -461,6 +507,7 @@ export class Conduce implements OnInit {
     if (!s) return;
     const fresca = await this.salidasService.getById(s.id);
     this.salida.set(fresca);
+    void this.cargarOdooVivo(s.id);
     await this.loadEvidencia(fresca);
     this.salidasService.getOdooSync(s.id).then((o) => this.odooSync.set(o)).catch(() => {});
     this.salidasService.getFase(s.id).then((f) => this.fase.set(f)).catch(() => {});
@@ -829,7 +876,7 @@ export class Conduce implements OnInit {
     this.descargandoPdf.set(true);
     try {
       const firmas = [this.firmaEmisor(), this.firmaReceptor()].filter((f): f is FirmaConUrl => !!f);
-      const blob = await this.conducePdf.generarBlob(s, firmas);
+      const blob = await this.conducePdf.generarBlob(conDatosDeOdoo(s, this.odooVivo()), firmas);
       descargarBlob(blob, nombreArchivoSeguro(`conduce-${conduceNumero(s.id)}`, 'pdf'));
     } catch (e) {
       this.toast.error(this.i18n.t('No se pudo generar el PDF'), e instanceof Error ? e.message : undefined);
@@ -849,7 +896,9 @@ export class Conduce implements OnInit {
   private async guardarPdfFirmado(s: SalidaInventario) {
     if (s.estado !== 'entregado' && s.estado !== 'entregado_incompleto') return;
     const firmas = [this.firmaEmisor(), this.firmaReceptor()].filter((f): f is FirmaConUrl => !!f);
-    const path = await this.conducePdf.guardarFirmado(s, firmas);
+    // El PDF firmado se guarda y no se regenera: se consulta Odoo justo antes (lo cargado al abrir puede estar viejo).
+    await this.cargarOdooVivo(s.id);
+    const path = await this.conducePdf.guardarFirmado(conDatosDeOdoo(s, this.odooVivo()), firmas);
     if (path) this.salida.update((x) => (x ? { ...x, pdf_firmado_path: path } : x));
   }
 

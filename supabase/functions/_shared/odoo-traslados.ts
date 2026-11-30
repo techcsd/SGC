@@ -113,9 +113,12 @@ function validarEntrada(e: EntradaTraslado): void {
   }
 }
 
+/** Un `origin` puede tener varios pickings (uno cancelado y su reemplazo): se prefiere el VIVO; solo si no hay otro se devuelve el cancelado. */
 export async function buscarPickingPorOrigin(c: LlamadorOdoo, origin: string): Promise<{ id: number; name: string; state: string } | null> {
-  const r = await c.call("stock.picking", "search_read", [[["origin", "=", origin]]], { fields: ["name", "state"], limit: 2, order: "id asc" });
-  return Array.isArray(r) && r.length ? { id: r[0].id, name: r[0].name, state: r[0].state } : null;
+  const r = await c.call("stock.picking", "search_read", [[["origin", "=", origin]]], { fields: ["name", "state"], limit: 10, order: "id asc" });
+  if (!Array.isArray(r) || !r.length) return null;
+  const p = r.find((x: Any) => x.state !== "cancel") ?? r[0];
+  return { id: p.id, name: p.name, state: p.state };
 }
 
 /** Crea el picking (borrador) o devuelve el que ya existe con el mismo `origin`. NO valida. */
@@ -123,7 +126,8 @@ export async function crearTraslado(c: LlamadorOdoo, e: EntradaTraslado): Promis
   validarEntrada(e);
   const origin = e.origin ?? originTraslado(e.salidaId, e.paso);
   const previo = await buscarPickingPorOrigin(c, origin);
-  if (previo) return { pickingId: previo.id, nombre: previo.name, estado: previo.state, reutilizado: true };
+  // Un picking CANCELADO no es un éxito que reutilizar (p. ej. el A que se canceló por sin_stock): se crea uno nuevo con el mismo origin.
+  if (previo && previo.state !== "cancel") return { pickingId: previo.id, nombre: previo.name, estado: previo.state, reutilizado: true };
   try {
     const id = await c.call("stock.picking", "create", [{
       picking_type_id: e.pickingTypeId,
@@ -216,7 +220,9 @@ export async function devolverTraslado(
     if (!p || p.state !== "done") throw new TrasladoError("estado_invalido", "Solo se puede devolver un movimiento ya validado.");
     const origin = opts.origin ?? `${originTraslado(opts.salidaId, opts.paso)}-D${opts.secuencia ?? 1}`;
     const previo = await buscarPickingPorOrigin(c, origin);
-    if (previo) return { pickingId: previo.id, nombre: previo.name, estado: previo.state, reutilizado: true };
+    if (previo?.state === "done") return { pickingId: previo.id, nombre: previo.name, estado: previo.state, reutilizado: true };
+    // Un intento anterior creó la devolución pero no llegó a validarla (timeout/fault): se completa; darla por hecha dejaría el stock sin mover.
+    if (previo && previo.state !== "cancel") return { ...(await validarTraslado(c, previo.id)), reutilizado: true };
     let items = opts.items;
     if (!items) {
       const moves = await c.call("stock.move", "read", [p.move_ids], { fields: ["product_id", "quantity", "product_uom"] });
@@ -249,11 +255,22 @@ export async function obtenerTraslado(c: LlamadorOdoo, pickingId: number): Promi
 // proteccion es de SGC: se consulta lo disponible (cantidad - reservado) en la ubicacion de origen antes de validar.
 export interface FaltanteStock { productId: number; pedido: number; disponible: number }
 
-export async function disponibilidadPorProducto(c: LlamadorOdoo, locationId: number, productIds: number[]): Promise<Map<number, number>> {
+export interface Existencia { fisica: number; reservada: number; disponible: number }
+
+/** Existencia por producto en una ubicación (y sus hijas): física, reservada y disponible = física - reservada. */
+export async function existenciasPorProducto(c: LlamadorOdoo, locationId: number, productIds: number[]): Promise<Map<number, Existencia>> {
   const filas = await c.call("stock.quant", "read_group", [[["location_id", "child_of", locationId], ["product_id", "in", productIds]], ["quantity:sum", "reserved_quantity:sum"], ["product_id"]], { lazy: false });
-  const m = new Map<number, number>();
-  for (const f of filas ?? []) m.set(f.product_id[0], Number(f.quantity ?? 0) - Number(f.reserved_quantity ?? 0));
+  const m = new Map<number, Existencia>();
+  for (const f of filas ?? []) {
+    const fisica = Number(f.quantity ?? 0); const reservada = Number(f.reserved_quantity ?? 0);
+    m.set(f.product_id[0], { fisica, reservada, disponible: fisica - reservada });
+  }
   return m;
+}
+
+export async function disponibilidadPorProducto(c: LlamadorOdoo, locationId: number, productIds: number[]): Promise<Map<number, number>> {
+  const ex = await existenciasPorProducto(c, locationId, productIds);
+  return new Map([...ex].map(([id, e]) => [id, e.disponible]));
 }
 
 /** Devuelve los articulos cuya cantidad pedida supera lo disponible en la ubicacion de origen. Vacio = hay stock. */

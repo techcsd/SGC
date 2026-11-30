@@ -9333,5 +9333,14 @@
   "Motivo del faltante": "Reason for the shortage",
   "No llegó": "Did not arrive",
   "Llegó de menos": "Arrived short",
-  "líneas con faltante": "lines with shortage"
+  "líneas con faltante": "lines with shortage",
+  "Nombre según Odoo": "Name according to Odoo",
+  "Datos de Odoo": "Odoo data",
+  "Almacén y cantidades confirmados en Odoo.": "Warehouse and quantities confirmed in Odoo.",
+  "Pendiente de publicar en Odoo": "Pending publication in Odoo",
+  "Se muestran los datos de SGC hasta que Odoo los confirme.": "SGC data is shown until Odoo confirms it.",
+  "Sin confirmar en Odoo": "Not confirmed in Odoo",
+  "No se pudo consultar Odoo; se muestran los datos de SGC.": "Odoo could not be reached; SGC data is shown.",
+  "Consultando Odoo…": "Checking Odoo…",
+  "Tiene una devolución en Odoo: las cantidades son las despachadas.": "There is a return in Odoo: quantities shown are the dispatched ones."
 }
