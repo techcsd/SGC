@@ -47,6 +47,9 @@ interface ItemCierre {
   /** Cuánto faltó (solo aplica si `falla`). Se guarda cantidad_recibida = cantidad − faltante. */
   faltante: number;
   motivo: MotivoFaltante | null;
+  /** Foto de la línea dañada (opcional, recomendada): se sube al confirmar el cierre. */
+  fotoFalta: File | null;
+  fotoFaltaPreview: string | null;
 }
 
 /** AC7 — firma canónica del conduce ya resuelta con su URL firmada para pintarla. */
@@ -171,6 +174,8 @@ export class Conduce implements OnInit {
   salidaFotoUrl = signal<string | null>(null);
   // AY1 — foto capturada por el receptor al confirmar la recepción.
   recepcionFotoUrl = signal<string | null>(null);
+  /** Fotos de líneas dañadas ya firmadas, por detalle_id (AT11: lo capturado se ve). */
+  fotosFaltante = signal<Record<string, string>>({});
   // AC7 — firmas canónicas del conduce (emisor entrega / receptor recibe), con su URL firmada.
   firmaEmisor = signal<FirmaConUrl | null>(null);
   firmaReceptor = signal<FirmaConUrl | null>(null);
@@ -442,6 +447,12 @@ export class Conduce implements OnInit {
     this.salidaFotoUrl.set(await sign('inventario', s.foto_path));
     // AY1 — foto capturada por el receptor al confirmar (bucket inventario).
     this.recepcionFotoUrl.set(await sign('inventario', s.recepcion_foto_path ?? null));
+    const fotosFalta: Record<string, string> = {};
+    for (const d of s.detalle_salidas ?? []) {
+      const url = await sign('conduces', d.faltante_foto_path ?? null);
+      if (url) fotosFalta[d.id] = url;
+    }
+    this.fotosFaltante.set(fotosFalta);
 
     // AC7 — firmas canónicas (emisor/receptor) desde salida_firmas.
     this.firmaEmisor.set(null);
@@ -681,6 +692,8 @@ export class Conduce implements OnInit {
         falla: false,
         faltante: 0,
         motivo: null,
+        fotoFalta: null,
+        fotoFaltaPreview: null,
       })),
     );
     this.hayFaltantes.set(false);
@@ -721,6 +734,7 @@ export class Conduce implements OnInit {
   toggleFalla(i: number) {
     const it = this.itemsCierre()[i];
     if (!it) return;
+    if (it.falla) this.quitarFotoFalta(i);
     this.patchItem(i, it.falla ? { falla: false, faltante: 0, motivo: null } : { falla: true, faltante: 1 });
   }
 
@@ -733,7 +747,27 @@ export class Conduce implements OnInit {
   }
 
   setMotivo(i: number, motivo: MotivoFaltante) {
+    if (motivo !== 'danado') this.quitarFotoFalta(i); // la foto solo aplica a «Dañado»
     this.patchItem(i, { motivo });
+  }
+
+  /** Foto de evidencia de una línea dañada (comprimida igual que la foto del cierre). */
+  async onFotoFalta(i: number, event: Event) {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    const it = this.itemsCierre()[i];
+    if (!file || !it) return;
+    const comprimida = await comprimirImagen(file);
+    if (it.fotoFaltaPreview) URL.revokeObjectURL(it.fotoFaltaPreview);
+    this.patchItem(i, { fotoFalta: comprimida, fotoFaltaPreview: URL.createObjectURL(comprimida) });
+  }
+
+  quitarFotoFalta(i: number) {
+    const it = this.itemsCierre()[i];
+    if (!it) return;
+    if (it.fotoFaltaPreview) URL.revokeObjectURL(it.fotoFaltaPreview);
+    this.patchItem(i, { fotoFalta: null, fotoFaltaPreview: null });
   }
 
   async onFotoCierre(event: Event) {
@@ -836,13 +870,21 @@ export class Conduce implements OnInit {
       // Recepción por excepción: "todo completo" no manda líneas; con faltantes se
       // mandan TODAS las líneas (las que fallaron con su motivo, el resto completas).
       const completo = !this.hayFaltantes();
-      const items = completo
-        ? []
-        : this.itemsCierre().map((it) => ({
+      const items: { detalle_id: string; cantidad_recibida: number; faltante_motivo: string | null; faltante_foto_path: string | null }[] = [];
+      if (!completo) {
+        for (const it of this.itemsCierre()) {
+          let fotoFaltaPath: string | null = null;
+          if (it.falla && it.motivo === 'danado' && it.fotoFalta) {
+            fotoFaltaPath = await this.salidasService.subirEvidenciaConduce(s.id, 'foto-faltante', it.fotoFalta, 'jpg');
+          }
+          items.push({
             detalle_id: it.detalle_id,
             cantidad_recibida: it.falla ? it.cantidad - it.faltante : it.cantidad,
             faltante_motivo: it.falla ? it.motivo : null,
-          }));
+            faltante_foto_path: fotoFaltaPath,
+          });
+        }
+      }
       await this.salidasService.entregarConduce(
         s.id,
         items,
