@@ -3,6 +3,16 @@ import { SupabaseService } from './services/supabase.service';
 import { APP_VERSION } from '../../environments/version';
 import { isChunkLoadError, reloadForNewVersion } from '../../shared/utils/chunk-reload.util';
 
+// Mensajes de fetch fallido por red: Firefox, Chrome/Edge, Safari. Excluye el
+// import dinámico fallido (eso lo maneja chunk-reload antes de llegar aquí).
+const RED_RE = /NetworkError when attempting to fetch resource|Failed to fetch(?! dynamically)|^Load failed$|The network connection was lost/i;
+
+export function esFalloDeRedTransitorio(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const e = error as { message?: unknown; cause?: { message?: unknown } };
+  return [e.message, e.cause?.message].some((m) => typeof m === 'string' && RED_RE.test(m));
+}
+
 // "ResizeObserver loop completed with undelivered notifications" is a
 // harmless browser quirk — not an actionable app error. Filter it out.
 //
@@ -27,11 +37,19 @@ export class AppErrorHandler implements ErrorHandler {
       reloadForNewVersion();
       return;
     }
+    // Fallo de red (corte de conexión, no un bug): sin conexión no se reporta;
+    // con conexión se reporta marcado como tipo 'red' (una caída real de
+    // Supabase no se esconde; la firma ya deduplica por sesión).
+    const red = esFalloDeRedTransitorio(error);
+    if (red && navigator.onLine === false) {
+      console.warn('[sgc] Fallo de red sin conexión — no se reporta.', error);
+      return;
+    }
     console.error(error);
-    void this.report(error);
+    void this.report(error, red ? { tipo: 'red', online: navigator.onLine } : undefined);
   }
 
-  private async report(error: unknown): Promise<void> {
+  private async report(error: unknown, extra?: Record<string, unknown>): Promise<void> {
     if (this.reporting || this.count >= this.MAX_PER_SESSION) return;
     const message = (this.extractMessage(error) ?? String(error)).slice(0, 500);
     if (/ChunkLoadError|Loading chunk|NG0100|ExpressionChanged|ResizeObserver/i.test(message)) return;
@@ -50,7 +68,7 @@ export class AppErrorHandler implements ErrorHandler {
         p_error_type: 'error',
         p_message: message,
         p_stack: stack.slice(0, 4000),
-        p_context: { url: location.pathname + location.search },
+        p_context: { url: location.pathname + location.search, ...extra },
         p_device_brand: this.browser(),
         p_device_model: 'Navegador',
         p_os_version: navigator.userAgent.slice(0, 60),
