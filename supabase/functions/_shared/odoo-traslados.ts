@@ -255,11 +255,22 @@ export async function obtenerTraslado(c: LlamadorOdoo, pickingId: number): Promi
 // proteccion es de SGC: se consulta lo disponible (cantidad - reservado) en la ubicacion de origen antes de validar.
 export interface FaltanteStock { productId: number; pedido: number; disponible: number }
 
-export async function disponibilidadPorProducto(c: LlamadorOdoo, locationId: number, productIds: number[]): Promise<Map<number, number>> {
+export interface Existencia { fisica: number; reservada: number; disponible: number }
+
+/** Existencia por producto en una ubicación (y sus hijas): física, reservada y disponible = física - reservada. */
+export async function existenciasPorProducto(c: LlamadorOdoo, locationId: number, productIds: number[]): Promise<Map<number, Existencia>> {
   const filas = await c.call("stock.quant", "read_group", [[["location_id", "child_of", locationId], ["product_id", "in", productIds]], ["quantity:sum", "reserved_quantity:sum"], ["product_id"]], { lazy: false });
-  const m = new Map<number, number>();
-  for (const f of filas ?? []) m.set(f.product_id[0], Number(f.quantity ?? 0) - Number(f.reserved_quantity ?? 0));
+  const m = new Map<number, Existencia>();
+  for (const f of filas ?? []) {
+    const fisica = Number(f.quantity ?? 0); const reservada = Number(f.reserved_quantity ?? 0);
+    m.set(f.product_id[0], { fisica, reservada, disponible: fisica - reservada });
+  }
   return m;
+}
+
+export async function disponibilidadPorProducto(c: LlamadorOdoo, locationId: number, productIds: number[]): Promise<Map<number, number>> {
+  const ex = await existenciasPorProducto(c, locationId, productIds);
+  return new Map([...ex].map(([id, e]) => [id, e.disponible]));
 }
 
 /** Devuelve los articulos cuya cantidad pedida supera lo disponible en la ubicacion de origen. Vacio = hay stock. */

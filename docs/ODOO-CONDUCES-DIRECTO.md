@@ -62,3 +62,14 @@ Los conteos que haces en el teléfono, y el ajuste real en la web, en los almace
 Para cambiar la existencia ya no uses la pantalla de apertura en esos almacenes: usa un conteo físico o un ajuste real, que es lo que sí llega a Odoo.
 
 En Tecnología › Sincronización ahora se ve el folio del conduce, el almacén y el error, y se pueden reintentar varios a la vez cuando logística confirme que ya hay stock.
+
+## Fuente única: nombre del almacén y cantidades de Odoo (1.235.0)
+
+Decisión del dueño: lo que Odoo ya validó manda sobre lo que SGC guardó. Lectura **en vivo**, sin guardar copias del nombre ni de las cantidades en SGC.
+
+- **Acción `conduces.odoo_detalle`** (`odoo-api/acciones-conduces.ts`, módulo `inventario`, sin caché): para un conduce devuelve el nombre del almacén en Odoo, los pickings A/B (nombre y estado) y las cantidades pedidas/hechas por artículo (`_shared/odoo-conduce-detalle.ts`). Busca por `origin` (`SGC-TRAS-<salida>-A|B`): suma los complementos `-C`, ignora los cancelados y las devoluciones `-D` (solo avisa que existe una) y cuenta como «hecho» únicamente lo de pickings validados.
+- **Nombre del almacén**: sale de `stock.warehouse` por `odoo_warehouse_id`. Si la bodega no está homologada o Odoo no lo devuelve, se usa el de SGC marcado `origen_nombre: "sgc"`. El nombre nunca bloquea una lectura que sí funcionó.
+- **Pantallas**: detalle (`inventario/conduce`) con cartel de la fuente («Datos de Odoo», «Pendiente de publicar en Odoo», «Sin confirmar en Odoo»), cantidad resaltada cuando Odoo y SGC no coinciden, y PDF con los datos de Odoo; listado y formulario de emitir muestran el nombre de Odoo (`shared/utils/conduce-odoo.util.ts`). Un rol sin acceso al gateway (403) o un conduce de prueba ven los datos de SGC sin cartel.
+- **`stock.disponible_productos`** devuelve físico y reservado reales (antes `fisica = disponible` y `reservada = 0`).
+- **Acceso por bodega** (`sgc.puede_ver_inventario_bodega`, con el JWT del usuario, fail closed): `stock.disponible_*`, `stock.validar_salida`, `salidas.emitir` y `traslados.*` lo exigen (403 `sin_acceso_bodega`); `conduces.odoo_detalle` admite acceso al origen **o** al destino.
+- Sin migración SQL. Pendiente de consolidar: el listado no trae `bodega_id`, así que traduce el nombre SGC → Odoo solo cuando el nombre identifica a una única bodega homologada.

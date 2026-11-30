@@ -2,6 +2,8 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } 
 import { RouterLink, ActivatedRoute } from '@angular/router';
 import { ListaEstadoService } from '../../../../shared/services/lista-estado.service';
 import { SalidasService } from '../../../../shared/services/salidas.service';
+import { OdooApiService } from '../../../../shared/services/odoo-api.service';
+import { mapaNombreSgcAOdoo } from '../../../../shared/utils/conduce-odoo.util';
 import {
   ConduceListadoRow,
   ConduceBucket,
@@ -55,6 +57,19 @@ const FASE_LABELS: Record<string, string> = {
 })
 export class Conduces implements OnInit {
   private salidasService = inject(SalidasService);
+  private odooApi = inject(OdooApiService);
+  /** Nombre de almacén SGC → nombre en Odoo (solo almacenes homologados e inequívocos). */
+  private nombresOdoo = signal<Map<string, string>>(new Map());
+  /** El almacén se muestra con el nombre de Odoo; si no hay equivalente, el de SGC. */
+  almacenNombre(nombre: string | null): string | null {
+    return nombre ? this.nombresOdoo().get(nombre) ?? nombre : null;
+  }
+  private async cargarNombresOdoo() {
+    try {
+      const [bodegas, almacenes] = await Promise.all([this.salidasService.bodegasConduceOdoo(), this.odooApi.listarAlmacenes()]);
+      this.nombresOdoo.set(mapaNombreSgcAOdoo(bodegas, almacenes));
+    } catch { /* sin Odoo (o sin acceso) se queda el nombre de SGC */ }
+  }
   private toast = inject(ToastService);
   private userService = inject(UserService);
   private route = inject(ActivatedRoute);
@@ -266,6 +281,7 @@ export class Conduces implements OnInit {
         this.puedeAsignarChofer() ? this.salidasService.choferesActivos().catch(() => []) : Promise.resolve([]),
       ]);
       this.rows.set(rows);
+      void this.cargarNombresOdoo(); // no bloqueante
       this.usuariosMap.set(Object.fromEntries(usuarios.map((u) => [u.id, u.nombre])));
       this.choferesDisponibles.set(choferes);
     } catch (e: unknown) {

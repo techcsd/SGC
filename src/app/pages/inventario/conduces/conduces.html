@@ -164,7 +164,7 @@
                   <span class="sgc-badge sgc-badge--info">{{ m | t }}</span>
                 }
               </td>
-              <td class="text-muted">{{ r.bodega ?? '—' }}</td>
+              <td class="text-muted">{{ almacenNombre(r.bodega) ?? '—' }}</td>
               <td class="text-muted">
                 @if (r.conductor) {
                   {{ r.conductor }}

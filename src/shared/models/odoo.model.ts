@@ -77,7 +77,7 @@ export interface OdooStockFiltro {
 }
 
 /** Acciones permitidas del gateway (espejo de la allowlist del servidor). */
-export type OdooAccion = 'productos.buscar' | 'productos.listar' | 'categorias.listar' | 'unidades.listar' | 'ubicaciones.listar' | 'stock.consultar' | 'almacenes.listar' | 'stock.disponible' | 'stock.disponible_bodega' | 'stock.disponible_productos' | 'stock.validar_salida' | 'salidas.emitir' | 'productos.buscar_compra' | 'compras.obtener_varias' | 'proveedores.buscar' | 'proveedores.obtener_varios';
+export type OdooAccion = 'productos.buscar' | 'productos.listar' | 'categorias.listar' | 'unidades.listar' | 'ubicaciones.listar' | 'stock.consultar' | 'almacenes.listar' | 'stock.disponible' | 'stock.disponible_bodega' | 'stock.disponible_productos' | 'stock.validar_salida' | 'salidas.emitir' | 'conduces.odoo_detalle' | 'productos.buscar_compra' | 'compras.obtener_varias' | 'proveedores.buscar' | 'proveedores.obtener_varios';
 
 /** CY24 Fase C — acciones de ESCRITURA del gateway (módulo `compras`; el cliente solo manda `orden_id`, D5). */
 export type OdooAccionEscritura = 'compras.crear' | 'compras.confirmar' | 'compras.cancelar' | 'proveedores.crear' | 'proveedores.actualizar' | 'productos.crear';
@@ -172,6 +172,46 @@ export interface OdooFaltanteStock {
   disponible: number;
   nombre: string;
   articulo_id?: string;
+}
+
+/** Almacén de Odoo (stock.warehouse) tal como lo devuelve `almacenes.listar`. */
+export interface OdooAlmacen {
+  id: OdooId;
+  codigo: string;
+  nombre: string;
+  location_id: OdooId | null;
+}
+
+/** Cantidad de un artículo en un picking de Odoo (suma principal + complementos, sin devoluciones). */
+export interface OdooCantidadPicking {
+  pedido: number;
+  hecho: number;
+}
+
+export interface OdooPickingConduce {
+  picking_id: OdooId;
+  nombre: string;
+  estado: string;
+  /** Hay una devolución vigente de este paso: «hecho» es lo despachado, no lo neto. */
+  con_devolucion: boolean;
+}
+
+export interface OdooConduceLinea {
+  articulo_id: string;
+  producto_odoo_id: OdooId | null;
+  a: OdooCantidadPicking | null;
+  b: OdooCantidadPicking | null;
+}
+
+/** Lo que Odoo dice de un conduce (acción `conduces.odoo_detalle`): almacén, pickings A/B y cantidades por artículo. */
+export interface OdooConduceDetalle {
+  almacen: { warehouse_id: OdooId | null; codigo: string | null; nombre: string; origen_nombre: 'odoo' | 'sgc' };
+  homologada: boolean;
+  /** null = Odoo aún no tiene el picking (el conduce está pendiente de publicar). */
+  picking_a: OdooPickingConduce | null;
+  picking_b: OdooPickingConduce | null;
+  lineas: OdooConduceLinea[];
+  consultado_en: string;
 }
 
 export interface OdooSalidaEmitida {

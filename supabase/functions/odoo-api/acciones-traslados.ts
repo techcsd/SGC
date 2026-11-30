@@ -7,7 +7,8 @@
 // todo de la BD con service role; las demás reciben el id del picking y el edge comprueba que sea un traslado SGC
 // (origin con el prefijo) y deduce salida/paso del origin. Todas son idempotentes por `origin`.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { ParamError } from "./acciones.ts";
+import { ParamError, PermisoError } from "./acciones.ts";
+export { PermisoError };
 import { idSeguro } from "./acciones.ts";
 import {
   cancelarTraslado, crearTraslado, devolverTraslado, type ItemTraslado, listarTraslados, type LlamadorOdoo, obtenerTraslado,
@@ -30,8 +31,6 @@ export interface CtxTraslados {
   puedeVerBodega?: (bodegaId: string) => Promise<boolean>;
 }
 
-/** El usuario no tiene acceso a la bodega del traslado: el gateway responde 403 `sin_acceso_bodega`. */
-export class PermisoError extends Error {}
 const MENSAJE_SIN_ACCESO = "No tienes acceso a la bodega de este traslado.";
 
 /** Exige acceso del usuario a TODAS las bodegas. Fail closed si no hay dependencia de permisos. */
