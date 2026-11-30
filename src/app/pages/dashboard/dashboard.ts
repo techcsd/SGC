@@ -93,6 +93,8 @@ export class Dashboard implements OnInit {
   miVehiculo = signal<{ placa: string; marca: string; modelo: string } | null>(null);
   miPuntaje = signal<MiRendimientoSemana | null>(null);
   misConducesPendientes = signal(0);
+  /** EC — conduces atascados en «despachado» hace 3 días o más (solo admin; lo mismo que lista Administración › Conduces huérfanos). */
+  conducesAtascados = signal(0);
   miPuntajePct = computed(() => {
     const s = this.miPuntaje();
     if (!s || !s.minimo) return 0;
@@ -524,6 +526,17 @@ export class Dashboard implements OnInit {
     } else {
       await this.loadAll();
       this.kpisCargados = true;
+      void this.cargarConducesAtascados();
+    }
+  }
+
+  /** EC — KPI «Conduces atascados» para admin. Best-effort: si el RPC falla, la tarjeta no aparece (no rompe el Dashboard). */
+  private async cargarConducesAtascados() {
+    if (!this.isAdmin()) return;
+    try {
+      this.conducesAtascados.set((await this.salidasService.conducesHuerfanos(3)).length);
+    } catch {
+      this.conducesAtascados.set(0);
     }
   }
 

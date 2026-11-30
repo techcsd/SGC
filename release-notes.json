@@ -6933,6 +6933,16 @@
       "cambios": [
         { "t": "arreglo", "m": "Tecnología", "d": "Un fallo de red mientras el equipo está sin conexión (por ejemplo «NetworkError when attempting to fetch resource») ya no llega al panel de errores como si fuera un bug cuando el equipo está sin conexión o cuando la petición se cortó al salir o recargar la página. En cualquier otro caso se sigue reportando, marcado como fallo de red." }
       ]
+    },
+    "1.237.0": {
+      "titulo": "Tecnología cambia la fuente de datos con un clic, fotos del material dañado y menos conduces atascados",
+      "cambios": [
+        { "t": "nuevo", "m": "Tecnología", "d": "Nueva pantalla «Fuente de datos (SGC u Odoo)»: Tecnología y administración pueden pasar Proveedores, Órdenes de compra y Solicitar compra a trabajar directo con Odoo, y volver a SGC, con un clic y una confirmación. Nada se borra al cambiar." },
+        { "t": "mejora", "m": "Inventario", "d": "Al recibir un conduce con una línea «Dañado» puedes adjuntar la foto del daño; queda guardada con el conduce y se ve como miniatura en la tabla de cantidades." },
+        { "t": "mejora", "m": "Inventario", "d": "Ahora se puede eliminar un conduce despachado aunque ya se haya publicado en Odoo: el sistema devuelve el movimiento en Odoo por su cuenta. Antes había que pedirle a Tecnología que hiciera la devolución." },
+        { "t": "nuevo", "m": "Dashboard", "d": "Para administración, una tarjeta «Conduces atascados» cuenta los conduces con 3 días o más sin confirmar y abre su listado." },
+        { "t": "arreglo", "m": "Inventario", "d": "Si dos personas despachaban el mismo traslado a la vez podía crearse un movimiento duplicado en Odoo; ahora queda uno solo y el otro se cancela." }
+      ]
     }
   }
 }
