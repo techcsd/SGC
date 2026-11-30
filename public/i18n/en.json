@@ -9342,5 +9342,7 @@
   "Sin confirmar en Odoo": "Not confirmed in Odoo",
   "No se pudo consultar Odoo; se muestran los datos de SGC.": "Odoo could not be reached; SGC data is shown.",
   "Consultando Odoo…": "Checking Odoo…",
-  "Tiene una devolución en Odoo: las cantidades son las despachadas.": "There is a return in Odoo: quantities shown are the dispatched ones."
+  "Tiene una devolución en Odoo: las cantidades son las despachadas.": "There is a return in Odoo: quantities shown are the dispatched ones.",
+  "No se pudo descargar la foto. Reintenta.": "Could not download the photo. Try again.",
+  "No se pudo descargar la imagen. Reintenta.": "Could not download the image. Try again."
 }

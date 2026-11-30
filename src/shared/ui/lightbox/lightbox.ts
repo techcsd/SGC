@@ -1,5 +1,7 @@
 import { descargarUrl } from '../../utils/descargar-archivo.util';
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ToastService } from '../../services/toast.service';
+import { I18nService } from '../../i18n/i18n.service';
 
 /**
  * W11 — lightbox/modal compartido para ver una imagen en grande DENTRO de la
@@ -42,6 +44,8 @@ export class Lightbox {
   closed = output<void>();
 
   private indice = signal(0);
+  private toast = inject(ToastService);
+  private i18n = inject(I18nService);
 
   constructor() {
     effect(() => {
@@ -61,11 +65,12 @@ export class Lightbox {
     return g ? `${this.indice() + 1} / ${g.length}` : '';
   });
 
-  /** EB-18 — descarga real (Blob); si el navegador lo impide, abre la imagen como último recurso. */
+  /** EC1 — descarga real (Content-Disposition: attachment). Nunca abre la imagen en otra ventana: si falla, avisa. */
   async descargar() {
-    const nombre = this.fileName() || this.title() || this.alt() || 'foto';
-    const ok = await descargarUrl(this.actual(), nombre);
-    if (!ok) window.open(this.actual(), '_blank', 'noopener');
+    const base = this.fileName() || this.title() || this.alt() || 'foto';
+    const n = this.galeria() ? `-${this.indice() + 1}` : '';
+    const ok = await descargarUrl(this.actual(), `${base}${n}`);
+    if (!ok) this.toast.error(this.i18n.t('No se pudo descargar la foto. Reintenta.'));
   }
 
   siguiente() {

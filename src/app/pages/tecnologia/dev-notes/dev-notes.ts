@@ -13,7 +13,8 @@ import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { Nota, NotaCompartido, NotaPermiso, NotaGrupo, NotaImagenQuitada } from '../../../../shared/models/nota.model';
 import { markdownAPlano } from '../../../../shared/utils/markdown-a-plano.util';
-import { copiarImagenAlPortapapeles, descargarDesdeUrl } from '../../../../shared/utils/clipboard-imagen.util';
+import { copiarImagenAlPortapapeles } from '../../../../shared/utils/clipboard-imagen.util';
+import { descargarUrl } from '../../../../shared/utils/descargar-archivo.util';
 import { validarNombreGrupo, puedeMoverGrupo, puedeCrearSubgrupo, zonaDestinoDeFila, FilaAgrupadaLike } from '../../../../shared/utils/nota-grupos.util';
 import { ConfirmDialog } from '../../../../shared/components/confirm-dialog/confirm-dialog';
 
@@ -243,12 +244,17 @@ export class DevNotes implements OnInit, OnDestroy {
     subir: (file) => this.subirImagenEnNotaActiva(file),
     resolverUrl: (src) => this.notasSvc.resolverImagenNota(src),
     copiarAlPortapapeles: async (url) => {
+      // EC8 — la URL llega fresca; aun así se comprueba la respuesta: un error JSON (InvalidJWT) NO es una imagen.
       const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const blob = await res.blob();
+      if (!blob.type.startsWith('image/')) throw new Error('La respuesta no es una imagen.');
       await copiarImagenAlPortapapeles(blob);
       this.toast.success(this.i18n.t('Imagen copiada'), 'Ya la puedes pegar (Ctrl+V) en Claude Desktop, un correo, etc.');
     },
-    descargar: (url, nombre) => descargarDesdeUrl(url, nombre),
+    descargar: async (url, nombre) => {
+      if (!(await descargarUrl(url, nombre))) this.toast.error(this.i18n.t('No se pudo descargar la imagen. Reintenta.'));
+    },
     confirmarQuitar: (src) => this.confirmarQuitarImagen(src),
     quitar: (src, deshacer) => this.quitarImagenDeNotaActiva(src, deshacer),
     // EA6 — feedback por toast (nunca se escribe texto sobre los botones de icono)

@@ -9341,5 +9341,7 @@
   "Sin confirmar en Odoo": "Pa konfime nan Odoo",
   "No se pudo consultar Odoo; se muestran los datos de SGC.": "Nou pa t kapab konsilte Odoo; n ap montre done SGC yo.",
   "Consultando Odoo…": "N ap konsilte Odoo…",
-  "Tiene una devolución en Odoo: las cantidades son las despachadas.": "Gen yon retounen nan Odoo: kantite yo montre se sa ki te voye a."
+  "Tiene una devolución en Odoo: las cantidades son las despachadas.": "Gen yon retounen nan Odoo: kantite yo montre se sa ki te voye a.",
+  "No se pudo descargar la foto. Reintenta.": "Pa t kapab telechaje foto a. Eseye ankò.",
+  "No se pudo descargar la imagen. Reintenta.": "Pa t kapab telechaje imaj la. Eseye ankò."
 }
