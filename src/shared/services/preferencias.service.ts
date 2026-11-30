@@ -14,11 +14,15 @@ export interface MisPreferencias {
   compa_flotante: boolean;
   /** DG8 — si está en true, la posición/tamaño de la ventana se recuerdan en localStorage. */
   compa_flotante_recordar_posicion: boolean;
+  /** EC2 — ids de secciones del Dashboard que la persona ocultó (lista cerrada; vacío = todo visible). */
+  dashboard_ocultos: string[];
+  /** EC5 — animación junto al título de cada pantalla. Default true. */
+  animaciones_cabecera: boolean;
 }
 
 export type ClavePreferencia =
   | 'idioma' | 'tema' | 'densidad' | 'tamano_letra' | 'modulo_inicio'
-  | 'compa_flotante' | 'compa_flotante_recordar_posicion';
+  | 'compa_flotante' | 'compa_flotante_recordar_posicion' | 'dashboard_ocultos' | 'animaciones_cabecera';
 
 /**
  * BS3 — servicio de preferencias de Configuración. Lee/escribe vía RPCs

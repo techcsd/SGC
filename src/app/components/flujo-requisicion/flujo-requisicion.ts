@@ -1,8 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { UserService } from '../../core/services/user.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { DashboardSeccionesService } from '../../../shared/services/dashboard-secciones.service';
+import { SeccionOcultar } from '../../../shared/ui/seccion-ocultar/seccion-ocultar';
 
 interface EtapaFlujo {
   etapa: string;
@@ -39,11 +41,13 @@ const ETIQUETAS: Record<string, string> = {
   templateUrl: './flujo-requisicion.html',
   styleUrl: './flujo-requisicion.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, TranslatePipe],
+  imports: [DecimalPipe, TranslatePipe, SeccionOcultar],
 })
-export class FlujoRequisicionComponent implements OnInit {
+export class FlujoRequisicionComponent {
   private supabase = inject(SupabaseService);
   private user = inject(UserService);
+  secciones = inject(DashboardSeccionesService);
+  private pedido = false;
 
   puedeVer = computed(() =>
     this.user.hasRole('admin') || this.user.hasModulo('inventario') || this.user.hasModulo('compras')
@@ -61,8 +65,15 @@ export class FlujoRequisicionComponent implements OnInit {
     return ETIQUETAS[etapa] ?? etapa;
   }
 
-  async ngOnInit() {
-    if (!this.puedeVer()) return;
+  constructor() {
+    // EC2 — oculta, la sección no pide nada; al mostrarla se carga (una sola vez).
+    effect(() => {
+      const quiere = this.puedeVer() && this.secciones.esVisible('flujo_requisicion');
+      untracked(() => { if (quiere && !this.pedido) { this.pedido = true; void this.cargar(); } });
+    });
+  }
+
+  private async cargar() {
     try {
       const { data, error } = await this.supabase.client.rpc('requisicion_flujo_tiempos', { p_dias: 30 });
       if (error) throw new Error(error.message);

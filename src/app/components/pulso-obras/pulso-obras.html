@@ -1,6 +1,9 @@
-@if (puedeVer() && !cargando() && !error() && obras().length) {
+@if (puedeVer() && secciones.esVisible('pulso_obras') && !cargando() && !error() && obras().length) {
   <section class="chart-card" aria-labelledby="pulso-obras-title">
-    <h2 class="chart-title" id="pulso-obras-title">{{ 'Pulso de obras' | t }}</h2>
+    <div class="pulso-obras__cab">
+      <h2 class="chart-title" id="pulso-obras-title">{{ 'Pulso de obras' | t }}</h2>
+      <app-seccion-ocultar seccion="pulso_obras" titulo="Pulso de obras" />
+    </div>
     <ul class="pulso-obras__lista">
       @for (o of obras(); track o.obra) {
         <li class="pulso-obras__item">

@@ -119,6 +119,21 @@
                         (click)="setCompaFlotanteRecordarPosicion(false)">{{ 'Desactivado' | t }}</button>
               </div>
             }
+
+            <!-- EC2 — secciones del Dashboard (siguen a la persona entre dispositivos) -->
+            <label class="cfg__label">{{ 'Secciones del Dashboard' | t }}</label>
+            <p class="cfg__muted">{{ 'Elige qué secciones ves en el Inicio. También puedes ocultarlas con el botón «Ocultar» de cada una.' | t }}</p>
+            @for (sec of seccionesDashboard; track sec.id) {
+              <div class="cfg__fila-seccion">
+                <span class="cfg__muted">{{ sec.titulo | t }}</span>
+                <div class="cfg__seg">
+                  <button type="button" class="cfg__seg-btn" [class.cfg__seg-btn--on]="dashSecciones.esVisible(sec.id)"
+                          (click)="setSeccionDashboard(sec.id, true)">{{ 'Visible' | t }}</button>
+                  <button type="button" class="cfg__seg-btn" [class.cfg__seg-btn--on]="!dashSecciones.esVisible(sec.id)"
+                          (click)="setSeccionDashboard(sec.id, false)">{{ 'Oculta' | t }}</button>
+                </div>
+              </div>
+            }
           </div>
         }
 

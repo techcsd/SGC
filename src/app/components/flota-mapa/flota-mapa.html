@@ -1,0 +1,4 @@
+<div class="flota-mapa" role="region" [attr.aria-label]="'Mapa de la flota' | t">
+  @if (cargando()) { <p class="flota-mapa__estado">{{ 'Cargando mapa…' | t }}</p> }
+  <div #map class="flota-mapa__lienzo"></div>
+</div>

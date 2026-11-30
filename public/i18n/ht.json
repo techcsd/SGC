@@ -9333,5 +9333,16 @@
   "Consultando Odoo…": "N ap konsilte Odoo…",
   "Tiene una devolución en Odoo: las cantidades son las despachadas.": "Gen yon retounen nan Odoo: kantite yo montre se sa ki te voye a.",
   "No se pudo descargar la foto. Reintenta.": "Pa t kapab telechaje foto a. Eseye ankò.",
-  "No se pudo descargar la imagen. Reintenta.": "Pa t kapab telechaje imaj la. Eseye ankò."
+  "No se pudo descargar la imagen. Reintenta.": "Pa t kapab telechaje imaj la. Eseye ankò.",
+  "Secciones ocultas": "Seksyon ki kache",
+  "Oculta": "Kache",
+  "Visible": "Vizib",
+  "Secciones del Dashboard": "Seksyon Dashboard la",
+  "Elige qué secciones ves en el Inicio. También puedes ocultarlas con el botón «Ocultar» de cada una.": "Chwazi ki seksyon ou wè sou paj Akèy la. Ou kapab kache yo tou ak bouton «Kache» chak seksyon an.",
+  "Aún no hay movimiento hoy": "Poko gen aktivite jodi a",
+  "Esquema de posiciones relativas (el mapa no está disponible ahora).": "Eskèm pozisyon relatif (kat la pa disponib kounye a).",
+  "última": "dènye",
+  "Mapa de la flota": "Kat flòt la",
+  "Cargando mapa…": "Ap chaje kat la…",
+  "Sin posición hace": "Pa gen pozisyon depi"
 }
