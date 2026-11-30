@@ -1,5 +1,11 @@
 # HANDOFF — SGC
 
+## 🟢 30-nov-2026 (noche) — Ronda EC3: plan de cierre de #204 (web 1.238.0)
+- **1.237.0 está EN PROD** (fuente A/B, foto «Dañado», anular con A publicado, KPI atascados, doble despacho).
+- **Diagnóstico #204 (prod, solo lectura):** p99 de 3 días = 2 publicaciones del 25/27-nov reintentadas a mano el 28-nov (salen de la ventana el 2 y 4-dic); 24 `picking_a_no_validado` = conduces históricos ago–oct (#202) aún `despachado`; 17 «fuera de canal» = pickings 896-912 tocados el 22-nov (los nuevos 981-983 no se marcan: no es el detector); 6 huérfanos = pruebas en vivo de #374 del 30-nov. Detalle y calendario en `docs/ODOO-OBSERVACION-INFORME.md` (primera semana limpia ≈ 4-dic; 2 semanas ≈ 18-dic).
+- **1.238.0 (EN DEV):** botón «Justificar» en Conciliación (`sql/2026-11-30-ec3-discrepancias-justificadas.sql`: tabla + RPC `odoo_discrepancia_justificar` / `_quitar` + `odoo_conciliar_registrar` que no reabre lo justificado). NO justificado nada en prod todavía: falta que Xaviel confirme la causa de los 17 y los 6.
+- **Tiendas (#205)** pospuesto a enero por decisión de Xaviel.
+
 ## 🟢 30-nov-2026 (noche) — Ronda EC2: pendientes de Miranda y pruebas que faltaban (web 1.237.0)
 - **Pruebas que faltaban (todas en dev, Chromium y Firefox):** descarga real contra el Storage de dev, tema oscuro real, dos sesiones del mismo usuario. Hallazgo corregido antes: el observador de la cabecera animada se desconectaba a los 4 s (#379, ya en prod con 1.236.1).
 - **Pendientes de Miranda resueltos:** (1) `anular_conduce` ya permite anular un conduce DESPACHADO aunque A esté publicado/validado en Odoo: el trigger encola una revisión y `odoo-sync` devuelve A (migración `2026-11-30-ec-anular-conduce-con-a-publicado.sql` + reversa); (2) doble despacho concurrente en `crearTraslado`: gana el picking de menor id y el duplicado se cancela (prueba que falla sin el arreglo); (3) pantalla Tecnología › Fuente de datos (SGC u Odoo) sobre `odoo_fuente_dominio_set`; (4) foto por línea «Dañado» al recibir (`faltante_foto_path`, bucket `conduces`, miniatura en la tabla); (5) tarjeta «Conduces atascados» (admin) con `conduces_huerfanos(3)`.

@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed, effect, OnInit } from '@angular/core';
 import { renglonesCubiertos } from '../../../../shared/utils/cobertura-renglones.util';
+import { nombreRenglonAvance } from './requisiciones-avance.util';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ListaEstadoService } from '../../../../shared/services/lista-estado.service';
 import { ConduceQrService } from '../../../../shared/services/conduce-qr.service';
@@ -672,6 +673,11 @@ export class Requisiciones implements OnInit {
     return i.articulo_despacho?.nombre ?? i.articulo?.nombre ?? null;
   }
 
+  /** Avance de despacho: nombre del artículo vinculado (o el texto original). */
+  nombreAvance(a: RequisicionAvanceItem): string {
+    return nombreRenglonAvance(a, this.selected()?.items ?? []);
+  }
+
   pidioTexto(i: SolicitudMaterialItem): string | null {
     const vinculado = this.articuloVinculado(i);
     if (!vinculado) return null;
@@ -846,6 +852,7 @@ export class Requisiciones implements OnInit {
       this.toast.success(this.i18n.t('Línea quitada'), 'El resto de la requisición sigue despachable.');
       await this.cargarAvance(s.id);
       await this.loadAll();
+      this.selected.set(this.requisiciones().find((x) => x.id === s.id) ?? null);
     } catch (e) {
       this.actionError.set(e instanceof Error ? e.message : 'No se pudo quitar la línea.');
     } finally {
@@ -885,6 +892,7 @@ export class Requisiciones implements OnInit {
       }
       await this.cargarAvance(s.id);
       await this.loadAll();
+      this.selected.set(this.requisiciones().find((x) => x.id === s.id) ?? null);
     } catch (e) {
       this.actionError.set(e instanceof Error ? e.message : this.i18n.t('No se pudo cambiar el artículo.'));
     } finally {
