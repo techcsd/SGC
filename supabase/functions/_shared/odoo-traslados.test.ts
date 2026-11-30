@@ -61,6 +61,15 @@ function odooFalso(o: Opciones = {}) {
 }
 const base = { salidaId: "uuid-1", paso: "A" as const, origenLocationId: 8, destinoLocationId: 13, pickingTypeId: 5, companyId: 1, items: [{ productId: 7, cantidad: 3 }] };
 
+Deno.test("crear: dos llamadas CONCURRENTES con el mismo origin dejan UN solo picking vivo y devuelven el mismo id", async () => {
+  const { c, pickings } = odooFalso();
+  const [r1, r2] = await Promise.all([crearTraslado(c, base), crearTraslado(c, base)]);
+  assertEquals(r1.pickingId, r2.pickingId); // las dos eligen al ganador (menor id)
+  assertEquals(pickings.filter((p) => p.state !== "cancel").length, 1);
+  assertEquals(pickings.filter((p) => p.state === "cancel").length, pickings.length - 1); // el duplicado se canceló
+  assertEquals([r1.reutilizado, r2.reutilizado].sort(), [false, true]);
+});
+
 Deno.test("origin canonico SGC-TRAS-<salida>-A|B", () => {
   assertEquals(originTraslado("abc", "A"), "SGC-TRAS-abc-A");
   assertEquals(originTraslado("abc", "B"), "SGC-TRAS-abc-B");

@@ -1,0 +1,11 @@
+// EC — Fuente de datos por dominio. Solo tokens del tema.
+.of-lead { margin: 0 0 var(--space-4, 16px); color: var(--text-secondary, var(--main-ultra-light)); max-width: 70ch; }
+.of-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3, 12px); }
+.of-fila {
+  display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: var(--space-3, 12px); padding: var(--space-4, 16px);
+  @media (max-width: 768px) { grid-template-columns: 1fr; }
+}
+.of-fila__nombre { margin: 0; font-size: 1rem; }
+.of-fila__detalle { margin: 2px 0 0; color: var(--text-secondary, var(--main-ultra-light)); font-size: 0.875rem; }
+.of-fila__acciones { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2, 8px); }
+.of-aviso { font-size: 0.875rem; }

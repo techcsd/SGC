@@ -257,7 +257,7 @@ export class SalidasService {
   /** Sube evidencia de entrega del conduce (firma/foto) al bucket `conduces`. */
   async subirEvidenciaConduce(
     salidaId: string,
-    tipo: 'firma' | 'foto' | 'firma-emisor' | 'firma-receptor',
+    tipo: 'firma' | 'foto' | 'foto-faltante' | 'firma-emisor' | 'firma-receptor',
     data: Blob | File,
     ext: string,
   ): Promise<string> {
@@ -271,7 +271,7 @@ export class SalidasService {
    *  firma, foto y cantidades entregadas. Devuelve el estado resultante. */
   async entregarConduce(
     salidaId: string,
-    items: { detalle_id: string; cantidad_recibida: number; faltante_motivo?: string | null }[],
+    items: { detalle_id: string; cantidad_recibida: number; faltante_motivo?: string | null; faltante_foto_path?: string | null }[],
     receptor: string,
     firmaPath: string | null,
     fotoPath: string | null,

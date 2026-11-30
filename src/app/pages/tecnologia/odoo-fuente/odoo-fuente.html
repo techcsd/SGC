@@ -1,0 +1,38 @@
+<div class="page-header">
+  <div class="page-header__left">
+    <h1 class="page-title">{{ 'Fuente de datos (SGC u Odoo)' | t }}</h1>
+  </div>
+</div>
+
+<p class="of-lead">
+  {{ 'Cada dominio puede trabajar con las tablas de SGC (lo de siempre) o directo con Odoo. Cambiar es un clic y volver a SGC también: nada se borra en ningún lado.' | t }}
+</p>
+
+@if (cargando()) {
+  <p class="of-lead" role="status">{{ 'Cargando…' | t }}</p>
+} @else {
+  <ul class="of-lista">
+    @for (d of dominios; track d.id) {
+      <li class="of-fila sgc-card">
+        <div class="of-fila__texto">
+          <h2 class="of-fila__nombre">{{ d.nombre | t }}</h2>
+          <p class="of-fila__detalle">{{ d.detalle | t }}</p>
+        </div>
+        <span class="badge" [class.badge--success]="fuente(d.id) === 'odoo'" [class.badge--neutral]="fuente(d.id) === 'sgc'">
+          {{ (fuente(d.id) === 'odoo' ? 'Trabaja con Odoo' : 'Trabaja con SGC') | t }}
+        </span>
+        <div class="of-fila__acciones">
+          @if (confirmando() === d.id) {
+            <span class="of-aviso">{{ '¿Pasar este dominio a Odoo?' | t }}</span>
+            <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="trabajando() === d.id" (click)="aplicar(d.id, 'odoo')">{{ 'Sí, pasar a Odoo' | t }}</button>
+            <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="trabajando() === d.id" (click)="cancelar()">{{ 'Cancelar' | t }}</button>
+          } @else {
+            <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="trabajando() === d.id" (click)="pedirCambio(d.id)">
+              {{ (fuente(d.id) === 'odoo' ? 'Volver a SGC' : 'Pasar a Odoo') | t }}
+            </button>
+          }
+        </div>
+      </li>
+    }
+  </ul>
+}

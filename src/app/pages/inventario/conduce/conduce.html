@@ -350,6 +350,19 @@
                   <button type="button" class="conduce-cierre__chip" [class.is-active]="it.motivo === 'danado'"
                     [attr.aria-pressed]="it.motivo === 'danado'" (click)="setMotivo(i, 'danado')">{{ 'Dañado' | t }}</button>
                 </div>
+                @if (it.motivo === 'danado') {
+                  <div class="conduce-cierre__foto-falta">
+                    @if (it.fotoFaltaPreview) {
+                      <img [src]="it.fotoFaltaPreview" alt="{{ 'Foto del material dañado' | t }}" class="conduce-cierre__foto-falta-img" />
+                      <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="quitarFotoFalta(i)">{{ 'Quitar foto' | t }}</button>
+                    } @else {
+                      <label class="sgc-btn sgc-btn--secondary sgc-btn--sm">
+                        <app-icon name="camera" [size]="16" /> {{ 'Foto del daño (recomendada)' | t }}
+                        <input type="file" accept="image/*" capture="environment" hidden (change)="onFotoFalta(i, $event)" />
+                      </label>
+                    }
+                  </div>
+                }
               </div>
             }
           </div>
@@ -574,7 +587,7 @@
                 [class.conduce__short]="q.recibida.valor !== null && q.recibida.valor < (q.despachada.valor ?? item.cantidad)"
                 [class.conduce__diff]="q.recibida.difiere"
                 [attr.title]="q.recibida.difiere ? tituloSgc(q.recibida.sgc) : null"
-              >{{ q.recibida.valor ?? '—' }}@if (q.recibida.difiere) { <span class="conduce__sr">{{ tituloSgc(q.recibida.sgc) }}</span> }@if (item.faltante_motivo) { <small> ({{ (item.faltante_motivo === 'no_llego' ? 'No llegó' : item.faltante_motivo === 'de_menos' ? 'Llegó de menos' : 'Dañado') | t }})</small> }</td>
+              >{{ q.recibida.valor ?? '—' }}@if (q.recibida.difiere) { <span class="conduce__sr">{{ tituloSgc(q.recibida.sgc) }}</span> }@if (item.faltante_motivo) { <small> ({{ (item.faltante_motivo === 'no_llego' ? 'No llegó' : item.faltante_motivo === 'de_menos' ? 'Llegó de menos' : 'Dañado') | t }})</small> }@if (fotosFaltante()[item.id]; as fotoUrl) { <button type="button" class="conduce__foto-falta-btn" (click)="fotoLightbox.set(fotoUrl)" [attr.aria-label]="'Ver foto del daño' | t"><img [src]="fotoUrl" alt="" width="28" height="28" /></button> }</td>
             }
             <td>{{ item.articulo?.unidad ?? '—' }}</td>
           </tr>

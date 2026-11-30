@@ -192,6 +192,13 @@ export const tecnologiaRoutes: Routes = [
     title: 'Homologación con Odoo — Tecnología',
   },
   {
+    // EC — fuente de datos por dominio (interruptor A/B de #374). Gate: es_tecnologia; el RPC valida admin/Tecnología.
+    path: 'odoo-fuente',
+    canActivate: [tecnologiaGuard],
+    loadComponent: () => import('./odoo-fuente/odoo-fuente').then((m) => m.TecOdooFuente),
+    title: 'Fuente de datos — Tecnología',
+  },
+  {
     // BD3 — Galería de componentes / design system (tokens + componentes base en
     // ambos temas). Interna: es_tecnologia. Contrato visual del rollout.
     path: 'design-system',
