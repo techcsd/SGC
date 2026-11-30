@@ -72,6 +72,8 @@ export interface AdminSgc {
   /** Conduce con las bodegas que lo involucran y los artículos (con su vínculo a Odoo). null si no existe. */
   salida?(id: string): Promise<SalidaOdoo | null>;
   articulos(ids: string[]): Promise<ArticuloOdoo[]>;
+  /** Existencias de SGC (stock_por_bodega) por artículo: respaldo y fuente de las bodegas que no leen de Odoo. */
+  stockSgc?(bodegaId: string, articuloIds: string[]): Promise<Map<string, number>>;
   /** DU — ¿se permite emitir validando contra el último stock conocido cuando Odoo no responde? */
   degradadoPermitido(): Promise<boolean>;
   /** EB-09 — ubicacion de Odoo de una sub-ubicacion ACTIVA de ESTE almacen (null si no existe / es de otro almacen / inactiva). */
@@ -126,6 +128,14 @@ export function adminDesdeCliente(client: SupabaseClient): AdminSgc {
       const { data, error } = await client.from("articulos").select("id, nombre, odoo_product_id").in("id", ids);
       if (error) throw new Error(`articulos: ${error.message}`);
       return (data ?? []).map((a: Any) => ({ id: a.id, nombre: a.nombre, odoo_product_id: a.odoo_product_id ?? null }));
+    },
+    async stockSgc(bodegaId, articuloIds) {
+      const mapa = new Map<string, number>();
+      if (!articuloIds.length) return mapa;
+      const { data, error } = await client.from("stock_por_bodega").select("articulo_id, cantidad").eq("bodega_id", bodegaId).in("articulo_id", articuloIds);
+      if (error) throw new Error(`stock_por_bodega: ${error.message}`);
+      for (const r of (data ?? []) as Any[]) mapa.set(String(r.articulo_id), Number(r.cantidad));
+      return mapa;
     },
     async degradadoPermitido() {
       const { data, error } = await client.rpc("odoo_degradado_permitido");
@@ -285,16 +295,29 @@ const disponibleBodega = {
     if (!bodega0) throw new ConduceStockError("datos", "El almacén no existe.");
     const bodega = await conUbicacion(ctx.admin, bodega0, p.ubicacion_id);
     const arts = await ctx.admin.articulos(p.articulo_ids);
-    if (!bodega.fuente_odoo || !bodega.odoo_location_id) {
-      return {
-        origen: "sgc" as const, fuente_odoo: bodega.fuente_odoo, homologada: !!bodega.odoo_location_id,
-        contingencia: bodega.contingencia, consultado_en: null, filas: [] as { articulo_id: string; nombre: string; disponible: number; odoo_product_id: number | null }[],
-      };
-    }
+    // El front no decide la fuente: siempre recibe la misma forma, venga de SGC (tablas) u Odoo (en vivo).
+    const filasSgc = async () => {
+      const mapa = (await ctx.admin.stockSgc?.(bodega.id, p.articulo_ids)) ?? new Map<string, number>();
+      return arts.map((a) => ({ articulo_id: a.id, nombre: a.nombre, odoo_product_id: a.odoo_product_id, disponible: r6(mapa.get(a.id) ?? 0) }));
+    };
+    const respuestaSgc = async (extra: { aviso?: "contingencia" | "degradado"; degradado?: boolean } = {}) => ({
+      origen: "sgc" as const, fuente_odoo: bodega.fuente_odoo, homologada: !!bodega.odoo_location_id,
+      contingencia: bodega.contingencia, consultado_en: null, filas: await filasSgc(), ...extra,
+    });
+    if (!bodega.fuente_odoo || !bodega.odoo_location_id) return respuestaSgc();
     const conId = arts.filter((a) => a.odoo_product_id);
-    const mapa = conId.length
-      ? await disponibilidadPorProducto(ctx.odoo, bodega.odoo_location_id, conId.map((a) => a.odoo_product_id!))
-      : new Map<number, number>();
+    let mapa: Map<number, number>;
+    try {
+      mapa = conId.length
+        ? await disponibilidadPorProducto(ctx.odoo, bodega.odoo_location_id, conId.map((a) => a.odoo_product_id!))
+        : new Map<number, number>();
+    } catch (e) {
+      if (!esOdooCaido(e)) throw e;
+      // Mismas reglas que salidas.emitir: contingencia vigente o fallback activo -> stock de SGC; si no, el último sondeo bueno (DU); si no, se bloquea.
+      if (bodega.contingencia || fallbackSgcHabilitado()) return respuestaSgc({ aviso: "contingencia" });
+      if (await ctx.admin.degradadoPermitido()) return respuestaSgc({ aviso: "degradado", degradado: true });
+      throw new ConduceStockError("odoo_caido", MENSAJE_ODOO_CAIDO);
+    }
     return {
       origen: "odoo" as const, fuente_odoo: true, homologada: true, contingencia: bodega.contingencia,
       consultado_en: new Date().toISOString(),

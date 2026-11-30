@@ -1,11 +1,20 @@
 import { Routes } from '@angular/router';
 import { moduleGuard } from '../../core/guards/module.guard';
 import { moduloOSubmoduloGuard } from '../../core/guards/modulo-o-submodulo.guard';
+import { fuenteMatch } from '../../core/guards/fuente-datos.guard';
 import { proveedoresGuard } from '../../core/guards/proveedores.guard';
 import { submoduloGuard } from '../../core/guards/submodulo.guard';
 
 export const comprasRoutes: Routes = [
   { path: '', redirectTo: 'proveedores', pathMatch: 'full' },
+  {
+    // Interruptor A/B (sgc.odoo_fuente_dominio): con fuente = odoo, /proveedores abre la variante Odoo directo.
+    path: 'proveedores',
+    canMatch: [fuenteMatch('proveedores', 'odoo')],
+    canActivate: [proveedoresGuard],
+    loadComponent: () => import('./proveedores-odoo/proveedores-odoo').then((m) => m.ProveedoresOdoo),
+    title: 'Proveedores — Compras',
+  },
   {
     // AF32 — abierto a compras Y al jefe de flota (para registrar ferreterías).
     path: 'proveedores',
@@ -29,6 +38,14 @@ export const comprasRoutes: Routes = [
     title: 'Proveedores (Odoo) — Compras',
   },
   {
+    // Interruptor A/B: con fuente = odoo, /ordenes abre la variante que publica en Odoo.
+    path: 'ordenes',
+    canMatch: [fuenteMatch('ordenes_compra', 'odoo')],
+    canActivate: [submoduloGuard('compras.ordenes')],
+    loadComponent: () => import('./ordenes-odoo/ordenes-odoo').then((m) => m.OrdenesOdoo),
+    title: 'Órdenes de Compra — Compras',
+  },
+  {
     path: 'ordenes',
     canActivate: [submoduloGuard('compras.ordenes')], // AN2 — módulo o submódulo granular
     loadComponent: () => import('./ordenes/ordenes').then((m) => m.Ordenes),
@@ -40,6 +57,14 @@ export const comprasRoutes: Routes = [
     canActivate: [submoduloGuard('compras.ordenes')],
     loadComponent: () => import('./ordenes-odoo/ordenes-odoo').then((m) => m.OrdenesOdoo),
     title: 'Órdenes de Compra (Odoo) — Compras',
+  },
+  {
+    // Interruptor A/B: con fuente = odoo, /solicitar abre la variante con productos de Odoo.
+    path: 'solicitar',
+    canMatch: [fuenteMatch('solicitar_compra', 'odoo')],
+    canActivate: [submoduloGuard('compras.solicitudes')],
+    loadComponent: () => import('./solicitar-odoo/solicitar-odoo').then((m) => m.SolicitarOdoo),
+    title: 'Solicitar Compra — Compras',
   },
   {
     // BH8 — MISMA pantalla que /bitacora/solicitudes-compra, ahora accesible desde
