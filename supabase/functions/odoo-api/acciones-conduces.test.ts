@@ -200,7 +200,7 @@ Deno.test("EB-09 emitir: ubicacion_origen_id opcional (sin ella todo igual) y de
 // ── El front no decide la fuente: stock.disponible_bodega responde siempre con la misma forma ──
 const pidoDisponible = { bodega_id: BODEGA, articulo_ids: [ART] };
 const disp = (ctx: Parameters<typeof DEFINICIONES_CONDUCES["stock.disponible_bodega"]["ejecutar"]>[0]) =>
-  DEFINICIONES_CONDUCES["stock.disponible_bodega"].ejecutar(ctx, DEFINICIONES_CONDUCES["stock.disponible_bodega"].normalizar(pidoDisponible));
+  DEFINICIONES_CONDUCES["stock.disponible_bodega"].ejecutar({ puedeVerBodega: () => Promise.resolve(true), ...ctx }, DEFINICIONES_CONDUCES["stock.disponible_bodega"].normalizar(pidoDisponible));
 
 Deno.test("stock.disponible_bodega: bodega SGC devuelve el stock de SGC con la misma forma", async () => {
   const r = await disp({ odoo: odooConStock(99), admin: adminFalso({ fuente: false, stock: 12 }), usuarioId: "u1" });
