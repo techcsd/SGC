@@ -120,6 +120,16 @@
               </div>
             }
 
+            <!-- EC5 — animación de cabecera -->
+            <label class="cfg__label">{{ 'Animaciones de cabecera' | t }}</label>
+            <p class="cfg__muted">{{ 'Muestra una pequeña animación junto al título de cada pantalla. Con «movimiento reducido» queda quieta.' | t }}</p>
+            <div class="cfg__seg">
+              <button type="button" class="cfg__seg-btn" [class.cfg__seg-btn--on]="(prefs()?.animaciones_cabecera ?? true)"
+                      (click)="setAnimacionesCabecera(true)">{{ 'Activado' | t }}</button>
+              <button type="button" class="cfg__seg-btn" [class.cfg__seg-btn--on]="!(prefs()?.animaciones_cabecera ?? true)"
+                      (click)="setAnimacionesCabecera(false)">{{ 'Desactivado' | t }}</button>
+            </div>
+
             <!-- EC2 — secciones del Dashboard (siguen a la persona entre dispositivos) -->
             <label class="cfg__label">{{ 'Secciones del Dashboard' | t }}</label>
             <p class="cfg__muted">{{ 'Elige qué secciones ves en el Inicio. También puedes ocultarlas con el botón «Ocultar» de cada una.' | t }}</p>

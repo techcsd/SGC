@@ -280,6 +280,15 @@ export class Configuracion implements OnInit {
     }
   }
 
+  /** EC5 — animación junto al título de cada pantalla (server-side: sigue a la persona entre dispositivos). */
+  async setAnimacionesCabecera(activo: boolean) {
+    try {
+      await this.prefsService.set('animaciones_cabecera', String(activo));
+    } catch (e) {
+      this.toast.errorFrom(e, 'No se pudo guardar');
+    }
+  }
+
   /** EC2 — mostrar/ocultar una sección del Dashboard (mismo estado que el botón «Ocultar» de cada sección). */
   setSeccionDashboard(id: SeccionDashboardId, visible: boolean) {
     void (visible ? this.dashSecciones.mostrar(id) : this.dashSecciones.ocultar(id));
