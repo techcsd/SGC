@@ -51,7 +51,7 @@
               </td>
               <td>
                 {{ estadoSync(a.odoo_sync_estado) }}
-                @if (a.odoo_sync_error) { <div class="oa-nota">{{ a.odoo_sync_error }}</div> }
+                @if (a.odoo_sync_error) { <div class="oa-nota">{{ errorSync(a.odoo_sync_error) }}</div> }
               </td>
               <td class="oa-acciones">
                 @if (a.estado === 'pendiente') {
@@ -109,7 +109,7 @@
                 } @else {
                   <span class="badge badge--warning">{{ 'Pendiente' | t }}</span>
                 }
-                @if (b.apertura_error) { <div class="oa-nota">{{ b.apertura_error }}</div> }
+                @if (b.apertura_error) { <div class="oa-nota">{{ errorSync(b.apertura_error) }}</div> }
               </td>
               <td>{{ (b.fuente_odoo ? 'Odoo' : 'SGC') | t }}</td>
               <td>
