@@ -9357,5 +9357,6 @@
   "Cargando mapa…": "Loading map…",
   "Sin posición hace": "No position for",
   "Animaciones de cabecera": "Header animations",
-  "Muestra una pequeña animación junto al título de cada pantalla. Con «movimiento reducido» queda quieta.": "Shows a small animation next to each screen's title. With «reduced motion» it stays still."
+  "Muestra una pequeña animación junto al título de cada pantalla. Con «movimiento reducido» queda quieta.": "Shows a small animation next to each screen's title. With «reduced motion» it stays still.",
+  "No se pudo sincronizar con Odoo. Tecnología ya lo está revisando.": "Could not sync with Odoo. Technology is already looking into it."
 }

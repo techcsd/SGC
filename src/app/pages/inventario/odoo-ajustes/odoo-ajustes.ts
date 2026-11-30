@@ -46,6 +46,19 @@ export class OdooAjustes implements OnInit {
     await this.cargar();
   }
 
+  /**
+   * EC12 (BS2) — el error de sincronización llega crudo de Odoo/edge (JSON, códigos, URLs). Quien no es desarrollador ve un mensaje en
+   * español; un mensaje que ya es humano (p. ej. «No hay existencias suficientes…») se muestra tal cual. El detalle técnico solo lo ve
+   * `es_desarrollador()`.
+   */
+  errorSync(raw: string | null): string {
+    const t = (raw ?? '').trim();
+    if (!t) return '';
+    if (this.user.esDesarrollador()) return t;
+    const tecnico = /[{}[\]]|https?:|exception|traceback|sqlstate|\bPGRST|\bHTTP\s*\d{3}|\berror[:_ ]|\bcode\b|stack|undefined|null\b/i.test(t) || t.length > 220;
+    return tecnico ? this.i18n.t('No se pudo sincronizar con Odoo. Tecnología ya lo está revisando.') : t;
+  }
+
   estadoSync(e: string | null): string {
     return e ? this.i18n.t(ESTADOS_SYNC[e] ?? e) : '—';
   }
