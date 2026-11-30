@@ -162,6 +162,9 @@ export interface OdooStockDisponibleBodega {
   homologada: boolean;
   contingencia: boolean;
   consultado_en: string | null;
+  /** El backend respondió con stock de SGC por contingencia o por Odoo caído (modo degradado). */
+  aviso?: 'contingencia' | 'degradado';
+  degradado?: boolean;
   almacen?: { nombre: string; codigo_odoo: string | null; location_id: OdooId | null; warehouse_id: OdooId | null };
   filas: OdooStockDisponibleFila[];
 }
