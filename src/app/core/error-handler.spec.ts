@@ -4,12 +4,6 @@ import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { AppErrorHandler } from './error-handler';
 import { SupabaseService } from './services/supabase.service';
-import { reloadForNewVersion } from '../../shared/utils/chunk-reload.util';
-
-vi.mock('../../shared/utils/chunk-reload.util', async (orig) => ({
-  ...(await orig<typeof import('../../shared/utils/chunk-reload.util')>()),
-  reloadForNewVersion: vi.fn(),
-}));
 
 describe('AppErrorHandler — fallos de red', () => {
   let rpc: ReturnType<typeof vi.fn>;
@@ -58,9 +52,12 @@ describe('AppErrorHandler — fallos de red', () => {
   });
 
   it('"Failed to fetch dynamically imported module" sigue yendo por chunk-reload', async () => {
+    // Marca anti-bucle reciente: reloadForNewVersion no llega a location.reload en el test.
+    sessionStorage.setItem('sgc:chunk-reload-at', String(Date.now()));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     TestBed.inject(AppErrorHandler).handleError(new TypeError('Failed to fetch dynamically imported module: x.js'));
     await flush();
-    expect(reloadForNewVersion).toHaveBeenCalled();
+    expect(String(warn.mock.calls[0]?.[0])).toContain('Módulo desactualizado');
     expect(rpc).not.toHaveBeenCalled();
   });
 });
