@@ -4,7 +4,7 @@ import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { textoDeAdjunto, tipoDeAdjunto } from "../_shared/adjunto-texto.ts";
 import { cuerpoErrorIA, envolverServe, ErrorIA, llamarAnthropic as llamarAnthropicIA, registrarFalloIA } from "../_shared/anthropic.ts";
 import { envRequerido } from "../_shared/env.ts";
-import { construirPromptUsuario, parsearResumen, SYSTEM, type Any, type ContextoReporte } from "./resumidor.ts";
+import { construirPromptUsuario, mimeImagenPorBytes, parsearResumen, SYSTEM, type Any, type ContextoReporte } from "./resumidor.ts";
 
 // ============================================================================
 // DB6 (Ronda DB) — Convierte un reporte de Soporte en (a) nota de ronda lista
@@ -108,9 +108,11 @@ Deno.serve(envolverServe("resumir-reporte", async (req) => {
       const { data: blob } = await svc.storage.from("reportes").download(f.storage_path);
       if (!blob) continue;
       const bytes = new Uint8Array(await blob.arrayBuffer());
+      // Hotfix 30-nov: el tipo sale de los bytes, no de la extensión (un PNG guardado como .jpg tumbaba todo el resumen).
+      const mime = mimeImagenPorBytes(bytes);
+      if (!mime) continue;
       let bin = "";
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-      const mime = f.storage_path.endsWith(".png") ? "image/png" : f.storage_path.endsWith(".webp") ? "image/webp" : "image/jpeg";
       imagenes.push({ type: "image", source: { type: "base64", media_type: mime, data: btoa(bin) } });
     } catch { /* foto ilegible: el resumen sale sin ella */ }
   }

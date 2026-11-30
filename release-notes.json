@@ -6955,6 +6955,26 @@
       "cambios": [
         { "t": "nuevo", "m": "Tecnología", "d": "En Tecnología › Conciliación con Odoo, cada hallazgo abierto tiene un botón «Justificar»: explicas qué pasó y por qué es aceptable (mínimo 15 caracteres), el hallazgo queda resuelto y la conciliación ya no lo vuelve a abrir. Queda registrado quién lo justificó y cuándo, y se puede deshacer." }
       ]
+    },
+    "1.238.1": {
+      "titulo": "Resumir para ronda con fotos PNG, Cambiar artículo visible en el avance y stock correcto al elegir almacén",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Soporte",
+          "d": "«Resumir para ronda» ya funciona con reportes cuya foto es un PNG guardado como .jpg; antes la IA rechazaba el resumen completo."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Al cambiar el artículo de un renglón de una requisición, «Avance de despacho» y «Crear conduce desde esta requisición» ahora muestran y usan el artículo nuevo; antes seguían con el pedido."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "En la aprobación de una requisición, el «Stock» de cada renglón ya no puede mostrar el de otro almacén al cambiar el almacén de despacho."
+        }
+      ]
     }
   }
 }

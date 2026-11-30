@@ -648,10 +648,13 @@ export class Requisiciones implements OnInit {
     if (!bodegaId) { this.stockMap.set({}); return; }
     try {
       const map = await this.stockService.getMapByBodega(bodegaId);
-      this.stockMap.set(map);
       this.stockCache.update((c) => ({ ...c, [bodegaId]: map })); // BS1 — reutiliza para la cobertura
+      // Hotfix 30-nov (reporte de Raykler: «Stock: 4 u» con Bodega Central elegida, hay 26): loadStock se dispara al abrir
+      // (almacén por defecto) y otra vez al elegir otro almacén; si la respuesta del primero llegaba DESPUÉS, pisaba el
+      // stock del almacén ya elegido. Solo se pinta si el almacén sigue siendo el elegido.
+      if (bodegaId === this.bodegaId()) this.stockMap.set(map);
     } catch {
-      this.stockMap.set({});
+      if (bodegaId === this.bodegaId()) this.stockMap.set({});
     }
   }
 
