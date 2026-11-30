@@ -9344,5 +9344,16 @@
   "Consultando Odoo…": "Checking Odoo…",
   "Tiene una devolución en Odoo: las cantidades son las despachadas.": "There is a return in Odoo: quantities shown are the dispatched ones.",
   "No se pudo descargar la foto. Reintenta.": "Could not download the photo. Try again.",
-  "No se pudo descargar la imagen. Reintenta.": "Could not download the image. Try again."
+  "No se pudo descargar la imagen. Reintenta.": "Could not download the image. Try again.",
+  "Secciones ocultas": "Hidden sections",
+  "Oculta": "Hidden",
+  "Visible": "Visible",
+  "Secciones del Dashboard": "Dashboard sections",
+  "Elige qué secciones ves en el Inicio. También puedes ocultarlas con el botón «Ocultar» de cada una.": "Choose which sections you see on the Home screen. You can also hide them with each section's «Hide» button.",
+  "Aún no hay movimiento hoy": "No activity yet today",
+  "Esquema de posiciones relativas (el mapa no está disponible ahora).": "Schematic of relative positions (the map is not available right now).",
+  "última": "last",
+  "Mapa de la flota": "Fleet map",
+  "Cargando mapa…": "Loading map…",
+  "Sin posición hace": "No position for"
 }
