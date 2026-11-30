@@ -6943,6 +6943,12 @@
         { "t": "nuevo", "m": "Dashboard", "d": "Para administración, una tarjeta «Conduces atascados» cuenta los conduces con 3 días o más sin confirmar y abre su listado." },
         { "t": "arreglo", "m": "Inventario", "d": "Si dos personas despachaban el mismo traslado a la vez podía crearse un movimiento duplicado en Odoo; ahora queda uno solo y el otro se cancela." }
       ]
+    },
+    "1.237.1": {
+      "titulo": "El artículo reemplazado en una requisición se ve al instante",
+      "cambios": [
+        { "t": "arreglo", "m": "Inventario", "d": "Al cambiar el artículo de un renglón de una requisición aprobada, «Renglones» y «Avance de despacho» ya muestran el artículo nuevo sin tener que cerrar y volver a abrir; el texto original queda como «pidió: …»." }
+      ]
     }
   }
 }
