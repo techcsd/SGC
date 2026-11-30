@@ -438,6 +438,7 @@ export class Shell implements OnInit {
         { label: 'Sincronización con Odoo', route: '/tecnologia/odoo-sync', soloTecnologia: true },
         { label: 'Conciliación con Odoo', route: '/tecnologia/odoo-conciliacion', soloTecnologia: true }, // DS-13
         { label: 'Homologación con Odoo', route: '/tecnologia/odoo-homologacion', soloTecnologia: true }, // DS-05/06
+        { label: 'Fuente de datos (SGC u Odoo)', route: '/tecnologia/odoo-fuente', soloTecnologia: true }, // EC / #374
       ],
     },
     {

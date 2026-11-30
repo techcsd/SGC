@@ -91,6 +91,13 @@
 
     <!-- KPI cards — Q3: cada número abre su listado (drill-down filtrado) -->
     <div class="kpi-grid">
+      @if (isAdmin() && conducesAtascados() > 0) {
+        <a class="kpi-card kpi-card--danger kpi-card--link" routerLink="/admin/conduces-huerfanos">
+          <span class="kpi-label">{{ 'Conduces atascados' | t }}</span>
+          <span class="kpi-value" [appCountUp]="conducesAtascados()"></span>
+          <span class="kpi-sub">{{ '3 días o más sin confirmar' | t }}</span>
+        </a>
+      }
       @if (canSee('inventario')) {
         <a class="kpi-card kpi-card--primary kpi-card--link" routerLink="/inventario/articulos">
           <span class="kpi-label">{{ 'Valor de inventario' | t }}</span>

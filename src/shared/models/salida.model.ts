@@ -16,6 +16,8 @@ export interface DetalleSalida {
   cantidad_recibida: number | null;
   /** Motivo del faltante capturado por el receptor (recepción por excepción). */
   faltante_motivo?: 'no_llego' | 'de_menos' | 'danado' | null;
+  /** Foto de evidencia de la línea dañada (bucket `conduces`). */
+  faltante_foto_path?: string | null;
   /** Talla indicada para artículos EPP con requiere_talla (se muestra en el conduce). */
   talla?: string | null;
   /** BM5 — con qué unidad se capturó (ej. 'atado') y su factor; cantidad SIEMPRE en base. */

@@ -147,11 +147,25 @@ export async function crearTraslado(c: LlamadorOdoo, e: EntradaTraslado): Promis
         company_id: e.companyId,
       }]),
     }]);
+    // Doble despacho concurrente: dos llamadas simultáneas pueden pasar el `buscar` a la vez y crear dos pickings con el mismo origin.
+    // Se re-busca: gana el de MENOR id (las dos llamadas eligen el mismo, de forma determinista) y el otro, si es el mío, se cancela.
+    const vivos = await pickingsVivosPorOrigin(c, origin);
+    const ganador = vivos[0];
+    if (ganador && ganador.id !== id) {
+      try { await c.call("stock.picking", "action_cancel", [[id]]); } catch { /* best-effort: el sync de conciliación lo reporta si queda vivo */ }
+      return { pickingId: ganador.id, nombre: ganador.name, estado: ganador.state, reutilizado: true };
+    }
     const [p] = await c.call("stock.picking", "read", [[id]], { fields: ["name", "state"] });
     return { pickingId: id, nombre: p.name, estado: p.state, reutilizado: false };
   } catch (err) {
     throw traducirErrorOdoo(err);
   }
+}
+
+/** Pickings NO cancelados con ese origin, del más antiguo (menor id) al más nuevo. */
+async function pickingsVivosPorOrigin(c: LlamadorOdoo, origin: string): Promise<Array<{ id: number; name: string; state: string }>> {
+  const r = await c.call("stock.picking", "search_read", [[["origin", "=", origin], ["state", "!=", "cancel"]]], { fields: ["name", "state"], limit: 10, order: "id asc" });
+  return Array.isArray(r) ? r.filter((x: Any) => x.state !== "cancel").map((x: Any) => ({ id: x.id, name: x.name, state: x.state })) : [];
 }
 
 // ── Validar (Odoo 17: sin stock.immediate.transfer) ────────────────────────

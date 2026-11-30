@@ -1,0 +1,26 @@
+# Release 1.237.0
+- Equipo/tester: Claude Code (sesión de la ronda EC2, pendientes de PROMPT-160) con instrucción de Xaviel
+- Qué cambia: ver `release-notes.json` web.1.237.0 — pantalla Tecnología › Fuente de datos (SGC u Odoo); foto por línea «Dañado» al recibir un conduce; anular un conduce despachado ya publicado en Odoo (la devolución la hace el sync); tarjeta «Conduces atascados» para admin; arreglo del doble despacho concurrente en `crearTraslado`.
+- Qué se probó (app local → backend de dev, usuario QA de Tecnología, Chromium y Firefox):
+  - Fuente de datos: 3 dominios, confirmación antes de pasar a Odoo, cancelar no cambia nada, cambiar y volver persiste en el servidor.
+  - Conduce: «Dañado» muestra el control de foto, la foto se ve en vista previa y se puede quitar; cambiar de motivo lo oculta (sin confirmar el cierre).
+  - Dashboard: tarjeta «Conduces atascados» con el conteo del servidor (RPC simulado en el navegador) y enlace a /admin/conduces-huerfanos.
+  - Descarga REAL contra el Storage de dev: el visor de fotos baja el archivo sin abrir ventana (foto de una salida que existe en Storage).
+  - Tema OSCURO real (cambiado desde Configuración y guardado): paleta oscura de la animación en Dashboard, Flota e Inventario, sin scroll horizontal. Preferencia restaurada a claro.
+  - Dos sesiones del mismo usuario: ocultar «Flujo de pedidos» en una se ve oculto en la otra tras recargar y vuelve al restaurar.
+  - SQL `anular_conduce`: en dev, dentro de una transacción con rollback, un conduce despachado con eventos completados se anula y el trigger encola la revisión 4 en `pendiente` (la devolución del sync). El conduce real quedó intacto.
+  - Deno: prueba de dos llamadas concurrentes a `crearTraslado` (falla sin el arreglo, pasa con él): 604 pasados, 0 fallos. `ng test` 557 pasados. Build con todos los guards.
+  - Simulación en prod, solo lectura, de las 156 salidas históricas con cantidad NULL: hoy hay 6 salidas reales en `entregado_incompleto`, las 6 con faltante real y 0 candidatas con NULL; no hay nada que corregir.
+- Versión de origen (si se prueba una actualización): 1.236.1
+- Resultado: OK
+- Fecha: 2026-11-30
+- OK: Xaviel autorizó resolver todos los pendientes y llevarlos a prod si las pruebas salían bien («prueba todo, haz todo by urself, no dejes nada pendiente») 2026-11-30
+- [x] Build y tests (build con guards, ng test 557, Deno 604/0)
+- [x] Pantalla Fuente de datos — Chromium y Firefox contra dev con login
+- [x] Foto por línea «Dañado» — Chromium y Firefox
+- [x] Tarjeta «Conduces atascados» — Chromium y Firefox
+- [x] Descarga real contra el Storage de dev — Chromium y Firefox
+- [x] Tema oscuro real y dos sesiones — Chromium y Firefox
+- [x] `anular_conduce` con A publicado, con rollback en dev
+- [ ] Odoo real: la devolución del sync tras anular y el doble despacho concurrente solo tienen pruebas automáticas (sin credenciales de un Odoo de pruebas en este entorno); Maps con la key de prod
+Probado por: Claude Code (sesión asistida, ronda EC2) · 2026-11-30
