@@ -63,6 +63,9 @@ export class FlotaMapa implements AfterViewInit, OnDestroy {
   async ngAfterViewInit() {
     await esperarVisible();
     if (this.destruido) return;
+    // Google NO lanza error si la key no sirve para este dominio (referrer) o está mal: llama a este callback global y deja un mapa
+    // en blanco. Se trata igual que «no disponible» → el padre muestra la retícula.
+    (window as Window & { gm_authFailure?: () => void }).gm_authFailure = () => { if (!this.destruido) this.noDisponible.emit(); };
     try {
       await this.loader.load();
     } catch {

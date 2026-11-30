@@ -26,11 +26,24 @@ function resumen(n: number, edadMin: number) {
 }
 
 async function entrar(page: Page) {
+  // el logo animado de arranque tapa los clics unos segundos: se apaga (preferencia del dispositivo) para la prueba
+  await page.addInitScript(() => { try { localStorage.setItem('sgc_logo_al_refrescar', '0'); } catch { /* sin storage */ } });
   await page.goto(`${BASE}/auth`);
   await page.locator('#email').fill(EMAIL);
   await page.locator('#password').fill(PASSWORD);
   await page.locator('button[type="submit"]').click();
   await page.waitForURL('**/dashboard', { timeout: 40_000 });
+  await despejar(page);
+}
+
+/** Cierra avisos que tapan la pantalla al entrar (novedades de versión, logo de arranque). */
+async function despejar(page: Page) {
+  for (let i = 0; i < 4; i++) {
+    const velo = page.locator('.novedades__velo, .lr, .language-onboarding, app-language-onboarding [role="dialog"]').first();
+    if (!(await velo.isVisible().catch(() => false))) { await page.waitForTimeout(600); if (!(await velo.isVisible().catch(() => false))) return; }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(500);
+  }
 }
 
 async function simular(page: Page, n: number, edadMin: number) {
@@ -49,11 +62,17 @@ test.describe('Dashboard (EC)', () => {
     ] as const;
     await expect(page.locator('.tv')).toBeVisible();
     // «Hoy, en vivo» completa
-    await page.locator('.tv__head app-seccion-ocultar button').click();
+    // se espera la respuesta del servidor: recargar con la petición en vuelo la cancelaría (no es lo que se prueba)
+    await Promise.all([
+      page.waitForResponse((r) => r.url().includes('set_mi_preferencia') && r.ok()),
+      page.locator('.tv__head app-seccion-ocultar button').click(),
+    ]);
     await expect(page.locator('.tv')).toHaveCount(0);
     await expect(page.locator('.secciones-ocultas__boton')).toHaveCount(1);
     await page.reload();
-    await expect(page.locator('.tv')).toHaveCount(0); // persiste
+    await despejar(page);
+    await expect(page.locator('.secciones-ocultas__boton')).toHaveCount(1); // persiste (viene del servidor)
+    await expect(page.locator('.tv')).toHaveCount(0);
     await page.locator('.secciones-ocultas__boton', { hasText: 'Hoy, en vivo' }).click();
     await expect(page.locator('.tv')).toBeVisible();
     // bloques internos
@@ -85,6 +104,25 @@ test.describe('Dashboard (EC)', () => {
         }
       }
       await page.locator('.tv__bloque', { hasText: 'Flota en vivo' }).screenshot({ path: `qa/mock/capturas/flota-${n}.png` });
+    });
+  }
+
+  for (const n of [1, 5]) {
+    test(`sin Google Maps (bloqueado): retícula esquemática con ${n} vehículo(s), etiquetas dentro`, async ({ page }) => {
+      await page.route('**/maps.googleapis.com/**', (r) => r.abort());
+      await simular(page, n, 3);
+      await entrar(page);
+      const svg = page.locator('svg.tv__mapa');
+      await expect(svg).toBeVisible({ timeout: 20_000 });
+      const caja = (await svg.boundingBox())!;
+      const textos = svg.locator('text.tv__veh-label');
+      expect(await textos.count()).toBe(n);
+      for (let i = 0; i < n; i++) {
+        const b = (await textos.nth(i).boundingBox())!;
+        expect(b.x).toBeGreaterThanOrEqual(caja.x - 1);
+        expect(b.x + b.width).toBeLessThanOrEqual(caja.x + caja.width + 1);
+      }
+      await svg.screenshot({ path: `qa/mock/capturas/reticula-${n}.png` });
     });
   }
 
