@@ -23,13 +23,26 @@ describe('AppErrorHandler — fallos de red', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    sessionStorage.removeItem('sgc:chunk-reload-at');
+    window.dispatchEvent(new Event('pageshow'));
+  });
 
   const flush = () => new Promise((r) => setTimeout(r, 0));
 
   it('no reporta un NetworkError de fetch sin conexión', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     TestBed.inject(AppErrorHandler).handleError(new TypeError('NetworkError when attempting to fetch resource.'));
+    await flush();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('no reporta el NetworkError de un fetch abortado al salir/recargar la página', async () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const handler = TestBed.inject(AppErrorHandler);
+    window.dispatchEvent(new Event('pagehide'));
+    handler.handleError(new TypeError('NetworkError when attempting to fetch resource.'));
     await flush();
     expect(rpc).not.toHaveBeenCalled();
   });

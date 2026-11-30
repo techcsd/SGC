@@ -7,6 +7,14 @@ import { isChunkLoadError, reloadForNewVersion } from '../../shared/utils/chunk-
 // import dinámico fallido (eso lo maneja chunk-reload antes de llegar aquí).
 const RED_RE = /NetworkError when attempting to fetch resource|Failed to fetch(?! dynamically)|^Load failed$|The network connection was lost/i;
 
+// Al salir/recargar, Firefox aborta los fetch en curso con "NetworkError…"
+// aunque haya conexión: eso no es un bug. pageshow lo rearma (bfcache).
+let saliendoDePagina = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => (saliendoDePagina = true));
+  window.addEventListener('pageshow', () => (saliendoDePagina = false));
+}
+
 export function esFalloDeRedTransitorio(error: unknown): boolean {
   if (!error || typeof error !== 'object') return false;
   const e = error as { message?: unknown; cause?: { message?: unknown } };
@@ -37,12 +45,12 @@ export class AppErrorHandler implements ErrorHandler {
       reloadForNewVersion();
       return;
     }
-    // Fallo de red (corte de conexión, no un bug): sin conexión no se reporta;
-    // con conexión se reporta marcado como tipo 'red' (una caída real de
-    // Supabase no se esconde; la firma ya deduplica por sesión).
+    // Fallo de red (corte de conexión o fetch abortado al salir, no un bug):
+    // sin conexión o saliendo de la página no se reporta; si no, se reporta
+    // marcado como tipo 'red' (una caída real de Supabase no se esconde).
     const red = esFalloDeRedTransitorio(error);
-    if (red && navigator.onLine === false) {
-      console.warn('[sgc] Fallo de red sin conexión — no se reporta.', error);
+    if (red && (navigator.onLine === false || saliendoDePagina)) {
+      console.warn('[sgc] Fallo de red sin conexión o al salir — no se reporta.', error);
       return;
     }
     console.error(error);

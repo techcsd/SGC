@@ -6931,7 +6931,7 @@
     "1.236.1": {
       "titulo": "Los cortes de conexión ya no se reportan como errores de la app",
       "cambios": [
-        { "t": "arreglo", "m": "Tecnología", "d": "Un fallo de red mientras el equipo está sin conexión (por ejemplo «NetworkError when attempting to fetch resource») ya no llega al panel de errores como si fuera un bug. Si ocurre con conexión, se sigue reportando, marcado como fallo de red." }
+        { "t": "arreglo", "m": "Tecnología", "d": "Un fallo de red mientras el equipo está sin conexión (por ejemplo «NetworkError when attempting to fetch resource») ya no llega al panel de errores como si fuera un bug cuando el equipo está sin conexión o cuando la petición se cortó al salir o recargar la página. En cualquier otro caso se sigue reportando, marcado como fallo de red." }
       ]
     }
   }
