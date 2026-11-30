@@ -306,14 +306,57 @@
     </fieldset>
 
     <div class="conduce-cierre__items">
-      <span class="conduce-cierre__items-label">{{ 'Cantidades recibidas' | t }}</span>
-      @for (it of itemsCierre(); track it.detalle_id; let i = $index) {
-        <div class="conduce-cierre__item">
-          <span class="conduce-cierre__item-name">{{ it.nombre }}</span>
-          <span class="conduce-cierre__item-env">{{ 'de' | t }} {{ it.cantidad }}</span>
-          <input type="number" min="0" [max]="it.cantidad" [value]="it.cantidad_recibida"
-            (input)="updateRecibida(i, $any($event.target).value)" aria-label="{{ 'Cantidad recibida' | t }}" />
-        </div>
+      <span class="conduce-cierre__items-label">{{ 'Estado de lo recibido' | t }}</span>
+      <div class="conduce-cierre__modo" role="group" [attr.aria-label]="'Estado de lo recibido' | t">
+        <button type="button" class="conduce-cierre__modo-btn conduce-cierre__modo-btn--ok"
+          [class.is-active]="!hayFaltantes()" [attr.aria-pressed]="!hayFaltantes()" (click)="hayFaltantes.set(false)">
+          <app-icon name="check" [size]="18" /> {{ 'Recibí todo completo' | t }}
+        </button>
+        <button type="button" class="conduce-cierre__modo-btn conduce-cierre__modo-btn--falta"
+          [class.is-active]="hayFaltantes()" [attr.aria-pressed]="hayFaltantes()" (click)="hayFaltantes.set(true)">
+          <app-icon name="alert-triangle" [size]="18" /> {{ 'Hubo faltantes' | t }}
+        </button>
+      </div>
+
+      @if (!hayFaltantes()) {
+        <p class="conduce-cierre__resumen">
+          {{ itemsCierre().length }} {{ 'artículos' | t }} · {{ 'todo OK' | t }}
+        </p>
+      } @else {
+        <p class="conduce-cierre__hint">{{ 'Marca solo las líneas que fallaron. El resto se da por recibido completo.' | t }}</p>
+        @for (it of itemsCierre(); track it.detalle_id; let i = $index) {
+          <div class="conduce-cierre__linea" [class.is-falla]="it.falla">
+            <div class="conduce-cierre__item">
+              <span class="conduce-cierre__item-name">{{ it.nombre }}</span>
+              <span class="conduce-cierre__item-env">{{ 'enviado' | t }}: {{ it.cantidad }}</span>
+              <button type="button" class="conduce-cierre__falla-btn" [class.is-active]="it.falla"
+                [attr.aria-pressed]="it.falla" (click)="toggleFalla(i)">
+                {{ (it.falla ? 'Falló' : 'OK') | t }}
+              </button>
+            </div>
+            @if (it.falla) {
+              <div class="conduce-cierre__detalle">
+                <label class="conduce-cierre__faltaron" [attr.for]="'cc-falt-' + i">
+                  {{ 'Faltaron' | t }}
+                  <input [id]="'cc-falt-' + i" type="number" inputmode="numeric" min="1" [max]="it.cantidad"
+                    [value]="it.faltante" (input)="setFaltante(i, $any($event.target).value)" />
+                  {{ 'de' | t }} {{ it.cantidad }}
+                </label>
+                <div class="conduce-cierre__motivos" role="group" [attr.aria-label]="'Motivo del faltante' | t">
+                  <button type="button" class="conduce-cierre__chip" [class.is-active]="it.motivo === 'no_llego'"
+                    [attr.aria-pressed]="it.motivo === 'no_llego'" (click)="setMotivo(i, 'no_llego')">{{ 'No llegó' | t }}</button>
+                  <button type="button" class="conduce-cierre__chip" [class.is-active]="it.motivo === 'de_menos'"
+                    [attr.aria-pressed]="it.motivo === 'de_menos'" (click)="setMotivo(i, 'de_menos')">{{ 'Llegó de menos' | t }}</button>
+                  <button type="button" class="conduce-cierre__chip" [class.is-active]="it.motivo === 'danado'"
+                    [attr.aria-pressed]="it.motivo === 'danado'" (click)="setMotivo(i, 'danado')">{{ 'Dañado' | t }}</button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+        <p class="conduce-cierre__resumen" [class.conduce-cierre__resumen--falta]="lineasConFalla().length > 0">
+          {{ lineasConFalla().length }} {{ 'de' | t }} {{ itemsCierre().length }} {{ 'líneas con faltante' | t }}
+        </p>
       }
     </div>
 
@@ -531,7 +574,7 @@
                 [class.conduce__short]="q.recibida.valor !== null && q.recibida.valor < (q.despachada.valor ?? item.cantidad)"
                 [class.conduce__diff]="q.recibida.difiere"
                 [attr.title]="q.recibida.difiere ? tituloSgc(q.recibida.sgc) : null"
-              >{{ q.recibida.valor ?? '—' }}@if (q.recibida.difiere) { <span class="conduce__sr">{{ tituloSgc(q.recibida.sgc) }}</span> }</td>
+              >{{ q.recibida.valor ?? '—' }}@if (q.recibida.difiere) { <span class="conduce__sr">{{ tituloSgc(q.recibida.sgc) }}</span> }@if (item.faltante_motivo) { <small> ({{ (item.faltante_motivo === 'no_llego' ? 'No llegó' : item.faltante_motivo === 'de_menos' ? 'Llegó de menos' : 'Dañado') | t }})</small> }</td>
             }
             <td>{{ item.articulo?.unidad ?? '—' }}</td>
           </tr>
