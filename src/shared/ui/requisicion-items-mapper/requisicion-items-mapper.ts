@@ -8,6 +8,8 @@ import { QtyStepper } from '../qty-stepper/qty-stepper';
 import { Icon } from '../icon/icon';
 import { mejorCoincidenciaArticulo } from '../../utils/articulo-match.util';
 import { RequisicionAvanceItem } from '../../services/solicitudes-material.service';
+import { ModoRenglon } from '../../utils/requisicion-modo.util';
+import { TranslatePipe } from '../../i18n/translate.pipe';
 
 /** AT7 — un renglón de la requisición mapeado al catálogo durante la aprobación.
  *  `match_source`: 'origen' (venía del catálogo desde la app), 'sugerido' (fuzzy —
@@ -30,6 +32,8 @@ export interface ReqItemMap {
   solicitado?: number;
   despachado?: number;
   cubierto?: number;
+  // ED18 — «despachar» (del almacén, defecto) | «comprar» (va completo a la solicitud de compra).
+  modo?: ModoRenglon;
 }
 
 /** AT7 — mapea los renglones de una requisición al catálogo, con preselección del
@@ -43,7 +47,7 @@ export interface ReqItemMap {
  *  guarda la última lista y la envía a `aprobar_requisicion`. */
 @Component({
   selector: 'app-requisicion-items-mapper',
-  imports: [DecimalPipe, ArticuloPicker, QtyStepper, Icon],
+  imports: [DecimalPipe, ArticuloPicker, QtyStepper, Icon, TranslatePipe],
   templateUrl: './requisicion-items-mapper.html',
   styleUrl: './requisicion-items-mapper.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -59,6 +63,9 @@ export class RequisicionItemsMapper {
    *  cubierto por material llegado a la obra), no con el solicitado — era la causa del
    *  reporte #e665fd63: Raykler veía 200 cuando el pendiente real era 185. */
   avance = input<RequisicionAvanceItem[]>([]);
+
+  /** ED18 — muestra el selector «Del almacén / Comprar» por renglón y los atajos (solo la bandeja de Requisiciones). */
+  permitirComprar = input(false);
 
   itemsChange = output<ReqItemMap[]>();
 
@@ -140,6 +147,17 @@ export class RequisicionItemsMapper {
         };
       }),
     );
+  }
+
+  /** ED18 — cambia el modo de un renglón. */
+  setModo(index: number, modo: string) {
+    const m: ModoRenglon = modo === 'comprar' ? 'comprar' : 'despachar';
+    this.commit(this.items().map((it, i) => (i === index ? { ...it, modo: m } : it)));
+  }
+
+  /** ED18 — atajo: todos los renglones al mismo modo. */
+  setTodos(modo: ModoRenglon) {
+    this.commit(this.items().map((it) => ({ ...it, modo })));
   }
 
   updateCantidad(index: number, value: number | string) {

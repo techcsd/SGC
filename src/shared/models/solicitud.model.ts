@@ -99,6 +99,10 @@ export interface AprobacionRequisicionResultado {
   solicitud_compra_id: string | null;
   despachado_total: number;
   faltante_total: number;
+  /** ED18 — cantidad enviada a compra por renglones marcados «Comprar» (el resto del faltante es de lo despachado). */
+  a_compra_total?: number;
+  renglones_comprar?: number;
+  renglones_despachar?: number;
 }
 
 export interface SolicitudMaterialFormData {

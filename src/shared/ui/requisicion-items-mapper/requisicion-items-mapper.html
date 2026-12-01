@@ -1,3 +1,10 @@
+@if (permitirComprar() && items().length) {
+  <!-- ED18 — atajos: todo a compra / todo del almacén -->
+  <div class="req-map-row__desc">
+    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="setTodos('comprar')">{{ 'Todo a compra' | t }}</button>
+    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="setTodos('despachar')">{{ 'Todo del almacén' | t }}</button>
+  </div>
+}
 @for (item of items(); track $index) {
   <div class="req-map-row" [class.req-map-row--pendiente]="item.cantidad === 0">
     <div class="req-map-row__desc">
@@ -19,7 +26,16 @@
         <span class="req-map-row__tag req-map-row__tag--cubierto">Cubierto {{ item.cubierto | number:'1.0-2' }}</span>
         <span class="req-map-row__desglose">Pedido {{ item.solicitado | number:'1.0-2' }} · cubierto {{ item.cubierto | number:'1.0-2' }}@if ((item.despachado ?? 0) > 0) { · despachado {{ item.despachado | number:'1.0-2' }}} · a despachar {{ item.cantidad | number:'1.0-2' }}</span>
       }
-      @if (stockOf(item.articulo_id) !== null) {
+      @if (permitirComprar()) {
+        <!-- ED18 — de dónde sale este renglón: del almacén (se despacha lo que haya) o directo a compra -->
+        <select class="req-map-row__tag" [value]="item.modo === 'comprar' ? 'comprar' : 'despachar'"
+                [attr.aria-label]="'Origen del renglón' | t"
+                (change)="setModo($index, $any($event.target).value)">
+          <option value="despachar">{{ 'Del almacén' | t }}</option>
+          <option value="comprar">{{ 'Comprar' | t }}</option>
+        </select>
+      }
+      @if (stockOf(item.articulo_id) !== null && item.modo !== 'comprar') {
         <span class="req-map-row__stock">Stock: {{ stockOf(item.articulo_id) | number:'1.0-2' }}{{ item.unidad ? ' ' + item.unidad : '' }}</span>
       }
     </div>
