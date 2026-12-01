@@ -1,6 +1,6 @@
 // Mis tareas — la recarga por realtime es silenciosa (no vuelve al skeleton,
 // no borra la lista si falla) y no se suscribe si el componente ya se destruyó.
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixtureAutoDetect, TestBed } from '@angular/core/testing';
 import { describe, it, expect, vi } from 'vitest';
 import { MisTareas } from './mis-tareas';
 import { TareasService } from '../../../../shared/services/tareas.service';
@@ -27,6 +27,8 @@ function setup(getAsignadasA: (id: string) => Promise<Tarea[]>) {
       },
       { provide: UserService, useValue: { profile: () => ({ id: 'u1' }) } },
       { provide: NotificacionesService, useValue: { refresh: () => {} } },
+      // ngOnInit lo llama el test; sin esto Angular (zoneless) lo corre otra vez solo.
+      { provide: ComponentFixtureAutoDetect, useValue: false },
     ],
   });
   // Solo probamos la lógica del componente: sin plantilla no se monta el
