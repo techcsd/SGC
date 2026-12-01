@@ -62,3 +62,29 @@ export function mismaBase(urlA: string, urlB: string): boolean {
   const n = (u: string) => u.trim().replace(/\/+$/, "").toLowerCase();
   return n(urlA) === n(urlB);
 }
+
+export interface FilaDevRef { id: string; origen: string; origen_ref: string | null; estado: string }
+
+/**
+ * Choques por (origen, origen_ref) entre lo que se va a copiar a dev y lo que dev ya tiene con OTRO id
+ * (p. ej. el barrido: dev y prod lo crean el mismo dia con la misma referencia; el indice unico rechazaba TODO el lote
+ * y el espejo quedaba trabado). Si el duplicado de dev sigue 'nueva' (nadie lo trabajo) se retira y entra la fila de prod
+ * (prod es la fuente: de ahi se sincroniza el estado). Si dev ya lo avanzo, se omite la fila de prod (se avisa).
+ */
+export function resolverChoquesPorRef(
+  filas: Array<{ id: string; origen: string; origen_ref: string | null }>,
+  devExistentes: FilaDevRef[],
+): { insertar: string[]; borrarEnDev: string[]; omitidas: { id: string; motivo: string }[] } {
+  const porRef = new Map<string, FilaDevRef>();
+  for (const d of devExistentes) if (d.origen_ref) porRef.set(`${d.origen}|${d.origen_ref}`, d);
+  const insertar: string[] = [];
+  const borrarEnDev: string[] = [];
+  const omitidas: { id: string; motivo: string }[] = [];
+  for (const f of filas) {
+    const d = f.origen_ref ? porRef.get(`${f.origen}|${f.origen_ref}`) : undefined;
+    if (!d || d.id === f.id) { insertar.push(f.id); continue; }
+    if (d.estado === 'nueva') { borrarEnDev.push(d.id); insertar.push(f.id); }
+    else omitidas.push({ id: f.id, motivo: `dev ya trabaja la misma referencia (${d.estado})` });
+  }
+  return { insertar, borrarEnDev, omitidas };
+}

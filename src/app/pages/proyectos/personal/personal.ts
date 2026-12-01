@@ -17,6 +17,8 @@ import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawe
 import { StaggerDirective } from '../../../../shared/motion/stagger.directive';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
+import { VetoPersonalService } from '../../../../shared/services/veto-personal.service';
+import { VetoAccionDrawer } from '../../../../shared/components/veto/veto-accion-drawer';
 
 interface PapeleraRow {
   id: string;
@@ -42,7 +44,7 @@ function norm(s: string | null | undefined): string {
 /** AR1 — Listado de Personal de obra (filtros por obra/cargo/nacionalidad/estado). */
 @Component({
   selector: 'app-personal-obra',
-  imports: [FormsModule, Skeleton, RouterLink, FilterSelect, Icon, FormDrawer, StaggerDirective, TranslatePipe],
+  imports: [FormsModule, Skeleton, RouterLink, FilterSelect, Icon, FormDrawer, StaggerDirective, TranslatePipe, VetoAccionDrawer],
   templateUrl: './personal.html',
   styleUrl: './personal.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -263,7 +265,22 @@ export class PersonalObraLista implements OnInit {
     return `${(p.nombre?.[0] ?? '')}${(p.apellido?.[0] ?? '')}`.toUpperCase() || '?';
   }
 
+  // ED — veto: insignia VETADO por ficha y acción «Vetar» (solo proyectos.vetos = operar).
+  private vetoSvc = inject(VetoPersonalService);
+  vetoDe = (id: string) => this.vetoSvc.vetoDe(id);
+  vetadosCount = computed(() => this.vetoSvc.vetadosActivos().length);
+  puedeVetar = computed(() => this.userService.puedeVetar());
+  vetarCtx = signal<PersonalObra | null>(null);
+  async vetoHecho() {
+    this.vetarCtx.set(null);
+    await this.cargarVetados();
+  }
+  private async cargarVetados() {
+    try { await this.vetoSvc.cargarVetadosActivos(); } catch { /* sin permiso de lectura: sin insignias */ }
+  }
+
   async ngOnInit() {
+    void this.cargarVetados();
     this.loading.set(true);
     this.error.set('');
     // DN-24 — deep-link desde Proyectos › Cargos ("cuántas personas tienen

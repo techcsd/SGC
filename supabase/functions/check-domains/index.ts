@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import { envRequerido } from "../_shared/env.ts";
 
 // Y17 — check-domains (SGC-CSI-MOD-01). Corre checks sin API keys: DoH
@@ -51,15 +51,9 @@ async function recipients(sb: SB): Promise<string[]> {
 
 async function sendEmail(sb: SB, to: string[], subject: string, html: string): Promise<Record<string, unknown>> {
   if (!to.length) return { channel: "email", skipped: "sin destinatarios" };
-  const { data: key } = await sb.rpc("get_resend_api_key");
-  if (!key) return { channel: "email", skipped: "Resend key no configurada" };
   const from = Deno.env.get("NOTIFICATIONS_FROM_EMAIL") ?? "notificaciones@resend.dev";
   try {
-    const r = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify(ajustarCorreoResend({ from, to, subject, html })),
-    });
+    const r = await enviarCompat(sb, { from, to, subject, html });
     return { channel: "email", ok: r.ok, at: new Date().toISOString() };
   } catch (e) {
     return { channel: "email", error: e instanceof Error ? e.message : "fail" };

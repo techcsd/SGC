@@ -18,6 +18,7 @@ import { Articulo } from '../../../../shared/models/articulo.model';
 import { Categoria } from '../../../../shared/models/categoria.model';
 import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawer';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
+import { modoDe, resumenModos, textoResumen, validarAprobacion } from '../../../../shared/utils/requisicion-modo.util';
 import { RequisicionItemsMapper, ReqItemMap } from '../../../../shared/ui/requisicion-items-mapper/requisicion-items-mapper';
 import { FilterSelect } from '../../../../shared/ui/filter-select/filter-select';
 import { UserPicker, UserPickerSelection } from '../../../../shared/ui/user-picker/user-picker';
@@ -130,6 +131,13 @@ export class Requisiciones implements OnInit {
   categorias = signal<Categoria[]>([]);
   stockMap = signal<Record<string, number>>({});
   /** Renglones ya mapeados al catálogo (emitidos por app-requisicion-items-mapper). */
+  /** ED18 — resumen y regla del almacén según el modo de cada renglón. */
+  resumenModos = computed(() => resumenModos(this.mappedItems()));
+  todoCompra = computed(() => this.resumenModos().todoComprar);
+  resumenAprobacion = computed(() => textoResumen(this.resumenModos()));
+  /** ED18 — el enlace a la solicitud de compra solo se muestra a quien tiene Compras. */
+  puedeVerCompras = computed(() => this.userService.puedeVerSubmodulo('compras.solicitudes'));
+
   mappedItems = signal<ReqItemMap[]>([]);
 
   // ── Filtros ──────────────────────────────────────────────
@@ -1014,34 +1022,16 @@ export class Requisiciones implements OnInit {
   async confirmarAprobar() {
     const s = this.selected();
     if (!s || this.saving()) return;
-    if (!this.bodegaId()) {
-      this.actionError.set('Elige el almacén desde el que se despacha.');
-      return;
-    }
-    if (!this.fecha()) {
+    if (!this.fecha() && !this.todoCompra()) {
       this.actionError.set('Indica la fecha del despacho.');
       return;
     }
     const items = this.mappedItems();
-    if (!items.length) {
-      this.actionError.set('La requisición no tiene renglones que aprobar.');
-      return;
-    }
-    // BT8 (nota #48: "si no he despachado algo pueda colocarlo en cero"): 0 = "no se
-    // despacha ahora" → el renglón queda pendiente (el servidor lo salta y mantiene el
-    // pendiente). Solo se bloquea si NO hay nada que despachar, o si hay negativos/NaN.
-    if (items.some((i) => !Number.isFinite(i.cantidad) || i.cantidad < 0)) {
-      this.actionError.set('Las cantidades no pueden ser negativas.');
-      return;
-    }
-    if (items.every((i) => !(i.cantidad > 0))) {
-      this.actionError.set('Selecciona al menos un renglón a despachar (deja en cero lo que no despachas ahora).');
-      return;
-    }
-    // Un mismo artículo mapeado no puede repetirse (el despacho fallaría al sumar stock).
-    const mapped = items.map((i) => i.articulo_id).filter((x): x is string => !!x);
-    if (new Set(mapped).size !== mapped.length) {
-      this.actionError.set('Un mismo artículo está mapeado en más de un renglón. Combínalos en uno solo.');
+    // ED18 — reglas por modo (util pura y probada): todo en cero solo bloquea si no hay renglón a
+    // despachar NI a comprar; el almacén solo es obligatorio si algún renglón se despacha.
+    const err = validarAprobacion(items, this.bodegaId());
+    if (err) {
+      this.actionError.set(err);
       return;
     }
     this.saving.set(true);
@@ -1051,29 +1041,40 @@ export class Requisiciones implements OnInit {
       // agregados por el aprobador). El servidor despacha lo que hay en stock y crea la
       // compra por el faltante y por los renglones que quedaron sin artículo.
       const res = await this.service.aprobarRequisicion(s.id, {
-        bodega_id: this.bodegaId(),
+        bodega_id: this.todoCompra() ? null : this.bodegaId(),
         fecha: this.fecha(),
         responsable: this.responsable().trim() || null,
         responsable_id: this.responsableId(),
         observaciones: this.observaciones().trim() || null,
-        items: items.map((i) => ({
+        // Solo renglones con cantidad (los en cero no se tramitan ahora; el servidor igual los salta).
+        // item_id: enlaza el renglón a la compra (origen_item_id) y activa el tope DB9.
+        items: items.filter((i) => i.cantidad > 0).map((i) => ({
           articulo_id: i.articulo_id,
           descripcion: i.descripcion,
           unidad: i.unidad,
           cantidad: i.cantidad,
           talla: i.talla ?? null,
+          item_id: i.item_id ?? null,
+          modo: modoDe(i),
         })),
       });
       const partes: string[] = [];
-      if (res.despachado_total > 0) partes.push('despacho generado');
-      if (res.solicitud_compra_id) partes.push('compra automática por el faltante');
+      const resumen = textoResumen(resumenModos(items));
+      if (res.despachado_total > 0) partes.push(this.i18n.t('despacho generado'));
+      if (res.solicitud_compra_id) partes.push(this.i18n.t('solicitud de compra creada'));
       this.toast.success(
         this.i18n.t('Requisición aprobada'),
-        partes.length ? partes.join(' + ') : undefined,
+        [resumen, partes.join(' + ')].filter(Boolean).join(' — ') || undefined,
       );
       this.motion.momento('aprobado');
-      this.drawerOpen.set(false);
       await this.loadAll();
+      if (res.solicitud_compra_id && this.puedeVerCompras()) {
+        // ED18 — se queda en el detalle ya aprobado: ahí aparece «Ir a la solicitud de compra».
+        this.selected.set(this.requisiciones().find((x) => x.id === s.id) ?? null);
+        this.mode.set('ver');
+      } else {
+        this.drawerOpen.set(false);
+      }
     } catch (e: unknown) {
       const msg = e instanceof Error ? humanizeError(e).mensaje : 'Error al aprobar la requisición.';
       this.actionError.set(msg);

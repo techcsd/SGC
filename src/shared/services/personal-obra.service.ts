@@ -83,7 +83,10 @@ export interface ImportPersonalResultado {
   actualizados: number;
   saltados?: number;
   bajas?: number;
-  errores: { fila: number; documento: string | null; msg: string }[];
+  /** ED — filas rechazadas por veto (no tumban el lote). */
+  vetados?: number;
+  /** `codigo: 'persona_vetada'` + `motivo` cuando la fila fue rechazada por veto. */
+  errores: { fila: number; documento: string | null; msg: string; codigo?: string; motivo?: string; veto_id?: string }[];
 }
 
 /** AV4 — diff del import contra el estado actual de la obra. */

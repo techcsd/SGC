@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { envRequerido } from "../_shared/env.ts";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import { llamarClaude, extraerJson, MODELO_WA_DEFECTO } from "../_shared/claude.ts";
 import { construirPdfSecciones, type SeccionPdf } from "../_shared/pdf-recap.ts";
 import { calcularVentana, type Periodo } from "../_shared/wa-recap-ventana.ts";
@@ -175,14 +175,10 @@ async function procesarGrupoRecap(sb: Any, grupo: { jid: string; nombre: string 
   return { grupo, omitido: false, secciones: seccionesPdfGrupo(grupo.nombre, resumenTexto, contenido, periodo), resumenTexto };
 }
 
-async function enviarCorreoConPdf(resendApiKey: string, to: string[], subject: string, html: string, pdf: Uint8Array, filename: string) {
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(ajustarCorreoResend({
-      from: NOTIFICATIONS_FROM_EMAIL, to, subject, html,
-      attachments: [{ filename, content: toBase64(pdf) }],
-    })),
+async function enviarCorreoConPdf(sb: Any, to: string[], subject: string, html: string, pdf: Uint8Array, filename: string) {
+  const res = await enviarCompat(sb, {
+    from: NOTIFICATIONS_FROM_EMAIL, to, subject, html,
+    attachments: [{ filename, content: toBase64(pdf) }],
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
 }
@@ -231,7 +227,7 @@ async function handleRecap(sb: Any, periodo: Periodo, prueba: boolean, usuarioPr
     const path = `prueba/${hoyIso}/${usuarioPrueba}.pdf`;
     await sb.storage.from("wa-recaps").upload(path, new Blob([pdf], { type: "application/pdf" }), { upsert: true }).then(() => {}, () => {});
     await enviarCorreoConPdf(
-      resendApiKey, [destUsuario.email], `[PRUEBA] Recap de "${r.grupo.nombre}"`,
+      sb, [destUsuario.email], `[PRUEBA] Recap de "${r.grupo.nombre}"`,
       `<p>Recap de prueba (solo para ti) del grupo "${r.grupo.nombre}".</p><p>${r.resumenTexto ?? "(sin resumen IA)"}</p><p>Generado por IA, puede contener errores.</p>`,
       pdf, "recap-prueba.pdf",
     );
@@ -288,7 +284,7 @@ async function handleRecap(sb: Any, periodo: Periodo, prueba: boolean, usuarioPr
       await sb.storage.from("wa-recaps").upload(path, new Blob([pdf], { type: "application/pdf" }), { upsert: true });
       const resumenCorto = grupoRows.map((r) => `<h3 style="margin:14px 0 4px">${r.grupo.nombre}</h3><p style="margin:0">${r.resumenTexto ?? "(sin resumen de IA — presupuesto agotado)"}</p>`).join("");
       await enviarCorreoConPdf(
-        resendApiKey, [destUsuario.email],
+        sb, [destUsuario.email],
         `Recap ${periodo === "dia" ? "diario" : "semanal"} de tus grupos de WhatsApp`,
         `${resumenCorto}<p style="margin-top:16px;color:#888">Generado por IA, puede contener errores. El PDF adjunto trae el detalle (decisiones, pendientes, fechas).</p>`,
         pdf, `recap-${periodo}-${hoyIso}.pdf`,

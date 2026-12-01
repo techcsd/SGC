@@ -6,6 +6,8 @@
   <div class="page-header__actions">
     <!-- DB5 — levantamiento diario + export + registro rápido con IA -->
     <a class="sgc-btn sgc-btn--ghost" routerLink="/proyectos/personal/levantamiento">{{ 'Levantamiento de hoy' | t }}</a>
+    <!-- ED — vista de vetados -->
+    <a class="sgc-btn sgc-btn--ghost" routerLink="/proyectos/personal/vetados">{{ 'Vetados' | t }}@if (vetadosCount()) { ({{ vetadosCount() }}) }</a>
     <button type="button" class="sgc-btn sgc-btn--ghost" (click)="exportarExcel()">{{ 'Descargar Excel' | t }}</button>
     <button type="button" class="sgc-btn sgc-btn--secondary" (click)="registrarRapido()">{{ 'Registro rápido (2 fotos)' | t }}</button>
     <a class="sgc-btn sgc-btn--secondary" routerLink="/proyectos/personal/importar">{{ 'Importar Excel' | t }}</a>
@@ -135,6 +137,7 @@
                     <span class="pob-persona__nom">
                       {{ p.nombre }} {{ p.apellido }}
                       @if (p.es_prueba) { <span class="sgc-badge sgc-badge--neutral">{{ 'PRUEBA' | t }}</span> }
+                      @if (vetoDe(p.id)) { <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> }
                     </span>
                     <span class="pob-persona__sub">{{ personaSubline(p) }}</span>
                   </span>
@@ -154,6 +157,9 @@
                 <td>
                   @if (p.estado === 'activo') { <span class="pob-estado pob-estado--activo">● {{ 'Activo' | t }}</span> }
                   @else { <span class="pob-estado pob-estado--inactivo">● {{ 'Inactivo' | t }}</span> }
+                  @if (puedeVetar() && !vetoDe(p.id)) {
+                    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="$event.stopPropagation(); vetarCtx.set(p)">{{ 'Vetar' | t }}</button>
+                  }
                 </td>
               </tr>
             }
@@ -225,3 +231,12 @@
     }
   </div>
 </app-form-drawer>
+
+<!-- ED — vetar desde la lista -->
+<app-veto-accion-drawer
+  [open]="vetarCtx() !== null"
+  modo="vetar"
+  [nombre]="(vetarCtx()?.nombre ?? '') + ' ' + (vetarCtx()?.apellido ?? '')"
+  [personalId]="vetarCtx()?.id ?? null"
+  (closed)="vetarCtx.set(null)"
+  (hecho)="vetoHecho()" />

@@ -19,6 +19,10 @@
   <p class="text-muted">{{ 'Cargando…' | t }}</p>
 } @else {
 
+  @if (errorCarga() && (pestana() === 'inicio' || pestana() === 'skills')) {
+    <app-error-state [error]="errorCarga()" pantalla="el módulo Claude" (retry)="cargarTodo()" />
+  }
+
   <!-- ═══ Borradores (EB-13) ═══ -->
   @if (pestana() === 'borradores') {
     <div class="sgc-card">
@@ -26,15 +30,23 @@
       <p class="text-muted">{{ 'Lo que Claude preparó para ti. Nada se crea hasta que lo confirmes; cada borrador caduca a las 24 horas.' | t }}</p>
       @if (cargandoBorradores()) {
         <p class="text-muted">{{ 'Cargando…' | t }}</p>
+      } @else if (errorBorradores()) {
+        <app-error-state [error]="errorBorradores()" pantalla="tus borradores" (retry)="cargarBorradores()" />
       } @else if (borradores().length === 0) {
         <p class="text-muted">{{ 'No tienes borradores pendientes.' | t }}</p>
+        <p class="text-muted">{{ 'Cuando le pidas algo a Claude (por ejemplo «prepara una requisición»), aparecerá aquí para que lo revises y lo confirmes.' | t }}</p>
       } @else {
+        @if (urgentes() > 0) {
+          <p role="status"><span class="sgc-badge sgc-badge--warning">{{ 'Por caducar' | t }}</span> {{ urgentes() }} {{ 'borrador(es) caducan en menos de 4 horas: confírmalos o se pierden.' | t }}</p>
+        }
         <ul class="claude-setup__lista">
           @for (b of borradores(); track b.id) {
             <li>
               <a [routerLink]="['/borrador', b.id]"><strong>{{ tituloBorrador(b.tool) }}</strong></a>
               @if (b.resumen) { — {{ b.resumen }} }
-              <span class="text-muted"> · {{ 'Caduca' | t }} {{ b.expira_en | fecha }}</span>
+              @let cad = caducidad(b);
+              <span class="sgc-badge" [class.sgc-badge--warning]="cad.urgente" [class.sgc-badge--neutral]="!cad.urgente">{{ cad.texto }}</span>
+              <span class="text-muted"> · {{ b.expira_en | fecha }}</span>
             </li>
           }
         </ul>
@@ -43,7 +55,7 @@
   }
 
   <!-- ═══ Inicio ═══ -->
-  @if (pestana() === 'inicio') {
+  @if (pestana() === 'inicio' && !errorCarga()) {
     <div class="sgc-card claude-setup">
       <h2>{{ 'Empieza aquí' | t }}</h2>
       <p class="text-muted">{{ 'En Claude en Constructora SD, en 4 pasos estás listo.' | t }}</p>
@@ -56,11 +68,14 @@
           </span>
           <span>{{ 'Conecté el SGC a Claude' | t }}</span>
           @if (!progreso()?.conecto_sgc) {
-            <span class="text-muted">— <a href="#mi-conexion">{{ 'conéctala en «Mi conexión» abajo' | t }}</a></span>
+            <span class="text-muted">— <a href="#mi-conexion" (click)="irAConexion($event)">{{ 'conéctala en «Mi conexión» abajo' | t }}</a></span>
           }
         </li>
         <li>
-          <label><input type="checkbox" [checked]="progreso()?.descargo_setup" (change)="descargarSetup()" /> {{ 'Descargué el pack «Setup inicial»' | t }}</label>
+          <span class="sgc-badge" [class.sgc-badge--success]="progreso()?.descargo_setup" [class.sgc-badge--neutral]="!progreso()?.descargo_setup">
+            {{ progreso()?.descargo_setup ? '✓' : ('Pendiente' | t) }}
+          </span>
+          <span>{{ 'Descargué el pack «Setup inicial»' | t }}</span>
           <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="descargarSetup()">{{ 'Descargar Setup inicial' | t }}</button>
         </li>
         <li>
@@ -104,7 +119,8 @@
   }
 
   <!-- ═══ Skills ═══ -->
-  @if (pestana() === 'skills') {
+  @if (pestana() === 'skills' && !errorCarga()) {
+    <p class="text-muted">{{ 'Las skills se descargan y se suben a tu Claude a mano. Por ahora Claude no las lee solo desde el SGC: esa conexión está apagada hasta terminar la auditoría.' | t }}</p>
     <div class="claude-skills-toolbar">
       <input class="sgc-input" type="search" [value]="filtroSkills()" (input)="filtroSkills.set($any($event.target).value)" placeholder="{{ 'Buscar skill por nombre o descripción…' | t }}" />
     </div>
@@ -134,13 +150,16 @@
     }
 
     <h2 class="claude-section-title">{{ 'Biblioteca' | t }}</h2>
+    @if (!resto().length) {
+      <p class="text-muted">{{ (filtroSkills().trim() || filtroTag()) ? ('Ninguna skill coincide con tu búsqueda.' | t) : ('Todavía no hay skills en la biblioteca. Crea la primera en la pestaña Crear.' | t) }}</p>
+    }
     <div class="claude-skills-grid">
       @for (s of resto(); track s.id) {
         <div class="sgc-card claude-skill-card">
           <h3>{{ s.nombre }}</h3>
           <p class="text-muted">{{ s.descripcion }}</p>
           <span class="sgc-badge" [class.sgc-badge--success]="s.estado === 'publicada'" [class.sgc-badge--warning]="s.estado === 'propuesta' || s.estado === 'requiere_revision'" [class.sgc-badge--neutral]="s.estado === 'borrador' || s.estado === 'archivada'">
-            {{ s.estado }}
+            {{ estadoSkillLabel(s.estado) | t }}
           </span>
           @if (s.tiene_codigo_ejecutable) { <span class="sgc-badge sgc-badge--warning">{{ 'trae código' | t }}</span> }
           @if (s.tags.length) {
@@ -298,7 +317,10 @@
       </div>
     }
 
-    @if (subAuditoria() === 'encuesta') {
+    @if (subAuditoria() === 'encuesta' && errorEncuesta()) {
+      <app-error-state [error]="errorEncuesta()" pantalla="la encuesta" (retry)="cargarEncuesta()" />
+    }
+    @if (subAuditoria() === 'encuesta' && !errorEncuesta()) {
       <div class="sgc-card">
         <h2>{{ 'Tu respuesta' | t }}</h2>
         <label class="claude-form-label">{{ '¿Usas Claude hoy y dónde?' | t }}
@@ -331,13 +353,18 @@
           <tbody>
             @for (r of resultadosEncuesta(); track r.rol_snapshot) {
               <tr><td>{{ r.rol_snapshot ?? '—' }}</td><td>{{ r.respuestas }}</td></tr>
+            } @empty {
+              <tr><td colspan="2" class="text-muted">{{ 'Todavía nadie ha respondido.' | t }}</td></tr>
             }
           </tbody>
         </table>
       </div>
     }
 
-    @if (subAuditoria() === 'organizacion') {
+    @if (subAuditoria() === 'organizacion' && errorOrg()) {
+      <app-error-state [error]="errorOrg()" pantalla="los datos de la organización" (retry)="cargarOrg()" />
+    }
+    @if (subAuditoria() === 'organizacion' && !errorOrg()) {
       <div class="sgc-card">
         <h2>{{ 'Cómo está configurada nuestra organización' | t }}</h2>
         @if (orgInfo(); as org) {
@@ -353,6 +380,8 @@
           } @else {
             <p class="text-muted">{{ org.notas }}</p>
           }
+        } @else {
+          <p class="text-muted">{{ 'Todavía no se han registrado los datos de la organización.' | t }}</p>
         }
       </div>
     }

@@ -4,8 +4,8 @@
   "filas": [
     {
       "pantalla": "tecnologia/odoo-conciliacion",
-      "total": 49,
-      "cubiertos": 48,
+      "total": 55,
+      "cubiertos": 54,
       "sin": 1,
       "pct": 98,
       "enScope": true,
@@ -466,8 +466,8 @@
     },
     {
       "pantalla": "claude",
-      "total": 124,
-      "cubiertos": 124,
+      "total": 128,
+      "cubiertos": 128,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -606,8 +606,8 @@
     },
     {
       "pantalla": "dashboard",
-      "total": 71,
-      "cubiertos": 71,
+      "total": 75,
+      "cubiertos": 75,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -736,8 +736,8 @@
     },
     {
       "pantalla": "flota/combustible",
-      "total": 213,
-      "cubiertos": 213,
+      "total": 216,
+      "cubiertos": 216,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1006,8 +1006,8 @@
     },
     {
       "pantalla": "inventario/articulos",
-      "total": 94,
-      "cubiertos": 94,
+      "total": 96,
+      "cubiertos": 96,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1026,8 +1026,8 @@
     },
     {
       "pantalla": "inventario/categorias",
-      "total": 23,
-      "cubiertos": 23,
+      "total": 24,
+      "cubiertos": 24,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1036,8 +1036,8 @@
     },
     {
       "pantalla": "inventario/conduce",
-      "total": 169,
-      "cubiertos": 169,
+      "total": 186,
+      "cubiertos": 186,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1226,8 +1226,8 @@
     },
     {
       "pantalla": "inventario/requisiciones",
-      "total": 151,
-      "cubiertos": 151,
+      "total": 153,
+      "cubiertos": 153,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1566,8 +1566,8 @@
     },
     {
       "pantalla": "proyectos/lista",
-      "total": 161,
-      "cubiertos": 161,
+      "total": 164,
+      "cubiertos": 164,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1576,8 +1576,8 @@
     },
     {
       "pantalla": "proyectos/personal",
-      "total": 282,
-      "cubiertos": 282,
+      "total": 315,
+      "cubiertos": 315,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1636,8 +1636,8 @@
     },
     {
       "pantalla": "rrhh/candidatos",
-      "total": 58,
-      "cubiertos": 58,
+      "total": 61,
+      "cubiertos": 61,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1756,8 +1756,8 @@
     },
     {
       "pantalla": "soporte",
-      "total": 39,
-      "cubiertos": 39,
+      "total": 51,
+      "cubiertos": 51,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1925,6 +1925,16 @@
       "faltantes": []
     },
     {
+      "pantalla": "tecnologia/odoo-fuente",
+      "total": 7,
+      "cubiertos": 7,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
       "pantalla": "tecnologia/odoo-homologacion",
       "total": 68,
       "cubiertos": 68,
@@ -1946,8 +1956,8 @@
     },
     {
       "pantalla": "tecnologia/oficina-3d",
-      "total": 43,
-      "cubiertos": 43,
+      "total": 50,
+      "cubiertos": 50,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1956,8 +1966,8 @@
     },
     {
       "pantalla": "tecnologia/oficina-agentes",
-      "total": 76,
-      "cubiertos": 76,
+      "total": 93,
+      "cubiertos": 93,
       "sin": 0,
       "pct": 100,
       "enScope": true,

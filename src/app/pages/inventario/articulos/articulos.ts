@@ -10,7 +10,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { maxGteMin } from '../../../../shared/utils/form-validators.util';
 import { HighlightItemDirective } from '../../../../shared/directives/highlight-item.directive';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ArticulosService, ArticuloAlias } from '../../../../shared/services/articulos.service';
 import { CategoriasService } from '../../../../shared/services/categorias.service';
 import { StockService } from '../../../../shared/services/stock.service';
@@ -41,7 +41,7 @@ import { OdooApiService } from '../../../../shared/services/odoo-api.service';
 
 @Component({
   selector: 'app-articulos',
-  imports: [Skeleton, ReactiveFormsModule, FormDrawer, DecimalPipe, HighlightItemDirective, ExportExcel, RouterLink, Icon, StaggerDirective, TranslatePipe],
+  imports: [Skeleton, ReactiveFormsModule, FormDrawer, DecimalPipe, DatePipe, HighlightItemDirective, ExportExcel, RouterLink, Icon, StaggerDirective, TranslatePipe],
   templateUrl: './articulos.html',
   styleUrl: './articulos.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -234,23 +234,30 @@ export class Articulos implements OnInit {
       this.stockRaw.set(stock);
       this.unidades.set(unidades);
       this.resolverThumbs();
-      try {
-        const r = await this.odooApi.listarProductos({ tamano: 1, refrescar: true });
-        this.catalogoOrigen.set('odoo');
-        this.catalogoConsultadoEn.set(r.consultado_en);
-        this.catalogoAviso.set('');
-      } catch (e: unknown) {
-        this.catalogoOrigen.set('snapshot');
-        const masReciente = arts
-          .map((a) => a.odoo_snapshot_en)
-          .filter((x): x is string => !!x)
-          .sort()
-          .at(-1) ?? null;
-        this.catalogoConsultadoEn.set(masReciente);
-        this.catalogoAviso.set(e instanceof Error ? e.message : this.i18n.t('Odoo no responde. Se muestra la última proyección guardada. No se pueden dar de alta ni despachar artículos nuevos hasta que Odoo vuelva.'));
-      }
     } finally {
       this.loading.set(false);
+    }
+    // ED5 — Odoo se consulta DESPUÉS y en segundo plano: la lista local ya está visible.
+    void this.consultarOdoo(this.articles(), false);
+  }
+
+  /** Consulta el catálogo en Odoo sin bloquear la pantalla. `forzar` solo desde «Reintentar». */
+  async consultarOdoo(arts: { odoo_snapshot_en?: string | null }[] = this.articles(), forzar = true) {
+    try {
+      const r = await this.odooApi.listarProductos({ tamano: 1, ...(forzar ? { refrescar: true } : {}) });
+      this.catalogoOrigen.set('odoo');
+      this.catalogoConsultadoEn.set(r.consultado_en);
+      this.catalogoAviso.set('');
+    } catch {
+      this.catalogoOrigen.set('snapshot');
+      const masReciente = arts
+        .map((a) => a.odoo_snapshot_en)
+        .filter((x): x is string => !!x)
+        .sort()
+        .at(-1) ?? null;
+      this.catalogoConsultadoEn.set(masReciente);
+      // ED5 — lenguaje simple, sin códigos técnicos (BS2).
+      this.catalogoAviso.set(this.i18n.t('No pudimos consultar Odoo ahora. Estás viendo la última lista guardada.'));
     }
   }
 

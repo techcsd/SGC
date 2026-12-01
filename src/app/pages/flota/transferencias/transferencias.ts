@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { SupabaseService } from '../../../core/services/supabase.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { Icon } from '../../../../shared/ui/icon/icon';
+import { ErrorState } from '../../../../shared/ui/error-state/error-state';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { humanizeError } from '../../../../shared/utils/friendly-error.util';
@@ -31,7 +32,7 @@ interface TransferenciaPendiente {
   templateUrl: './transferencias.html',
   styleUrl: './transferencias.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, Icon, TranslatePipe],
+  imports: [RouterLink, Icon, TranslatePipe, ErrorState],
 })
 export class FlotaTransferencias implements OnInit {
   private supabase = inject(SupabaseService);
@@ -40,22 +41,23 @@ export class FlotaTransferencias implements OnInit {
 
   filas = signal<TransferenciaPendiente[]>([]);
   loading = signal(true);
-  error = signal('');
+  // ED11 — el error CRUDO (para app-error-state, BS2): el vacío solo se pinta si NO hubo error.
+  error = signal<unknown>(null);
   cancelando = signal<string | null>(null);
 
   async ngOnInit() {
     await this.cargar();
   }
 
-  private async cargar() {
+  async cargar() {
     this.loading.set(true);
-    this.error.set('');
+    this.error.set(null);
     try {
       const { data, error } = await this.supabase.client.rpc('transferencias_pendientes_flota');
       if (error) throw new Error(error.message);
       this.filas.set((data ?? []) as TransferenciaPendiente[]);
     } catch (e) {
-      this.error.set(e instanceof Error ? humanizeError(e).mensaje : 'No se pudieron cargar las transferencias.');
+      this.error.set(e ?? new Error('No se pudieron cargar las transferencias.'));
     } finally {
       this.loading.set(false);
     }

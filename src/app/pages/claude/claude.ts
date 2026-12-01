@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FechaPipe } from '../../../shared/i18n/fecha.pipe';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ClaudeSkillsService } from '../../../shared/services/claude-skills.service';
@@ -13,16 +13,19 @@ import { ConfiguracionClaude } from '../configuracion/claude/configuracion-claud
 import { AdminClaude } from '../admin/claude/admin-claude';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
+import { ErrorState } from '../../../shared/ui/error-state/error-state';
+import { presentarError } from '../../../shared/utils/friendly-error.util';
+import { TITULO_BORRADOR, caducidadBorrador } from '../../../shared/utils/claude-borradores.util';
 
-const TITULO_BORRADOR: Record<string, string> = {
-  proponer_mantenimiento: 'Mantenimiento de vehículo',
-  proponer_bitacora: 'Bitácora de obra',
-  proponer_tarea: 'Tarea',
-  proponer_requisicion: 'Requisición',
-  proponer_conduce: 'Conduce',
-  proponer_ruta: 'Ruta de transporte',
-  proponer_orden_de_compra: 'Orden de compra',
-  proponer_entrada_inventario: 'Entrada de inventario',
+const PESTANAS: readonly string[] = ['inicio', 'borradores', 'skills', 'crear', 'auditoria'];
+
+// Estado de la skill en palabras de oficina (antes se pintaba el valor crudo de la base de datos).
+const ESTADO_SKILL_LABEL: Record<string, string> = {
+  publicada: 'Publicada',
+  borrador: 'Borrador',
+  propuesta: 'Propuesta',
+  requiere_revision: 'Requiere revisión',
+  archivada: 'Archivada',
 };
 
 type Pestana = 'inicio' | 'borradores' | 'skills' | 'crear' | 'auditoria';
@@ -61,7 +64,7 @@ const PLANTILLAS_SKILL: PlantillaSkill[] = [
  *  conexiones (Auditoría › Conexiones) por composición — ningún componente se borra. */
 @Component({
   selector: 'app-claude',
-  imports: [ConfiguracionClaude, AdminClaude, TranslatePipe, FechaPipe, RouterLink],
+  imports: [ConfiguracionClaude, AdminClaude, TranslatePipe, FechaPipe, RouterLink, ErrorState],
   templateUrl: './claude.html',
   styleUrl: './claude.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +77,22 @@ export class ClaudeModulo implements OnInit {
   private i18n = inject(I18nService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
+
+  /** Mensaje humano para el toast (nunca el texto técnico crudo del error). */
+  private msgErr(e: unknown): string {
+    return presentarError(e, { pantalla: 'el módulo Claude' }).mensajeUsuario;
+  }
+
+  estadoSkillLabel(estado: string): string {
+    return ESTADO_SKILL_LABEL[estado] ?? estado;
+  }
+
+  // Un error al cargar NO se pinta como "vacío": cada bloque guarda su error y muestra app-error-state con Reintentar.
+  errorCarga = signal<unknown>(null);
+  errorBorradores = signal<unknown>(null);
+  errorEncuesta = signal<unknown>(null);
+  errorOrg = signal<unknown>(null);
 
   pestana = signal<Pestana>('inicio');
   subAuditoria = signal<SubAuditoria>('tecnica');
@@ -163,9 +182,9 @@ export class ClaudeModulo implements OnInit {
       const { pasos, ejemplo } = await this.service.sugerirContenido(this.crearQueHace(), this.crearCuandoUsarla(), this.misRoles());
       this.crearPasos.set(pasos);
       this.crearEjemplo.set(ejemplo);
-      this.toast.success(this.i18n.t('Borrador listo'), 'Revísalo y edítalo antes de guardar.');
+      this.toast.success(this.i18n.t('Borrador listo'), this.i18n.t('Revísalo y edítalo antes de guardar.'));
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo generar la sugerencia'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo generar la sugerencia'), this.msgErr(e));
     } finally {
       this.sugiriendoConIa.set(false);
     }
@@ -181,14 +200,14 @@ export class ClaudeModulo implements OnInit {
   async confirmarProponerEquipo() {
     const s = this.proponiendoEquipo();
     const equipo = this.equipoProponer().trim();
-    if (!s || !equipo) { this.toast.warning(this.i18n.t('Falta el equipo'), 'Escribe el nombre del equipo/departamento.'); return; }
+    if (!s || !equipo) { this.toast.warning(this.i18n.t('Falta el equipo'), this.i18n.t('Escribe el nombre del equipo/departamento.')); return; }
     try {
       await this.service.proponer(s.id, 'equipo', equipo);
-      this.toast.success(this.i18n.t('Propuesta enviada'), 'Tecnología la revisará para aprobarla.');
+      this.toast.success(this.i18n.t('Propuesta enviada'), this.i18n.t('Tecnología la revisará para aprobarla.'));
       this.proponiendoEquipo.set(null);
       await this.cargarTodo();
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo proponer'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo proponer'), this.msgErr(e));
     }
   }
 
@@ -200,7 +219,7 @@ export class ClaudeModulo implements OnInit {
         ? { ...x, rating_positivo: x.rating_positivo + (valor === 'positivo' ? 1 : 0), rating_negativo: x.rating_negativo + (valor === 'negativo' ? 1 : 0) }
         : x));
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo calificar'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo calificar'), this.msgErr(e));
     }
   }
 
@@ -214,7 +233,7 @@ export class ClaudeModulo implements OnInit {
     try {
       this.versiones.set(await this.service.listarVersiones(s.id));
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo cargar el historial'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo cargar el historial'), this.msgErr(e));
     } finally {
       this.cargandoVersiones.set(false);
     }
@@ -236,8 +255,23 @@ export class ClaudeModulo implements OnInit {
   tituloBorrador(tool: string): string {
     return this.i18n.t(TITULO_BORRADOR[tool] ?? 'Borrador de Claude');
   }
+  // Reloj del minuto para «Caduca en…» (se limpia al salir de la pantalla).
+  ahora = signal(Date.now());
+  /** Cuánto falta para que caduque un borrador, en palabras de oficina; `urgente` = menos de 4 h. */
+  caducidad(b: { expira_en: string }): { texto: string; urgente: boolean } {
+    const c = caducidadBorrador(b.expira_en, this.ahora());
+    if (c.vencido) return { texto: this.i18n.t('Caducado'), urgente: true };
+    const texto = c.horas > 0
+      ? this.i18n.t('Caduca en {h} h {m} min', { h: c.horas, m: c.minutos })
+      : this.i18n.t('Caduca en {m} min', { m: c.minutos });
+    return { texto, urgente: c.urgente };
+  }
+  urgentes = computed(() => this.borradores().filter((b) => caducidadBorrador(b.expira_en, this.ahora()).urgente).length);
+
   async cargarBorradores() {
     this.cargandoBorradores.set(true);
+    this.errorBorradores.set(null);
+    this.ahora.set(Date.now());
     try {
       const { data, error } = await this.supabase.client.from('claude_borradores')
         .select('id,tool,resumen,creado_en,expira_en').eq('estado', 'pendiente')
@@ -245,21 +279,26 @@ export class ClaudeModulo implements OnInit {
       if (error) throw new Error(error.message);
       this.borradores.set(data ?? []);
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudieron cargar los borradores'), e instanceof Error ? e.message : undefined);
+      this.borradores.set([]);
+      this.errorBorradores.set(e);
     } finally {
       this.cargandoBorradores.set(false);
     }
   }
 
   async ngOnInit() {
-    const tabParam = this.route.snapshot.queryParamMap.get('tab') as Pestana | null;
-    if (tabParam) this.pestana.set(tabParam);
+    const reloj = setInterval(() => this.ahora.set(Date.now()), 60_000);
+    this.destroyRef.onDestroy(() => clearInterval(reloj));
+    // ?tab= desconocido o de Auditoría sin permiso → Inicio (antes dejaba la pantalla en blanco).
+    const tabParam = this.route.snapshot.queryParamMap.get('tab');
+    if (tabParam && PESTANAS.includes(tabParam) && (tabParam !== 'auditoria' || this.puedeAuditar())) this.pestana.set(tabParam as Pestana);
     await this.cargarTodo();
     if (this.pestana() === 'borradores') void this.cargarBorradores();
   }
 
   async cargarTodo() {
     this.cargando.set(true);
+    this.errorCarga.set(null);
     try {
       const [skills, packs, progreso] = await Promise.all([
         this.service.misSkills(), this.service.packs(), this.service.miProgreso(),
@@ -268,7 +307,7 @@ export class ClaudeModulo implements OnInit {
       this.packs.set(packs);
       this.progreso.set(progreso);
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo cargar el módulo Claude'), e instanceof Error ? e.message : undefined);
+      this.errorCarga.set(e);
     } finally {
       this.cargando.set(false);
     }
@@ -311,7 +350,7 @@ export class ClaudeModulo implements OnInit {
       this.descargarBlob(blob, `${pack.slug}.zip`);
       await this.marcar('descargo_setup');
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo descargar el paquete'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo descargar el paquete'), this.msgErr(e));
     }
   }
 
@@ -322,7 +361,7 @@ export class ClaudeModulo implements OnInit {
       const blob = await this.service.descargarPack(pack.id);
       this.descargarBlob(blob, `${pack.slug}.zip`);
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo descargar el paquete'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo descargar el paquete'), this.msgErr(e));
     }
   }
 
@@ -336,7 +375,7 @@ export class ClaudeModulo implements OnInit {
         () => { /* best-effort */ },
       );
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo descargar la skill'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo descargar la skill'), this.msgErr(e));
     }
   }
 
@@ -350,27 +389,27 @@ export class ClaudeModulo implements OnInit {
   async proponer(skill: ClaudeSkill, ambito: 'rol' | 'empresa') {
     try {
       await this.service.proponer(skill.id, ambito);
-      this.toast.success(this.i18n.t('Propuesta enviada'), 'Tecnología la revisará para aprobarla.');
+      this.toast.success(this.i18n.t('Propuesta enviada'), this.i18n.t('Tecnología la revisará para aprobarla.'));
       await this.cargarTodo();
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo proponer'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo proponer'), this.msgErr(e));
     }
   }
 
   async decidir(skill: ClaudeSkill, decision: 'publicada' | 'borrador' | 'archivada') {
     try {
       await this.service.decidir(skill.id, decision);
-      this.toast.success(this.i18n.t('Listo'), `Skill marcada como ${decision}.`);
+      this.toast.success(this.i18n.t('Listo'), this.i18n.t('Skill marcada como {estado}.', { estado: this.i18n.t(this.estadoSkillLabel(decision)).toLowerCase() }));
       await this.cargarTodo();
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo decidir'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo decidir'), this.msgErr(e));
     }
   }
 
   async guardarCreacion() {
     const slug = this.crearSlug().trim();
     if (!slug || !/^[a-z0-9-]{1,64}$/.test(slug)) {
-      this.toast.error(this.i18n.t('Slug inválido'), 'Usa minúsculas y guiones (ej. mi-skill-nueva).');
+      this.toast.error(this.i18n.t('Slug inválido'), this.i18n.t('Usa minúsculas y guiones (ej. mi-skill-nueva).'));
       return;
     }
     this.guardandoCreacion.set(true);
@@ -381,12 +420,12 @@ export class ClaudeModulo implements OnInit {
         this.toast.error(this.i18n.t('No se pudo guardar'), r.errores.join(' '));
         return;
       }
-      this.toast.success(this.i18n.t('Guardada'), 'Tu skill quedó guardada como personal.');
+      this.toast.success(this.i18n.t('Guardada'), this.i18n.t('Tu skill quedó guardada como personal.'));
       this.crearQueHace.set(''); this.crearCuandoUsarla.set(''); this.crearPasos.set(''); this.crearEjemplo.set(''); this.crearSlug.set('');
       await this.marcar('subio_primera_skill');
       await this.cargarTodo();
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo guardar'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo guardar'), this.msgErr(e));
     } finally {
       this.guardandoCreacion.set(false);
     }
@@ -400,25 +439,30 @@ export class ClaudeModulo implements OnInit {
     try {
       const r = await this.service.validarYGuardar(archivo, slug, archivo.name, 'Subida manual.');
       if (!r.ok) { this.toast.error(this.i18n.t('No se pudo subir'), r.errores.join(' ')); return; }
-      this.toast.success(this.i18n.t('Subida'), 'Tu archivo quedó guardado como skill personal.');
+      this.toast.success(this.i18n.t('Subida'), this.i18n.t('Tu archivo quedó guardado como skill personal.'));
       await this.marcar('subio_primera_skill');
       await this.cargarTodo();
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo subir'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo subir'), this.msgErr(e));
     } finally {
       input.value = '';
     }
   }
 
   async cargarEncuesta() {
-    const e = await this.service.miEncuesta().catch(() => null);
-    this.encuesta.set(e);
-    if (e) {
-      this.encuestaUsaHoy.set(e.usa_hoy ?? ''); this.encuestaTareas.set(e.tareas ?? '');
-      this.encuestaTareaRepetida.set(e.tarea_repetida ?? ''); this.encuestaQueFrena.set(e.que_frena ?? '');
-      this.encuestaDocSemanal.set(e.documento_semanal ?? ''); this.encuestaQueDeberia.set(e.que_deberia_hacer ?? '');
+    this.errorEncuesta.set(null);
+    try {
+      const e = await this.service.miEncuesta();
+      this.encuesta.set(e);
+      if (e) {
+        this.encuestaUsaHoy.set(e.usa_hoy ?? ''); this.encuestaTareas.set(e.tareas ?? '');
+        this.encuestaTareaRepetida.set(e.tarea_repetida ?? ''); this.encuestaQueFrena.set(e.que_frena ?? '');
+        this.encuestaDocSemanal.set(e.documento_semanal ?? ''); this.encuestaQueDeberia.set(e.que_deberia_hacer ?? '');
+      }
+      if (this.puedeAuditar()) this.resultadosEncuesta.set(await this.service.resultadosEncuesta());
+    } catch (err) {
+      this.errorEncuesta.set(err);
     }
-    if (this.puedeAuditar()) this.resultadosEncuesta.set(await this.service.resultadosEncuesta().catch(() => []));
   }
 
   async guardarEncuestaResp() {
@@ -428,28 +472,39 @@ export class ClaudeModulo implements OnInit {
         usa_hoy: this.encuestaUsaHoy(), tareas: this.encuestaTareas(), tarea_repetida: this.encuestaTareaRepetida(),
         que_frena: this.encuestaQueFrena(), documento_semanal: this.encuestaDocSemanal(), que_deberia_hacer: this.encuestaQueDeberia(),
       });
-      this.toast.success(this.i18n.t('Gracias'), 'Tu respuesta quedó guardada (puedes editarla cuando quieras).');
+      this.toast.success(this.i18n.t('Gracias'), this.i18n.t('Tu respuesta quedó guardada (puedes editarla cuando quieras).'));
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo guardar'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo guardar'), this.msgErr(e));
     } finally {
       this.guardandoEncuesta.set(false);
     }
   }
 
   async cargarOrg() {
-    const info = await this.service.orgInfo().catch(() => null);
-    this.orgInfo.set(info);
-    this.orgNotas.set(info?.notas ?? '');
+    this.errorOrg.set(null);
+    try {
+      const info = await this.service.orgInfo();
+      this.orgInfo.set(info);
+      this.orgNotas.set(info?.notas ?? '');
+    } catch (err) {
+      this.errorOrg.set(err);
+    }
+  }
+
+  /** «conéctala en Mi conexión»: con <base href="/"> el ancla `#mi-conexion` mandaba a la raíz; aquí solo se desplaza. */
+  irAConexion(ev: Event) {
+    ev.preventDefault();
+    document.getElementById('mi-conexion')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   async guardarOrg() {
     try {
       await this.service.guardarOrgInfo({ notas: this.orgNotas() });
-      this.toast.success(this.i18n.t('Guardado'), 'La sección de organización se actualizó.');
+      this.toast.success(this.i18n.t('Guardado'), this.i18n.t('La sección de organización se actualizó.'));
       this.editandoOrg.set(false);
       await this.cargarOrg();
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo guardar'), e instanceof Error ? e.message : undefined);
+      this.toast.error(this.i18n.t('No se pudo guardar'), this.msgErr(e));
     }
   }
 }

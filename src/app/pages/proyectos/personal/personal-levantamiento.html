@@ -56,6 +56,7 @@
           <tr>
             <td>
               <span class="plev__nombre">{{ p.nombre }} {{ p.apellido ?? '' }}</span>
+              @if (vetados().has(p.personal_id)) { <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> }
               @if (p.nuevo_hoy) { <span class="plev__tag plev__tag--nuevo">{{ 'Nuevo hoy' | t }}</span> }
               @if (p.en_ultimo && p.presente !== true) { <span class="plev__tag plev__tag--falta">{{ 'Faltó (estaba el último día)' | t }}</span> }
             </td>
@@ -73,7 +74,7 @@
             <td class="plev__acciones">
               @if (!cerrado()) {
                 @if (p.presente !== true) {
-                  <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="marcando() === p.personal_id"
+                  <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="marcando() === p.personal_id || vetados().has(p.personal_id)"
                           (click)="marcar(p, true)">{{ 'Presente' | t }}</button>
                 }
                 @if (p.presente !== false) {

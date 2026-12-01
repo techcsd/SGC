@@ -1,0 +1,39 @@
+<app-form-drawer
+  [title]="(modo() === 'vetar' ? 'Vetar personal' : 'Levantar veto') | t"
+  [open]="open()"
+  (closed)="closed.emit()"
+>
+  <div class="veto-accion">
+    <h3>{{ nombre() }}</h3>
+    @if (modo() === 'vetar') {
+      <p class="page-error" role="alert">{{ 'Se bloqueará su registro en todas las obras.' | t }}</p>
+      <div class="sgc-field">
+        <label for="veto-categoria">{{ 'Categoría' | t }}</label>
+        <select id="veto-categoria" class="sgc-select" [value]="categoria()" (change)="categoria.set($any($event.target).value)">
+          @for (c of categorias; track c.value) {
+            <option [value]="c.value">{{ c.label | t }}</option>
+          }
+        </select>
+      </div>
+    } @else {
+      <p class="text-muted">{{ 'Al levantar el veto la persona podrá volver a registrarse. Queda constancia de quién lo levantó y por qué.' | t }}</p>
+    }
+    <div class="sgc-field">
+      <label for="veto-motivo">{{ (modo() === 'vetar' ? 'Motivo del veto' : 'Motivo para levantar el veto') | t }}</label>
+      <textarea id="veto-motivo" class="sgc-input" rows="5" [value]="motivo()" (input)="motivo.set($any($event.target).value)"></textarea>
+      <span class="text-muted">
+        @if (modo() === 'vetar') { {{ 'Escribe hechos concretos, no opiniones.' | t }} · }
+        {{ largo() }} / {{ minimo }} {{ 'caracteres mínimo' | t }}
+      </span>
+    </div>
+    @if (error()) {
+      <app-error-state [error]="error()" pantalla="el veto" [accion]="modo() === 'vetar' ? 'vetar a la persona' : 'levantar el veto'" [compact]="true" />
+    }
+    <div class="veto-accion__acciones">
+      <button type="button" class="sgc-btn sgc-btn--ghost" (click)="closed.emit()">{{ 'Cancelar' | t }}</button>
+      <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="!valido() || saving()" (click)="confirmar()">
+        {{ (modo() === 'vetar' ? 'Vetar' : 'Levantar veto') | t }}
+      </button>
+    </div>
+  </div>
+</app-form-drawer>

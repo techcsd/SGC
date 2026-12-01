@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
 
@@ -97,11 +97,7 @@ Deno.serve(async (req: Request) => {
     const errores: string[] = [];
     for (let i = 0; i < to.length; i += BATCH) {
       const lote = to.slice(i, i + BATCH);
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(ajustarCorreoResend({ from: fromEmail, to: fromEmail, bcc: lote, subject, html })),
-      });
+      const res = await enviarCompat(supabase, { from: fromEmail, to: fromEmail, bcc: lote, subject, html });
       if (res.ok) enviados += lote.length;
       else errores.push(await res.text());
     }

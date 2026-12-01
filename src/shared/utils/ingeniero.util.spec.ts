@@ -7,6 +7,10 @@ import {
   porcentajePresupuesto,
   resumirVeredictos,
   validarConfigNumero,
+  validarTextoTarea,
+  textoParaConvertir,
+  esTareaManual,
+  ING_ORIGEN_LABEL,
 } from './ingeniero.util';
 
 describe('ingeniero.util (EA3)', () => {
@@ -61,5 +65,25 @@ describe('ingeniero.util (EA3)', () => {
     expect(porcentajePresupuesto(5, 0)).toBe(0);
     expect(porcentajePresupuesto(5, 10)).toBe(50);
     expect(porcentajePresupuesto(50, 10)).toBe(100);
+  });
+});
+
+describe('ingeniero.util (ED21-ED22: dar una tarea)', () => {
+  it('validarTextoTarea exige 10..4000 letras', () => {
+    expect(validarTextoTarea('   corto ')).toBe('corto');
+    expect(validarTextoTarea('Cambia el botón Guardar')).toBeNull();
+    expect(validarTextoTarea('x'.repeat(4001))).toBe('largo');
+  });
+  it('textoParaConvertir junta título, reporte y plan y respeta el tope', () => {
+    const t = textoParaConvertir({ titulo: 'Botón feo', texto_origen: 'se ve mal', plan: 'cambiar el CSS' });
+    expect(t).toContain('Botón feo');
+    expect(t).toContain('se ve mal');
+    expect(t).toContain('cambiar el CSS');
+    expect(textoParaConvertir({ titulo: 'a', texto_origen: 'x'.repeat(5000), plan: null }).length).toBe(4000);
+  });
+  it('esTareaManual y la etiqueta del origen xaviel', () => {
+    expect(esTareaManual({ origen: 'xaviel' })).toBe(true);
+    expect(esTareaManual({ origen: 'barrido' })).toBe(false);
+    expect(ING_ORIGEN_LABEL['xaviel']).toBeTruthy();
   });
 });

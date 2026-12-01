@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
@@ -168,14 +168,10 @@ Deno.serve(async (req: Request) => {
     const html = `<p>Adjunto el informe semanal de obra de <strong>${proyectoNombre}</strong>.</p>` +
       `<p>Avance real: <strong>${(informe as any).secciones?.avance_real_pct ?? 0}%</strong>. Ingresa a SGC → Producción de Obra → Informes para el detalle.</p>`;
 
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(ajustarCorreoResend({
+    const res = await enviarCompat(supabase, {
         from: fromEmail, to, subject, html,
         attachments: [{ filename: `informe-obra-${informe_id}.pdf`, content: base64 }],
-      })),
-    });
+      });
     if (!res.ok) return json({ pdf: pdfPath, email: `error: ${await res.text()}` }, 502);
     return json({ sent: true, to, pdf: pdfPath });
   } catch (e) {

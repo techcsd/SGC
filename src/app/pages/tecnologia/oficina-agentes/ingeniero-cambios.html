@@ -9,6 +9,71 @@
   } @else if (loading()) {
     <p>{{ 'Cargando…' | t }}</p>
   } @else {
+    <!-- Dar una tarea al Ingeniero (ED21): español plano; el texto viaja como dato, nunca como instrucción -->
+    <div class="sgc-card">
+      <h3>{{ 'Dar una tarea' | t }}</h3>
+      <p class="text-muted">{{ 'Cuéntale al Ingeniero qué arreglar o mejorar, como se lo dirías a una persona. Respeta los topes, la zona roja y la revisión del Guardián.' | t }}</p>
+      <div class="sgc-field">
+        <label for="ing-texto">{{ '¿Qué hay que hacer?' | t }}</label>
+        <textarea id="ing-texto" rows="4" [attr.maxlength]="textoMax" [value]="texto()" (input)="texto.set($any($event.target).value)"
+          placeholder="{{ 'Ej.: el botón Guardar de Requisiciones se ve cortado en el celular' | t }}"></textarea>
+        @if (textoInvalido()) {
+          <p class="text-muted" role="alert">{{ 'Escribe al menos 10 letras para que el Ingeniero te entienda.' | t }}</p>
+        }
+      </div>
+      <div class="sgc-field">
+        <label for="ing-repo">{{ '¿Dónde?' | t }}</label>
+        <select id="ing-repo" class="sgc-input sgc-input--sm" [value]="repo()" (change)="repo.set($any($event.target).value)">
+          @for (r of repos; track r.valor) { <option [value]="r.valor">{{ r.etiqueta | t }}</option> }
+        </select>
+        <label for="ing-urgencia">{{ 'Urgencia' | t }}</label>
+        <select id="ing-urgencia" class="sgc-input sgc-input--sm" [value]="urgencia()" (change)="urgencia.set($any($event.target).value)">
+          @for (u of urgencias; track u.valor) { <option [value]="u.valor">{{ u.etiqueta | t }}</option> }
+        </select>
+      </div>
+      <div class="sgc-field">
+        <label for="ing-capturas">{{ 'Captura (opcional)' | t }}</label>
+        <input id="ing-capturas" type="file" accept="image/*" multiple (change)="elegirCapturas($any($event.target).files)" />
+        @if (capturas().length) { <span class="text-muted">{{ capturas().length }} / {{ capturasMax }}</span> }
+      </div>
+      <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="!puedeEnviar()" (click)="darTarea()">
+        {{ enviando() ? ('Enviando…' | t) : ('Enviar al Ingeniero' | t) }}
+      </button>
+
+      <h4>{{ 'Mis tareas' | t }} ({{ misTareas().length }})</h4>
+      @if (!misTareas().length) {
+        <p class="text-muted">{{ 'Todavía no le has dado tareas.' | t }}</p>
+      }
+      <ul>
+        @for (m of misTareas(); track m.id) {
+          <li>
+            <span class="sgc-badge" [class]="'sgc-badge sgc-badge--' + badge(m.estado)">{{ estadoLabel[m.estado] | t }}</span>
+            <strong>{{ m.titulo }}</strong>
+            <span class="text-muted"> — {{ m.repo }} · {{ formatTs(m.creada_en) }}</span>
+            @if (m.pr_url) { <a [href]="m.pr_url" target="_blank" rel="noopener noreferrer">{{ 'Ver PR' | t }}</a> }
+            @if (m.motivo) { <span class="text-muted"> · {{ m.motivo }}</span> }
+          </li>
+        }
+      </ul>
+    </div>
+
+    <!-- Sugerencias del Ingeniero (propuestas): convertir en tarea (ED22) -->
+    <div class="sgc-card">
+      <h3>{{ 'Sugerencias para convertir en tarea' | t }} ({{ propuestas().length }})</h3>
+      @if (!propuestas().length) {
+        <p class="text-muted">{{ 'No hay sugerencias esperando.' | t }}</p>
+      }
+      <ul>
+        @for (p of propuestas(); track p.id) {
+          <li>
+            <strong>{{ p.titulo }}</strong>
+            <span class="text-muted"> — {{ origenLabel[p.origen] | t }} · {{ p.repo }} · {{ formatTs(p.creada_en) }}</span>
+            <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="ocupado() === p.id" (click)="convertir(p)">{{ 'Convertir en tarea' | t }}</button>
+          </li>
+        }
+      </ul>
+    </div>
+
     <!-- Controles: auto-prod, freno de emergencia, topes y presupuesto -->
     <div class="sgc-card">
       <h3>{{ 'Controles' | t }}</h3>

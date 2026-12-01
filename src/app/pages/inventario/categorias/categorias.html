@@ -7,7 +7,10 @@
 </div>
 <p class="form-hint" role="status">{{ 'Las categorías se leen de Odoo y no se editan en SGC.' | t }}</p>
 @if (avisoOdoo()) {
-  <div class="page-error" role="alert">{{ avisoOdoo() }}</div>
+  <div class="page-error" role="alert">
+    {{ avisoOdoo() }}
+    <button type="button" class="btn-ghost" (click)="loadAll(true)">{{ 'Reintentar' | t }}</button>
+  </div>
 }
 
 <!-- ── Error ── -->

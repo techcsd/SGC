@@ -24,11 +24,15 @@ import { formatFechaHumana } from '../../../../shared/utils/fecha.util';
 import { UserService } from '../../../core/services/user.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
+import { VetoPersonalService, esErrorPersonaVetada } from '../../../../shared/services/veto-personal.service';
+import { VetoAccionDrawer } from '../../../../shared/components/veto/veto-accion-drawer';
+import { VetoBanner } from '../../../../shared/components/veto/veto-banner';
+import { VetoInfo } from '../../../../shared/models/veto-personal.model';
 
 /** AR1 — Expediente completo del personal: datos, galería, carnet e historial. */
 @Component({
   selector: 'app-personal-expediente',
-  imports: [RouterLink, Skeleton, Lightbox, PersonalCarnet, FormDrawer, SignaturePad, TranslatePipe],
+  imports: [RouterLink, Skeleton, Lightbox, PersonalCarnet, FormDrawer, SignaturePad, TranslatePipe, VetoAccionDrawer, VetoBanner],
   templateUrl: './personal-expediente.html',
   styleUrl: './personal-expediente.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +44,22 @@ export class PersonalExpediente implements OnInit {
   private router = inject(Router);
   private userService = inject(UserService);
   private empresaSvc = inject(EmpresaService);
+  private vetoSvc = inject(VetoPersonalService);
+  // ED — veto: banner con motivo (quien ve personal lo lee) y acciones (solo proyectos.vetos = operar).
+  veto = signal<VetoInfo | null>(null);
+  vetoDrawer = signal<'vetar' | 'levantar' | null>(null);
+  puedeVetar = computed(() => this.userService.puedeVetar());
+  async cargarVeto(p: PersonalObra) {
+    try {
+      const r = await this.vetoSvc.consultar(p.tipo_documento, p.documento_numero ?? null, p.nombre, p.apellido ?? null, 'expediente');
+      this.veto.set(r.vetado ? r.veto : null);
+    } catch { this.veto.set(null); }
+  }
+  async vetoHecho() {
+    this.vetoDrawer.set(null);
+    const p = this.personal();
+    if (p) await this.cargarVeto(p);
+  }
   testigosFrecuentes = signal<TestigoFrecuente[]>([]); // CF7 — quick-pick al firmar testigos
   usarTestigo(t: TestigoFrecuente) { this.firmanteNombre.set(t.nombre); this.firmanteCedula.set(t.cedula); }
 
@@ -133,6 +153,7 @@ export class PersonalExpediente implements OnInit {
       const p = await this.service.getById(id);
       if (!p) { this.error.set('Personal no encontrado o sin acceso.'); return; }
       this.personal.set(p);
+      void this.cargarVeto(p);
       const [fotos, firmas] = await Promise.all([
         this.service.getFotos(id),
         this.service.getFirmas(id),
@@ -193,7 +214,7 @@ export class PersonalExpediente implements OnInit {
       await this.service.actualizar(p.id, { estado: nuevo });
       this.personal.set({ ...p, estado: nuevo });
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : 'No se pudo cambiar el estado.');
+      this.error.set(esErrorPersonaVetada(e) ? this.i18n.t('Esta persona está vetada: no se puede reactivar.') : e instanceof Error ? e.message : 'No se pudo cambiar el estado.');
     } finally {
       this.saving.set(false);
     }
@@ -202,6 +223,7 @@ export class PersonalExpediente implements OnInit {
   async imprimirCarnet() {
     const p = this.personal();
     if (!p) return;
+    if (this.veto()) return; // ED — no se imprime carnet de una persona vetada
     // CE5 — registra la reimpresión (rastro) y luego imprime.
     try { if (p.carnet_numero) await this.service.registrarReimpresion(p.id); } catch { /* no bloquea */ }
     void this.carnet()?.imprimir();
