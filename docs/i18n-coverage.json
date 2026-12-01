@@ -1226,8 +1226,8 @@
     },
     {
       "pantalla": "inventario/requisiciones",
-      "total": 153,
-      "cubiertos": 153,
+      "total": 159,
+      "cubiertos": 159,
       "sin": 0,
       "pct": 100,
       "enScope": true,
