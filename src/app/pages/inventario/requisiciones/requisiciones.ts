@@ -140,6 +140,14 @@ export class Requisiciones implements OnInit {
 
   mappedItems = signal<ReqItemMap[]>([]);
 
+  /** ED18b — proveedor y fecha de entrega OPCIONALES al aprobar renglones a «Comprar» (puede que aún no haya respuesta). */
+  proveedores = signal<{ id: string; nombre: string }[]>([]);
+  proveedorCompraId = signal('');
+  entregaCompra = signal('');
+  /** Solo quien puede convertir solicitudes en OC (Compras/admin) ve la sección. */
+  puedeCrearOc = computed(() => this.esAdmin() || this.userService.hasModulo('compras'));
+  hayCompra = computed(() => this.resumenModos().nComprar > 0 || this.mappedItems().some((i) => i.cantidad > 0 && !i.articulo_id));
+
   // ── Filtros ──────────────────────────────────────────────
   fObra = signal('');
   fSolicitante = signal('');
@@ -1003,6 +1011,11 @@ export class Requisiciones implements OnInit {
   iniciarAprobar() {
     this.actionError.set('');
     void this.loadStock(this.bodegaId());
+    this.proveedorCompraId.set('');
+    this.entregaCompra.set('');
+    if (this.puedeCrearOc() && !this.proveedores().length) {
+      void this.service.listarProveedoresActivos().then((p) => this.proveedores.set(p)).catch(() => undefined);
+    }
     this.mode.set('aprobar');
   }
 
@@ -1061,7 +1074,20 @@ export class Requisiciones implements OnInit {
       const partes: string[] = [];
       const resumen = textoResumen(resumenModos(items));
       if (res.despachado_total > 0) partes.push(this.i18n.t('despacho generado'));
-      if (res.solicitud_compra_id) partes.push(this.i18n.t('solicitud de compra creada'));
+      let ocCreada = false;
+      if (res.solicitud_compra_id && this.proveedorCompraId() && this.puedeCrearOc()) {
+        // ED18b — la aprobación ya quedó hecha; si la OC falla, la solicitud sigue pendiente en Compras.
+        try {
+          const precios: Record<string, number | null> = {};
+          for (const a of this.articulos()) precios[a.id] = a.precio_estimado;
+          await this.service.crearOcDesdeSolicitudCompra(res.solicitud_compra_id, this.proveedorCompraId(), this.entregaCompra() || null, precios, hoy());
+          ocCreada = true;
+          partes.push(this.i18n.t('orden de compra en borrador creada'));
+        } catch {
+          this.toast.info(this.i18n.t('No se pudo crear la orden de compra'), this.i18n.t('La solicitud quedó pendiente en Compras para que la conviertan allí.'));
+        }
+      }
+      if (res.solicitud_compra_id && !ocCreada) partes.push(this.i18n.t('solicitud de compra creada'));
       this.toast.success(
         this.i18n.t('Requisición aprobada'),
         [resumen, partes.join(' + ')].filter(Boolean).join(' — ') || undefined,

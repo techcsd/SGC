@@ -9562,5 +9562,13 @@
   "¿Qué significa esto?": "What does this mean?",
   "Última echada registrada": "Last fuel fill recorded",
   "Echadas sin kilometraje confirmado (sin km no se calcula el rendimiento)": "Fills without confirmed mileage (no km, no efficiency calculation)",
-  "Esta tarjeta revisa si se siguen registrando echadas de combustible. Si pasan varios días sin ninguna, avisa: puede que no se esté capturando. Los kilómetros sin confirmar impiden calcular el rendimiento de ese vehículo: confírmalos en la lista.": "This card checks that fuel fills are still being recorded. If several days pass with none, it warns you: they may not be getting captured. Unconfirmed kilometers prevent calculating that vehicle's efficiency: confirm them in the list."
+  "Esta tarjeta revisa si se siguen registrando echadas de combustible. Si pasan varios días sin ninguna, avisa: puede que no se esté capturando. Los kilómetros sin confirmar impiden calcular el rendimiento de ese vehículo: confírmalos en la lista.": "This card checks that fuel fills are still being recorded. If several days pass with none, it warns you: they may not be getting captured. Unconfirmed kilometers prevent calculating that vehicle's efficiency: confirm them in the list.",
+  "orden de compra en borrador creada": "draft purchase order created",
+  "No se pudo crear la orden de compra": "Could not create the purchase order",
+  "La solicitud quedó pendiente en Compras para que la conviertan allí.": "The request stayed pending in Purchasing so it can be converted there.",
+  "Proveedor de la compra (opcional)": "Supplier for the purchase (optional)",
+  "Aún no lo elijo — queda pendiente en Compras": "I haven't chosen yet — stays pending in Purchasing",
+  "Entrega esperada (opcional)": "Expected delivery (optional)",
+  "Se crea la orden de compra en borrador con precios estimados; Compras los ajusta antes de enviarla.": "A draft purchase order is created with estimated prices; Purchasing adjusts them before sending it.",
+  "Sin proveedor, la solicitud de compra queda pendiente hasta que Compras reciba respuesta y lo elija.": "Without a supplier, the purchase request stays pending until Purchasing gets a reply and picks one."
 }

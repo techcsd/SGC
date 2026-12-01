@@ -722,6 +722,27 @@
                 <input id="req-obs" type="text" [value]="observaciones()"
                        (input)="observaciones.set($any($event.target).value)" />
               </div>
+              @if (hayCompra() && puedeCrearOc()) {
+                <!-- ED18b — proveedor opcional: si aún no hay respuesta, la solicitud queda pendiente en Compras -->
+                <div class="sgc-field">
+                  <label class="filters-bar__label" for="req-prov">{{ 'Proveedor de la compra (opcional)' | t }}</label>
+                  <select id="req-prov" [value]="proveedorCompraId()" (change)="proveedorCompraId.set($any($event.target).value)">
+                    <option [value]="''">{{ 'Aún no lo elijo — queda pendiente en Compras' | t }}</option>
+                    @for (p of proveedores(); track p.id) {
+                      <option [value]="p.id">{{ p.nombre }}</option>
+                    }
+                  </select>
+                </div>
+                @if (proveedorCompraId()) {
+                  <div class="sgc-field">
+                    <label class="filters-bar__label" for="req-entrega">{{ 'Entrega esperada (opcional)' | t }}</label>
+                    <input id="req-entrega" type="date" [value]="entregaCompra()" (change)="entregaCompra.set($any($event.target).value)" />
+                  </div>
+                  <p class="sgc-hint">{{ 'Se crea la orden de compra en borrador con precios estimados; Compras los ajusta antes de enviarla.' | t }}</p>
+                } @else {
+                  <p class="sgc-hint">{{ 'Sin proveedor, la solicitud de compra queda pendiente hasta que Compras reciba respuesta y lo elija.' | t }}</p>
+                }
+              }
               @if (resumenAprobacion()) {
                 <!-- ED18 — resumen antes de confirmar -->
                 <p class="sgc-hint" role="status">{{ 'Se va a tramitar' | t }}: {{ resumenAprobacion() }}</p>
