@@ -12,6 +12,8 @@ import { formatFechaDisplay } from '../../../../shared/utils/fecha.util';
 
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
+import { VetoPersonalService } from '../../../../shared/services/veto-personal.service';
+import { VetoAlertaCandidato } from '../../../../shared/models/veto-personal.model';
 type Tab = 'activos' | 'archivados';
 
 /**
@@ -29,6 +31,9 @@ type Tab = 'activos' | 'archivados';
 })
 export class RrhhCandidatos implements OnInit {
   private svc = inject(RrhhOnboardingService);
+  private vetoSvc = inject(VetoPersonalService);
+  // ED — alerta SIN bloqueo si el candidato coincide con una persona vetada (no se muestra el motivo: lo lee Legal).
+  vetoAlerta = signal<VetoAlertaCandidato | null>(null);
   private lector = inject(RrhhCandidatosLectorService);
   private toast = inject(ToastService);
   protected i18n = inject(I18nService);
@@ -100,6 +105,11 @@ export class RrhhCandidatos implements OnInit {
 
   abrirDetalle(c: RrhhCandidatoConVacante) {
     this.seleccionado.set(c);
+    this.vetoAlerta.set(null);
+    this.vetoSvc.alertaCandidato(c.id).then(
+      (a) => { if (this.seleccionado()?.id === c.id) this.vetoAlerta.set(a.alerta ? a : null); },
+      () => undefined, // sin permiso/sin RPC: sin alerta, nunca rompe el detalle
+    );
     this.eNombre.set(c.nombre);
     this.eTelefono.set(c.telefono ?? '');
     this.eTelefonoAlterno.set(c.telefono_alterno ?? '');

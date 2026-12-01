@@ -205,6 +205,10 @@ export const SUBMODULOS: Record<string, SubmoduloInfo[]> = {
       descripcion: 'KPI comparativo del desempeño de los encargados de obra.' },
     { key: 'proyectos.personal', label: 'Personal de obra', enforced: true,
       descripcion: 'Registro de personal por obra, carnets con QR y fotos.' },
+    // ED — veto de personal. 'operar' = vetar y levantar vetos (se otorga rol por rol: el módulo
+    // completo NO lo implica en el servidor); 'ver' = leer la alerta y el motivo.
+    { key: 'proyectos.vetos', label: 'Vetos de personal', enforced: true,
+      descripcion: 'Vetar personal de obra (bloquea su registro en todas las obras) y levantar vetos. Ver: leer la alerta y el motivo.' },
   ],
   // AG16 — Gestión de Producción de Obra. `obra.no_conformidades` ya se gatea
   // end-to-end (menú + ruta + RLS); el resto se irá gateando por fase.

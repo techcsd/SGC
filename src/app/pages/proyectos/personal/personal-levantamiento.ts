@@ -7,6 +7,7 @@ import { ToastService } from '../../../../shared/services/toast.service';
 import { humanizeError } from '../../../../shared/utils/friendly-error.util';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
+import { VetoPersonalService, esErrorPersonaVetada } from '../../../../shared/services/veto-personal.service';
 
 /**
  * DB5 (Ronda DB) — «Levantamiento de hoy»: quién está hoy en la obra, quién es
@@ -27,6 +28,9 @@ export class PersonalLevantamiento implements OnInit {
   private toast = inject(ToastService);
   protected i18n = inject(I18nService);
   private route = inject(ActivatedRoute);
+  private vetoSvc = inject(VetoPersonalService);
+  // ED — personas vetadas de esta obra (personal_id): insignia y sin botón «Presente».
+  vetados = signal<Set<string>>(new Set());
 
   obras = signal<ObraRef[]>([]);
   obraId = signal<string>('');
@@ -61,6 +65,9 @@ export class PersonalLevantamiento implements OnInit {
     this.error.set('');
     try {
       this.lev.set(await this.service.levantamientoDeHoy(obra));
+      try {
+        this.vetados.set(new Set((await this.vetoSvc.cargarVetadosActivos(obra)).map((v) => v.personal_id)));
+      } catch { this.vetados.set(new Set()); }
     } catch (e: unknown) {
       this.lev.set(null);
       this.error.set(e instanceof Error ? humanizeError(e).mensaje : 'No se pudo cargar el levantamiento.');
@@ -76,6 +83,12 @@ export class PersonalLevantamiento implements OnInit {
       await this.service.levantamientoMarcar(p.personal_id, presente);
       await this.cargar();
     } catch (e: unknown) {
+      if (esErrorPersonaVetada(e)) {
+        // ED — la transacción se revirtió: el cliente deja el rastro del intento.
+        void this.vetoSvc.registrarIntento('cedula', p.documento_numero, this.obraId(), 'levantamiento');
+        this.toast.error(this.i18n.t('Persona vetada'), this.i18n.t('No se puede marcar presente a una persona vetada.'));
+        return;
+      }
       this.toast.error(this.i18n.t('No se pudo marcar'), e instanceof Error ? humanizeError(e).mensaje : undefined);
     } finally {
       this.marcando.set(null);

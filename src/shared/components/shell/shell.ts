@@ -254,11 +254,12 @@ export class Shell implements OnInit {
       modulo: 'proyectos',
       // AR1 — visible con el módulo completo O cualquier submódulo granular
       // (p. ej. un capataz con sólo 'proyectos.personal').
-      submodulos: ['proyectos.obras', 'proyectos.cronograma', 'proyectos.ranking', 'proyectos.personal'],
+      submodulos: ['proyectos.obras', 'proyectos.cronograma', 'proyectos.ranking', 'proyectos.personal', 'proyectos.vetos'],
       children: [
         { label: 'Proyectos', route: '/proyectos', submodulo: 'proyectos.obras' },
         { label: 'Personal de obra', route: '/proyectos/personal', submodulo: 'proyectos.personal' },
         { label: 'Cargos y alias', route: '/proyectos/cargos', submodulo: 'proyectos.personal' },
+        { label: 'Personal vetado', route: '/proyectos/personal/vetados', submodulo: 'proyectos.vetos' },
         { label: 'Ranking de Encargados', route: '/proyectos/kpi', submodulo: 'proyectos.ranking' },
         { label: 'Reportes de clima', route: '/proyectos/clima', submodulo: 'proyectos.obras' },
         { label: 'Historial', route: '/proyectos/historial', submodulo: 'proyectos.obras' },
