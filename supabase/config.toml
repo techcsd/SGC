@@ -231,3 +231,21 @@ verify_jwt = true
 
 [functions.correos-reintentar]
 verify_jwt = false
+
+# ── ED F8 (01-dic-2026) — Agentes de ámbito Flota/Inventario ──
+# Cron (x-sync-secret) o «Ejecutar ahora» con sesión real: la autenticación y el rol se validan
+# dentro de _shared/agente-ambito.ts (un cron nunca manda un JWT de Supabase).
+[functions.agente-vigia-flota]
+verify_jwt = false
+
+[functions.agente-auditor-combustible]
+verify_jwt = false
+
+[functions.agente-vigia-almacen]
+verify_jwt = false
+
+[functions.agente-conciliador-odoo]
+verify_jwt = false
+
+[functions.agente-resumen-raykler]
+verify_jwt = false

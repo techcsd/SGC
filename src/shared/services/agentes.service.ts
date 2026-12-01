@@ -2,7 +2,8 @@ import { Injectable, inject, signal } from '@angular/core';
 import { RealtimeChannel } from '@supabase/supabase-js';
 import { SupabaseService } from '../../app/core/services/supabase.service';
 
-export type AgenteClave = 'vigia' | 'capataz' | 'soporte' | 'auditor' | 'escriba' | 'cronista' | 'ingeniero' | 'guardian';
+export type AgenteClave = 'vigia' | 'capataz' | 'soporte' | 'auditor' | 'escriba' | 'cronista' | 'ingeniero' | 'guardian'
+  | 'vigia_flota' | 'auditor_combustible' | 'vigia_almacen' | 'conciliador_odoo' | 'resumen_raykler';
 export type AgenteEstado = 'observando' | 'trabajando' | 'esperando_ok' | 'error' | 'inactivo';
 
 export interface Agente {

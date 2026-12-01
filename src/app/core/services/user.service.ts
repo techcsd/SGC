@@ -45,6 +45,20 @@ export class UserService {
   );
 
   /**
+   * ED F9 — roles elevados de inventario. Espejo de `sgc.es_inventario_elevado()` (fuente de verdad en RLS):
+   * admin, dirección, gerencia, logística, guarda-almacén, coordinador de compras, y jefe de flota solo si su rol
+   * incluye el módulo inventario.
+   */
+  esInventarioElevado = computed(() => {
+    const roles = this._profile()?.roles ?? [];
+    return roles.some((ur) => {
+      const c = ur.rol.codigo;
+      return ['admin', 'direccion', 'gerencia', 'logistica', 'guarda_almacen', 'coord_compras'].includes(c)
+        || (c === 'jefe_flota' && (ur.rol.modulos ?? []).includes('inventario'));
+    });
+  });
+
+  /**
    * DO-03 — ¿es referente de movimiento (puede crear rutas y asignar un apoyo
    * de transporte)? Espejo exacto de `sgc.es_referente_movimiento()` — fuente
    * única para que Solicitudes de movimiento y Apoyo de transporte no diverjan.

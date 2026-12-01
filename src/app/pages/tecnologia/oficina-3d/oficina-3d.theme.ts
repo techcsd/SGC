@@ -19,7 +19,10 @@ export interface DefEscritorio {
   z: number;
 }
 
-export const ESCRITORIOS: readonly DefEscritorio[] = [
+/** Ámbito de una oficina: sistema = la de Tecnología (8 agentes), flota / inventario = las de Raykler. */
+export type AmbitoOficina = 'sistema' | 'flota' | 'inventario';
+
+const ESCRITORIOS_SISTEMA: readonly DefEscritorio[] = [
   { id: 'ingeniero', agente: 'ingeniero', nombre: 'Ingeniero', rol: 'Escribe el código', color: 0x4da3ff, piel: 0xe0ac8a, pelo: 0x2b1d14, x: -8.4, z: -2.2 },
   { id: 'g1', agente: 'guardian', filtro: '\\bG1\\b', nombre: 'Guardián G1', rol: 'Revisa seguridad y reglas', color: 0x3ecf8e, piel: 0x8d5a3c, pelo: 0x111111, x: -4.2, z: -2.2 },
   { id: 'g2', agente: 'guardian', filtro: '\\bG2\\b', nombre: 'Guardián G2', rol: 'Revisa calidad y regresión', color: 0x2dd4bf, piel: 0xf1c9a5, pelo: 0x6b4a2a, x: 0, z: -2.2 },
@@ -30,6 +33,28 @@ export const ESCRITORIOS: readonly DefEscritorio[] = [
   { id: 'auditor', agente: 'auditor', nombre: 'Auditor', rol: 'Consistencia de datos', color: 0xa3e635, piel: 0xe5b48f, pelo: 0x808080, x: 4.6, z: 2.9 },
   { id: 'cronista', agente: 'cronista', nombre: 'Cronista', rol: 'Informe diario', color: 0xc084fc, piel: 0xe8b890, pelo: 0x7a2e2e, x: 8.0, z: 2.9 },
 ] as const;
+
+// ED F9 — escritorios de las oficinas por ámbito (mismos colores/skins del tema; fila trasera centrada).
+const RESUMEN_RAYKLER: DefEscritorio = { id: 'resumen_raykler', agente: 'resumen_raykler', nombre: 'Resumen de Raykler', rol: 'Informe diario 7:00 a.m.', color: 0xc084fc, piel: 0xe8b890, pelo: 0x7a2e2e, x: 4.2, z: -2.2 };
+const ESCRITORIOS_FLOTA: readonly DefEscritorio[] = [
+  { id: 'vigia_flota', agente: 'vigia_flota', nombre: 'Vigía de Flota', rol: 'Mantenimiento, documentos y señal', color: 0xfbbf24, piel: 0xc68642, pelo: 0x1b1b1b, x: -4.2, z: -2.2 },
+  { id: 'auditor_combustible', agente: 'auditor_combustible', nombre: 'Auditor de Combustible', rol: 'Echadas anormales y duplicadas', color: 0xa3e635, piel: 0xe5b48f, pelo: 0x808080, x: 0, z: -2.2 },
+  RESUMEN_RAYKLER,
+] as const;
+const ESCRITORIOS_INVENTARIO: readonly DefEscritorio[] = [
+  { id: 'vigia_almacen', agente: 'vigia_almacen', nombre: 'Vigía de Almacén', rol: 'Stock, solicitudes y conduces', color: 0xfb923c, piel: 0xb98660, pelo: 0x222222, x: -4.2, z: -2.2 },
+  { id: 'conciliador_odoo', agente: 'conciliador_odoo', nombre: 'Conciliador de Odoo', rol: 'Discrepancias con Odoo', color: 0x60a5fa, piel: 0xf0c3a0, pelo: 0x5a3a22, x: 0, z: -2.2 },
+  RESUMEN_RAYKLER,
+] as const;
+
+export const ESCRITORIOS_POR_AMBITO: Record<AmbitoOficina, readonly DefEscritorio[]> = {
+  sistema: ESCRITORIOS_SISTEMA,
+  flota: ESCRITORIOS_FLOTA,
+  inventario: ESCRITORIOS_INVENTARIO,
+};
+
+/** Compatibilidad: la oficina de Tecnología (sin cambio de comportamiento). */
+export const ESCRITORIOS: readonly DefEscritorio[] = ESCRITORIOS_SISTEMA;
 
 /** «Tu mesa»: lo que espera la decisión de Xaviel (zona roja). */
 export const MESA = { x: -6.4, z: 3.6, giro: 0.4, madera: 0x4a2020, baliza: 0xff3b3b, balizaApagada: 0x7a1c1c, luz: 0xff4b4b } as const;
