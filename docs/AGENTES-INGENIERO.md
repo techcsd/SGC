@@ -82,3 +82,19 @@ Martes y viernes 10:00 UTC (6:00 am hora RD, UTC−4). Crea hasta `max_pr_barrid
 
 ## Verificacion del carril
 El 2026-11-27 se verifico el carril completo: Ingeniero -> Guardian -> dev -> promocion a prod.
+
+## ED21-ED23 — dar una tarea en español y cerrar el lazo del reporte (01-dic-2026)
+
+Migración `sql/2026-12-01-ed-agentes-tareas.sql` (reversa en `sql/_reversa/`), pruebas `sql/tests/ed-agentes-tareas.test.sql` (rollback siempre; correr en dev).
+
+**Dar una tarea (ED21).** Tecnología › Agentes › «Cambios del Ingeniero» (solo admin) tiene la tarjeta «Dar una tarea»: texto en español, repo (SGC / app móvil), urgencia (→ `severidad`) y hasta 3 capturas opcionales (bucket `reportes`, ruta `<uid>/agentes/…`; el runner solo ve dev y no las lee: son referencia para la persona). Llama `sgc.ing_tarea_crear_manual(p_texto, p_repo, p_urgencia, p_adjuntos, p_desde_tarea)` — solo `is_admin()`, origen `xaviel`, texto saneado por el mismo trigger que los reportes y entregado al runner como DATO encapsulado. Entra a la misma cola (`nueva`) y sigue el mismo carril: despacho, topes (`max_archivos`/`max_lineas`/presupuesto), zona roja, Guardián. Rastro en `agente_eventos` (`tarea_manual`). Tope de 30 tareas manuales abiertas.
+
+**Cierre del lazo (ED22).** Trigger `trg_ing_cerrar_lazo_reporte` sobre `agente_ingeniero_tareas` (corre donde vive el reporte; en prod lo dispara el espejo al traer el estado de dev):
+- `analizando … en_dev`: el reporte `abierto` pasa a `en_progreso` (nunca pisa uno ya tomado por una persona).
+- `en_prod`: el reporte pasa a `resuelto` (`resuelto_en`, `respuesta_admin` en español sencillo «Ya quedó corregido: …», sin pisar una respuesta humana previa) y se avisa al autor (notificación in-app). **Decisión:** se resuelve al llegar a producción, no a `en_dev` (en dev el arreglo todavía no lo ve el usuario). No se usa `borrador_respuesta` porque lo escribe el análisis antes del arreglo.
+- `necesita_humano` (o `rechazada` por el runner): el reporte sigue `abierto/en_progreso` y se avisa a Tecnología y admin (`/tecnologia/agentes`).
+- Las `propuesta` (sugerencias) aparecen en la tarjeta «Sugerencias para convertir en tarea»; «Convertir en tarea» llama la misma RPC con `p_desde_tarea`: la nueva tarea hereda el `reporte_id` (así el lazo se cierra) y la sugerencia queda `rechazada` («Convertida en la tarea …»).
+
+**Regla 18 / auto-prod (ED23).** No se tocó `agentes_auto_prod` ni ningún tope. Estado vivo al 01-dic: `agentes_auto_prod=true` en dev **y** prod (decisión previa EA-14), `agentes_pausa_total=false`. Quien quiera que las tareas manuales se queden en dev: Tecnología › Agentes › Controles › apagar «Auto-producción» (RPC `ing_config_guardar`), o usar la pausa total. Nada aprueba sus propios PR: el Guardián (G1/G2) y la zona roja siguen siendo obligatorios.
+
+**Espejo prod→dev (arreglo).** `agente-ingeniero-espejo` falla desde el 30-nov (`duplicate key … (origen, origen_ref)`): dev crea su propio barrido con la misma referencia que prod y el índice único rechazaba el lote entero (las tareas de prod, incluidas las manuales, no llegaban al runner). `resolverChoquesPorRef` retira el duplicado `nueva` de dev (o omite la fila si dev ya la trabajó). **Requiere desplegar la edge** (`agente-ingeniero-espejo`).

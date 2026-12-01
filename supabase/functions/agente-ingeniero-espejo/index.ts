@@ -7,6 +7,8 @@ import {
   filaParaDev,
   mismaBase,
   parcheParaProd,
+  resolverChoquesPorRef,
+  type FilaDevRef,
   type TareaFila,
 } from "../_shared/agente-ingeniero-espejo-lib.ts";
 
@@ -55,7 +57,22 @@ Deno.serve(async (req) => {
       const { data: enDev, error: e2 } = await dev.from("agente_ingeniero_tareas").select("id").in("id", ids);
       if (e2) throw new Error(`leer dev: ${e2.message}`);
       const faltan = new Set(faltantesEnDev(ids, new Set((enDev ?? []).map((r) => r.id as string))));
-      const filas = (nuevas ?? []).filter((t) => faltan.has(t.id as string)).map((t) => filaParaDev(t as TareaFila));
+      let filas = (nuevas ?? []).filter((t) => faltan.has(t.id as string)).map((t) => filaParaDev(t as TareaFila));
+      // Choques por (origen, origen_ref) con tareas que dev creo por su cuenta (p. ej. el barrido): sin esto el indice
+      // unico rechazaba TODO el lote y el espejo se quedaba trabado (ED21).
+      const refs = filas.map((f) => f.origen_ref as string | null).filter((r): r is string => !!r);
+      if (refs.length) {
+        const { data: choque, error: e2b } = await dev.from("agente_ingeniero_tareas").select("id, origen, origen_ref, estado").in("origen_ref", refs);
+        if (e2b) throw new Error(`leer choques en dev: ${e2b.message}`);
+        const r = resolverChoquesPorRef(filas as { id: string; origen: string; origen_ref: string | null }[], (choque ?? []) as FilaDevRef[]);
+        if (r.borrarEnDev.length && !dry) {
+          const { error: e2c } = await dev.from("agente_ingeniero_tareas").delete().in("id", r.borrarEnDev).eq("estado", "nueva");
+          if (e2c) throw new Error(`retirar duplicadas en dev: ${e2c.message}`);
+        }
+        if (r.omitidas.length) await evento("observando", `Espejo: ${r.omitidas.length} omitida(s) por duplicado ya trabajado en dev`, { omitidas: r.omitidas });
+        const ok = new Set(r.insertar);
+        filas = filas.filter((f) => ok.has(f.id as string));
+      }
       if (filas.length && !dry) {
         const { error: e3 } = await dev.from("agente_ingeniero_tareas").insert(filas);
         if (e3) throw new Error(`insertar en dev: ${e3.message}`);
