@@ -1,5 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { AusenciasService, contarDiasLaborables } from '../../../../shared/services/ausencias.service';
 import { EmpleadosService } from '../../../../shared/services/empleados.service';
 import { UserService } from '../../../core/services/user.service';
@@ -90,9 +91,11 @@ export class Ausencias implements OnInit {
     return this.visible().slice(start, start + this.PAGE_SIZE);
   });
 
+  // Los valores del form no son signals: sin esto el computed nunca se recalculaba.
+  private formValores = toSignal(this.form.valueChanges, { initialValue: this.form.getRawValue() });
+
   diasCalculados = computed(() => {
-    const inicio = this.form.controls.fecha_inicio.value;
-    const fin = this.form.controls.fecha_fin.value;
+    const { fecha_inicio: inicio, fecha_fin: fin } = this.formValores();
     if (!inicio || !fin) return 0;
     return contarDiasLaborables(inicio, fin);
   });
