@@ -18,6 +18,7 @@ import { PulsoObrasComponent } from '../../components/pulso-obras/pulso-obras';
 import { FlujoRequisicionComponent } from '../../components/flujo-requisicion/flujo-requisicion';
 import { identificacionVehiculo } from '../../../shared/models/vehiculo.model';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { VetoPersonalService } from '../../../shared/services/veto-personal.service';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 
 interface ModuleCard {
@@ -95,6 +96,17 @@ export class Dashboard implements OnInit {
   misConducesPendientes = signal(0);
   /** EC — conduces atascados en «despachado» hace 3 días o más (solo admin; lo mismo que lista Administración › Conduces huérfanos). */
   conducesAtascados = signal(0);
+  // ED — «Vetados activos en obra» (solo si hay y la persona puede verlos; no es una sección ocultable EC2: no aparece en 0).
+  private vetoSvc = inject(VetoPersonalService);
+  vetadosEnObra = signal(0);
+  private async cargarVetadosEnObra() {
+    if (!this.userService.puedeVerSubmodulo('proyectos.vetos')) return;
+    try {
+      this.vetadosEnObra.set((await this.vetoSvc.cargarVetadosActivos()).length);
+    } catch {
+      this.vetadosEnObra.set(0);
+    }
+  }
   miPuntajePct = computed(() => {
     const s = this.miPuntaje();
     if (!s || !s.minimo) return 0;
@@ -527,6 +539,7 @@ export class Dashboard implements OnInit {
       await this.loadAll();
       this.kpisCargados = true;
       void this.cargarConducesAtascados();
+      void this.cargarVetadosEnObra();
     }
   }
 

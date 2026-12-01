@@ -1,0 +1,73 @@
+<div class="page-header">
+  <div>
+    <a routerLink="/proyectos/personal" class="pob-back">{{ '← Personal de obra' | t }}</a>
+    <h1 class="page-title">{{ 'Personal vetado' | t }}</h1>
+    <p class="page-subtitle">{{ 'Personas que la empresa no quiere en sus obras. Su registro está bloqueado en todas las obras.' | t }}</p>
+  </div>
+  <div class="page-header__actions">
+    <button type="button" class="sgc-btn sgc-btn--ghost" (click)="exportarExcel()" [disabled]="!vetos().length">{{ 'Descargar Excel' | t }}</button>
+  </div>
+</div>
+
+<div class="sgc-card">
+  <div class="sgc-field">
+    <label for="vet-buscar">{{ 'Buscar por nombre o documento' | t }}</label>
+    <input id="vet-buscar" type="search" class="sgc-input" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" (keyup.enter)="cargar()" />
+  </div>
+  <div class="sgc-field">
+    <label for="vet-estado">{{ 'Estado' | t }}</label>
+    <select id="vet-estado" class="sgc-select" [ngModel]="estado()" (ngModelChange)="estado.set($event); cargar()">
+      <option value="vigente">{{ 'Vigentes' | t }}</option>
+      <option value="levantado">{{ 'Levantados' | t }}</option>
+      <option value="todos">{{ 'Todos' | t }}</option>
+    </select>
+  </div>
+  <div class="sgc-field">
+    <label for="vet-obra">{{ 'Obra donde está registrado' | t }}</label>
+    <select id="vet-obra" class="sgc-select" [ngModel]="obraId()" (ngModelChange)="obraId.set($event); cargar()">
+      <option value="">{{ 'Todas las obras' | t }}</option>
+      @for (o of obras(); track o.id) { <option [value]="o.id">{{ o.nombre }}</option> }
+    </select>
+  </div>
+  <button type="button" class="sgc-btn sgc-btn--secondary" (click)="cargar()">{{ 'Buscar' | t }}</button>
+</div>
+
+@if (loading()) {
+  <div class="sgc-card"><app-skeleton variant="list" [rows]="5" /></div>
+} @else if (error()) {
+  <app-error-state [error]="error()" pantalla="los vetos" (retry)="cargar()" />
+} @else if (!vetos().length) {
+  <div class="sgc-card"><p class="text-muted">{{ 'No hay personas vetadas con estos filtros.' | t }}</p></div>
+} @else {
+  @for (v of vetos(); track v.id) {
+    <section class="sgc-card">
+      <h2>{{ v.nombre }} <span class="text-muted">{{ v.documento ?? '' }}</span>
+        @if (v.estado === 'vigente') { <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> }
+        @else { <span class="sgc-badge sgc-badge--neutral">{{ 'Veto levantado' | t }}</span> }
+      </h2>
+      <app-veto-banner [categoria]="v.categoria" [motivo]="v.motivo" [vetadoPor]="v.vetado_por_nombre" [vetadoAt]="v.vetado_at">
+        @if (v.estado === 'levantado') {
+          <p><strong>{{ 'Se levantó' | t }}:</strong> {{ v.levantado_motivo }} · {{ fecha(v.levantado_at) }}</p>
+        }
+      </app-veto-banner>
+      @if (v.obras_activas.length) {
+        <p><strong>{{ 'Registrado en' | t }}:</strong>
+          @for (o of v.obras_activas; track o.personal_id) {
+            <a [routerLink]="['/proyectos/personal', o.personal_id]">{{ o.proyecto_nombre }}</a>{{ $last ? '' : ' · ' }}
+          }
+        </p>
+      }
+      @if (v.estado === 'vigente' && puedeVetar()) {
+        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="levantarCtx.set(v)">{{ 'Levantar veto' | t }}</button>
+      }
+    </section>
+  }
+}
+
+<app-veto-accion-drawer
+  [open]="levantarCtx() !== null"
+  modo="levantar"
+  [nombre]="levantarCtx()?.nombre ?? ''"
+  [vetoId]="levantarCtx()?.id ?? null"
+  (closed)="levantarCtx.set(null)"
+  (hecho)="levantado()" />

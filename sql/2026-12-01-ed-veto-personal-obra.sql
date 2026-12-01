@@ -633,17 +633,24 @@ begin
 end $function$;
 
 -- ───────────── 12. Grants de RPC ─────────────
-do $$ declare f text; begin
-  foreach f in array array[
-    'sgc.veto_puede_operar()','sgc.veto_puede_ver()',
-    'sgc.personal_obra_vetar(uuid,text,text,text,text,text,text)','sgc.personal_obra_veto_levantar(uuid,text)',
-    'sgc.personal_obra_veto_consultar(text,text,text,text,text)','sgc.personal_obra_veto_registrar_intento(text,text,uuid,text)',
-    'sgc.personal_obra_vetados_en_obra(uuid)','sgc.personal_obra_vetos_listar(text,uuid,text)','sgc.rrhh_candidato_veto_alerta(uuid,text,text)']
-  loop
-    execute format('revoke all on function %s from public, anon', f);
-    execute format('grant execute on function %s to authenticated, service_role', f);
-  end loop;
-end $$;
+revoke all on function sgc.veto_puede_operar() from public, anon;
+grant execute on function sgc.veto_puede_operar() to authenticated, service_role;
+revoke all on function sgc.veto_puede_ver() from public, anon;
+grant execute on function sgc.veto_puede_ver() to authenticated, service_role;
+revoke all on function sgc.personal_obra_vetar(uuid, text, text, text, text, text, text) from public, anon;
+grant execute on function sgc.personal_obra_vetar(uuid, text, text, text, text, text, text) to authenticated, service_role;
+revoke all on function sgc.personal_obra_veto_levantar(uuid, text) from public, anon;
+grant execute on function sgc.personal_obra_veto_levantar(uuid, text) to authenticated, service_role;
+revoke all on function sgc.personal_obra_veto_consultar(text, text, text, text, text) from public, anon;
+grant execute on function sgc.personal_obra_veto_consultar(text, text, text, text, text) to authenticated, service_role;
+revoke all on function sgc.personal_obra_veto_registrar_intento(text, text, uuid, text) from public, anon;
+grant execute on function sgc.personal_obra_veto_registrar_intento(text, text, uuid, text) to authenticated, service_role;
+revoke all on function sgc.personal_obra_vetados_en_obra(uuid) from public, anon;
+grant execute on function sgc.personal_obra_vetados_en_obra(uuid) to authenticated, service_role;
+revoke all on function sgc.personal_obra_vetos_listar(text, uuid, text) from public, anon;
+grant execute on function sgc.personal_obra_vetos_listar(text, uuid, text) to authenticated, service_role;
+revoke all on function sgc.rrhh_candidato_veto_alerta(uuid, text, text) from public, anon;
+grant execute on function sgc.rrhh_candidato_veto_alerta(uuid, text, text) to authenticated, service_role;
 
 -- ───────────── 13. Permisos por rol (aditivo) ─────────────
 -- VER para quien ya tiene proyectos.personal (ver/operar); OPERAR para los roles pedidos.
@@ -651,3 +658,31 @@ update sgc.roles set permisos = permisos || jsonb_build_object('proyectos.vetos'
  where coalesce(permisos->>'proyectos.personal','') in ('ver','operar') and not (permisos ? 'proyectos.vetos');
 update sgc.roles set permisos = permisos || jsonb_build_object('proyectos.vetos', 'operar')
  where codigo in ('abogado','gerencia','direccion','jefe_rrhh','gerente_proyectos','admin');
+
+-- ───────────── 14. Vista previa de importación: filas vetadas (lote) ─────────────
+-- p_rows = [{tipo_documento, documento_numero}, ...] → [{documento, veto_id, nombre, categoria, motivo}] solo de los vetados VIGENTES.
+create or replace function sgc.personal_obra_veto_consultar_lote(p_rows jsonb, p_proyecto_id uuid default null) returns jsonb
+language plpgsql security definer set search_path = sgc, pg_temp as $$
+declare v_prueba boolean := false; v_res jsonb;
+begin
+  if not sgc.veto_puede_ver() then raise exception 'Sin acceso.' using errcode = '42501'; end if;
+  if jsonb_typeof(p_rows) <> 'array' then raise exception 'p_rows debe ser un arreglo' using errcode = '22023'; end if;
+  if p_proyecto_id is not null then select coalesce(es_prueba,false) into v_prueba from sgc.proyectos where id = p_proyecto_id; end if;
+  with filas as (
+    select distinct on (sgc.doc_normalizado(coalesce(x->>'tipo_documento','cedula'), x->>'documento_numero'))
+           x->>'documento_numero' as documento, sgc.doc_normalizado(coalesce(x->>'tipo_documento','cedula'), x->>'documento_numero') as norm
+      from jsonb_array_elements(p_rows) x
+     where sgc.doc_normalizado(coalesce(x->>'tipo_documento','cedula'), x->>'documento_numero') is not null
+  ), hits as (
+    select f.documento, v.id, btrim(v.nombre || ' ' || coalesce(v.apellido,'')) nombre, v.categoria, v.motivo
+      from filas f join sgc.personal_obra_vetos v on v.doc_normalizado = f.norm and v.estado = 'vigente' and v.es_prueba = coalesce(v_prueba,false)
+  ), ev as (
+    insert into sgc.personal_obra_veto_eventos (veto_id, tipo, actor, detalle, proyecto_id)
+    select h.id, 'motivo_leido', auth.uid(), jsonb_build_object('contexto','import_preview'), p_proyecto_id from hits h returning 1
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('documento', h.documento, 'veto_id', h.id, 'nombre', h.nombre, 'categoria', h.categoria, 'motivo', h.motivo)), '[]'::jsonb)
+    into v_res from hits h;
+  return v_res;
+end $$;
+revoke all on function sgc.personal_obra_veto_consultar_lote(jsonb,uuid) from public, anon;
+grant execute on function sgc.personal_obra_veto_consultar_lote(jsonb,uuid) to authenticated, service_role;

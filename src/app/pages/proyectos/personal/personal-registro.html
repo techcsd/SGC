@@ -107,7 +107,7 @@
       </div>
       <div class="sgc-field">
         <label for="ndoc">{{ 'Número de documento' | t }}</label>
-        <input id="ndoc" class="sgc-input" formControlName="documento_numero" />
+        <input id="ndoc" class="sgc-input" formControlName="documento_numero" (blur)="verificarVeto()" />
       </div>
     </div>
     <div class="form-row">
@@ -130,6 +130,16 @@
         <input id="notas" class="sgc-input" formControlName="notas" />
       </div>
     </div>
+    <!-- ED — veto: aviso preventivo -->
+    @if (vetoAviso(); as v) {
+      <app-veto-banner [categoria]="v.categoria" [motivo]="v.motivo" [vetadoPor]="v.vetado_por_nombre" [vetadoAt]="v.vetado_at" [titulo]="v.nombre" />
+    } @else if (vetoPosible().length > 0) {
+      <div class="pob-form__dup" role="alert">
+        <strong>{{ 'Posible coincidencia con una persona vetada (mismo nombre, sin documento que lo confirme):' | t }}</strong>
+        <ul>@for (n of vetoPosible(); track n) { <li>{{ n }}</li> }</ul>
+        <p class="text-muted">{{ 'Verifica con Legal o Recursos Humanos antes de registrarla.' | t }}</p>
+      </div>
+    }
     <!-- CE16 — aviso de posible duplicado por documento -->
     @if (dupAviso().length > 0) {
       <div class="pob-form__dup" role="alert">
@@ -312,3 +322,11 @@
     }
   </section>
 }
+
+<!-- ED — persona vetada: no se puede registrar -->
+<app-veto-bloqueo-drawer
+  [open]="vetoBloqueo() !== null"
+  [nombre]="vetoBloqueo()?.nombre ?? ''"
+  [categoria]="vetoBloqueo()?.categoria ?? null"
+  [motivo]="vetoBloqueo()?.motivo ?? null"
+  (closed)="vetoBloqueo.set(null)" />

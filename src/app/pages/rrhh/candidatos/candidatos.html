@@ -57,6 +57,17 @@
 <!-- Panel de detalle -->
 <app-form-drawer [title]="seleccionado()?.nombre ?? i18n.t('Candidato')" [open]="!!seleccionado()" (closed)="cerrarDetalle()">
   @if (seleccionado(); as c) {
+    <!-- ED — alerta de veto (sin bloquear) -->
+    @if (vetoAlerta(); as va) {
+      <div class="page-error" role="alert">
+        <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span>
+        @if (va.nivel === 'documento') {
+          {{ 'Este candidato coincide por documento con una persona vetada por la empresa. Consulta a Legal antes de avanzar.' | t }}
+        } @else {
+          {{ 'El nombre coincide con una persona vetada (sin documento que lo confirme). Verifica con Legal antes de avanzar.' | t }}
+        }
+      </div>
+    }
     <div class="cand-detalle">
       <div class="cand-detalle__meta">
         @if (c.vacante_titulo) { <span class="text-muted">{{ 'Vacante:' | t }} {{ c.vacante_titulo }}</span> }

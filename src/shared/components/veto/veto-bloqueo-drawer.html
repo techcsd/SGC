@@ -1,0 +1,12 @@
+<app-form-drawer [title]="'Persona vetada — no se puede registrar' | t" [open]="open()" (closed)="closed.emit()">
+  <div class="veto-bloqueo">
+    <p class="page-error" role="alert">
+      <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span>
+      @if (nombre()) { <strong>{{ nombre() }}</strong> }
+    </p>
+    @if (categoria()) { <p><strong>{{ 'Categoría' | t }}:</strong> {{ label(categoria()) | t }}</p> }
+    @if (motivo()) { <p><strong>{{ 'Motivo' | t }}:</strong> {{ motivo() }}</p> }
+    <p class="text-muted">{{ 'Esta persona fue vetada por la empresa y no puede registrarse en ninguna obra. Si crees que es un error, contacta a Legal o a Recursos Humanos; solo ellos pueden revisar o levantar el veto.' | t }}</p>
+    <button type="button" class="sgc-btn sgc-btn--primary" (click)="closed.emit()">{{ 'Entendido' | t }}</button>
+  </div>
+</app-form-drawer>

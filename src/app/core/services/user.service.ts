@@ -96,6 +96,16 @@ export class UserService {
     if (this.hasModulo(modulo)) return 'operar'; // compat: módulo padre = operar
     return this.permisosMerged()[key] ?? null;
   }
+  /**
+   * ED — nivel EXPLÍCITO (sin el atajo "módulo padre = operar"): espejo de
+   * `sgc.submodulo_nivel_explicito`. El veto de personal se decide rol por rol.
+   */
+  nivelSubmoduloExplicito(key: string): 'operar' | 'ver' | null {
+    if (this.hasRole('admin')) return 'operar';
+    return this.permisosMerged()[key] ?? null;
+  }
+  /** ED — ¿puede vetar / levantar vetos? (admin o proyectos.vetos = operar). */
+  puedeVetar = computed(() => this.nivelSubmoduloExplicito('proyectos.vetos') === 'operar');
   puedeVerSubmodulo(key: string): boolean {
     return this.nivelSubmodulo(key) !== null;
   }

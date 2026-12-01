@@ -20,6 +20,9 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ProyectosService } from '../../../../shared/services/proyectos.service';
 import { UbicacionRdService, Provincia, Municipio, Sector, UbicacionMatch, ZONAS_RD } from '../../../../shared/services/ubicacion-rd.service';
 import { PersonalObraService } from '../../../../shared/services/personal-obra.service';
+import { VetoPersonalService } from '../../../../shared/services/veto-personal.service';
+import { VetoBanner } from '../../../../shared/components/veto/veto-banner';
+import { VetadoEnObra } from '../../../../shared/models/veto-personal.model';
 import { PersonalConteos } from '../../../../shared/models/personal-obra.model';
 import { DatosPruebaService } from '../../../../shared/services/datos-prueba.service';
 import { DatosPruebaViewService } from '../../../../shared/services/datos-prueba-view.service';
@@ -84,7 +87,7 @@ function fechaOrdenValidator(startKey: string, endKey: string): ValidatorFn {
 
 @Component({
   selector: 'app-lista',
-  imports: [Skeleton, ReactiveFormsModule, FormDrawer, DecimalPipe, NgTemplateOutlet, DocumentosProyecto, ExpedienteObra, CuadreObraComponent, EjecucionObra, ProyectoPartidas, ClLiberacion, LocationPicker, WeatherCard, RouterLink, Icon, StaggerDirective, TranslatePipe],
+  imports: [Skeleton, ReactiveFormsModule, FormDrawer, DecimalPipe, NgTemplateOutlet, DocumentosProyecto, ExpedienteObra, CuadreObraComponent, EjecucionObra, ProyectoPartidas, ClLiberacion, LocationPicker, WeatherCard, RouterLink, Icon, StaggerDirective, TranslatePipe, VetoBanner],
   templateUrl: './lista.html',
   styleUrl: './lista.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -158,6 +161,18 @@ export class Lista implements OnInit {
   gastoReal = signal<number>(0);
   equipo = signal<ProyectoEmpleado[]>([]);
   personalConteos = signal<PersonalConteos | null>(null); // AR1 — conteos de personal de obra
+  // ED — personas vetadas registradas en esta obra (alerta con motivo + baja manual).
+  private vetoSvc = inject(VetoPersonalService);
+  vetadosObra = signal<VetadoEnObra[]>([]);
+  async darDeBajaVetado(v: VetadoEnObra) {
+    if (!confirm(this.i18n.t('¿Dar de baja a {n} de esta obra?', { n: v.nombre }))) return;
+    try {
+      await this.personalObraService.actualizar(v.personal_id, { estado: 'inactivo', activo_en_obra: false });
+      this.vetadosObra.update((l) => l.filter((x) => x.personal_id !== v.personal_id));
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo dar de baja'), e instanceof Error ? e.message : undefined);
+    }
+  }
   equipoLoading = signal(false);
   // A3.2 — alta de miembro del Equipo de Obra
   nuevoMiembroRol = signal<string>('');
@@ -1031,6 +1046,7 @@ export class Lista implements OnInit {
     } finally {
       // AR1 — conteos de personal de obra (best-effort, no bloquea el detalle).
       this.personalObraService.conteos(p.id).then((c) => this.personalConteos.set(c), () => undefined);
+      this.vetoSvc.cargarVetadosActivos(p.id).then((l) => this.vetadosObra.set(l), () => this.vetadosObra.set([]));
       this.detailLoading.set(false);
       this.equipoLoading.set(false);
       this.responsablesLoading.set(false);

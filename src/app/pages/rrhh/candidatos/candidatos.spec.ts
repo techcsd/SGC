@@ -8,6 +8,7 @@ import { RrhhOnboardingService } from '../../../../shared/services/rrhh-onboardi
 import { RrhhCandidatosLectorService } from '../../../../shared/services/rrhh-candidatos-lector.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { UserService } from '../../../core/services/user.service';
+import { VetoPersonalService } from '../../../../shared/services/veto-personal.service';
 import { RrhhCandidatoConVacante, RrhhCandidatoCvExtraido } from '../../../../shared/models/rrhh-onboarding.model';
 
 function candidato(overrides: Partial<RrhhCandidatoConVacante> = {}): RrhhCandidatoConVacante {
@@ -54,6 +55,7 @@ function crear(
       },
       { provide: ToastService, useValue: { error: () => {}, success: () => {}, warning: () => {} } },
       { provide: UserService, useValue: { profile: () => ({ id: 'u1' }) } },
+      { provide: VetoPersonalService, useValue: { alertaCandidato: async () => ({ alerta: false, nivel: null, categoria: null }) } },
     ],
   });
   const comp = TestBed.createComponent(RrhhCandidatos).componentInstance;
