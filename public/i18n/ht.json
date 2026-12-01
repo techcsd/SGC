@@ -9561,5 +9561,13 @@
   "¿Qué significa esto?": "Kisa sa vle di?",
   "Última echada registrada": "Dènye plen kabiran anrejistre",
   "Echadas sin kilometraje confirmado (sin km no se calcula el rendimiento)": "Plen kabiran san kilometraj konfime (san km, pa gen kalkil randman)",
-  "Esta tarjeta revisa si se siguen registrando echadas de combustible. Si pasan varios días sin ninguna, avisa: puede que no se esté capturando. Los kilómetros sin confirmar impiden calcular el rendimiento de ese vehículo: confírmalos en la lista.": "Kat sa a verifye si plen kabiran yo ap anrejistre toujou. Si plizyè jou pase san youn, li avèti w: kapab pa ap anrejistre. Kilomèt ki pa konfime anpeche kalkile randman veyikil la: konfime yo nan lis la."
+  "Esta tarjeta revisa si se siguen registrando echadas de combustible. Si pasan varios días sin ninguna, avisa: puede que no se esté capturando. Los kilómetros sin confirmar impiden calcular el rendimiento de ese vehículo: confírmalos en la lista.": "Kat sa a verifye si plen kabiran yo ap anrejistre toujou. Si plizyè jou pase san youn, li avèti w: kapab pa ap anrejistre. Kilomèt ki pa konfime anpeche kalkile randman veyikil la: konfime yo nan lis la.",
+  "orden de compra en borrador creada": "bon kòmand brouyon kreye",
+  "No se pudo crear la orden de compra": "Pa t posib kreye bon kòmand lan",
+  "La solicitud quedó pendiente en Compras para que la conviertan allí.": "Demann lan rete annatant nan Acha pou yo konvèti l la.",
+  "Proveedor de la compra (opcional)": "Founisè pou acha a (opsyonèl)",
+  "Aún no lo elijo — queda pendiente en Compras": "Mwen poko chwazi — rete annatant nan Acha",
+  "Entrega esperada (opcional)": "Livrezon espere (opsyonèl)",
+  "Se crea la orden de compra en borrador con precios estimados; Compras los ajusta antes de enviarla.": "Yo kreye yon bon kòmand brouyon ak pri estime; Acha ajiste yo anvan yo voye l.",
+  "Sin proveedor, la solicitud de compra queda pendiente hasta que Compras reciba respuesta y lo elija.": "San founisè, demann achte a rete annatant jiskaske Acha resevwa yon repons epi chwazi youn."
 }
