@@ -35,6 +35,18 @@ export class ReportesUsuarioService {
     return (data ?? []) as unknown as ReporteUsuario[];
   }
 
+  /** ED19 — un reporte propio, fresco (estado, respuesta del equipo, fotos y adjuntos). RLS: solo el autor (o admin). */
+  async getReporte(id: string): Promise<ReporteUsuario> {
+    const { data, error } = await this.supabase.client
+      .from('reportes_usuario')
+      .select(SELECT_QUERY)
+      .eq('id', id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!data) throw new Error('No se encontró el reporte.');
+    return data as unknown as ReporteUsuario;
+  }
+
   /** Admin-only in practice (RLS): every report, for the management view. */
   async getAll(): Promise<ReporteUsuario[]> {
     const { data, error } = await this.supabase.client
