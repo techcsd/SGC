@@ -9383,5 +9383,9 @@
   "No se pudo justificar": "Could not justify",
   "Justificar": "Justify",
   "Justificar hallazgo": "Justify finding",
-  "Motivo (qué pasó y por qué es aceptable; mínimo 15 caracteres)": "Reason (what happened and why it is acceptable; at least 15 characters)"
+  "Motivo (qué pasó y por qué es aceptable; mínimo 15 caracteres)": "Reason (what happened and why it is acceptable; at least 15 characters)",
+  "No pudimos consultar Odoo ahora. Estás viendo la última lista guardada.": "We couldn't reach Odoo right now. You are seeing the last saved list.",
+  "Última lectura buena:": "Last good reading:",
+  "Dirección antigua": "Old address",
+  "Estás usando la dirección antigua. La oficial es sgcconstructorasd.com.": "You are using the old address. The official one is sgcconstructorasd.com."
 }

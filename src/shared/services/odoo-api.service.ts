@@ -1,3 +1,4 @@
+import { esErrorTransporte } from '../utils/edge.util';
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from '../../app/core/services/supabase.service';
 import { edgeErrorDetail } from '../utils/edge.util';
@@ -33,7 +34,10 @@ import {
  * `app-error-state` lo presente por rol (BS2). El gateway cachea con TTL corto por
  * tipo de dato; cada respuesta declara cuándo se leyó de Odoo (`consultado_en`).
  */
+const ACCIONES_ESCRITURA: ReadonlySet<string> = new Set(['compras.crear', 'compras.confirmar', 'compras.cancelar', 'proveedores.crear', 'proveedores.actualizar', 'productos.crear']);
+
 @Injectable({ providedIn: 'root' })
+
 export class OdooApiService {
   private supabase = inject(SupabaseService);
 
@@ -141,9 +145,16 @@ export class OdooApiService {
   }
 
   private async invocar<T>(accion: OdooAccion | OdooAccionEscritura, params: Record<string, unknown>): Promise<OdooRespuesta<T>> {
-    const { data, error } = await this.supabase.client.functions.invoke('odoo-api', {
-      body: { accion, params },
-    });
+    // ED5 — blindaje de transporte SOLO para lecturas (1 reintento tras 1,5 s: da tiempo a que el worker frío
+    // arranque). Las escrituras (OC, proveedores, productos) NO se reintentan solas: podrían duplicar.
+    const esLectura = !ACCIONES_ESCRITURA.has(accion);
+    let data: unknown;
+    let error: unknown;
+    for (let intento = 0; ; intento++) {
+      ({ data, error } = await this.supabase.client.functions.invoke('odoo-api', { body: { accion, params } }));
+      if (!error || !esLectura || intento >= 1 || !esErrorTransporte(error)) break;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
     if (error) {
       const d = await edgeErrorDetail(error);
       const status = (error as { context?: { status?: number } }).context?.status;

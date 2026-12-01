@@ -10,7 +10,7 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { maxGteMin } from '../../../../shared/utils/form-validators.util';
 import { HighlightItemDirective } from '../../../../shared/directives/highlight-item.directive';
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { ArticulosService, ArticuloAlias } from '../../../../shared/services/articulos.service';
 import { CategoriasService } from '../../../../shared/services/categorias.service';
 import { StockService } from '../../../../shared/services/stock.service';
@@ -41,7 +41,7 @@ import { OdooApiService } from '../../../../shared/services/odoo-api.service';
 
 @Component({
   selector: 'app-articulos',
-  imports: [Skeleton, ReactiveFormsModule, FormDrawer, DecimalPipe, HighlightItemDirective, ExportExcel, RouterLink, Icon, StaggerDirective, TranslatePipe],
+  imports: [Skeleton, ReactiveFormsModule, FormDrawer, DecimalPipe, DatePipe, HighlightItemDirective, ExportExcel, RouterLink, Icon, StaggerDirective, TranslatePipe],
   templateUrl: './articulos.html',
   styleUrl: './articulos.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -106,6 +106,160 @@ export class Articulos implements OnInit {
   saving = signal(false);
   error = signal('');
   saveError = signal('');
+
+  // ── Filters ──────────────────────────────────────────────
+  searchQuery = signal('');
+  selectedCategory = signal<number | null>(null);
+  selectedStatus = signal<'all' | 'active' | 'inactive'>('all');
+  // Q3/R11 — drill-down desde dashboards/reportes: ?stock=critico | sin.
+  selectedStock = signal<'all' | 'critico' | 'sin'>('all');
+  // Z10 — filtro por propiedad (CSD / Alquilado).
+  selectedPropiedad = signal<'all' | 'propio_csd' | 'alquilado'>('all');
+  private route = inject(ActivatedRoute);
+
+  // ── Pagination ───────────────────────────────────────────
+  currentPage = signal(1);
+  readonly PAGE_SIZE = 20;
+
+  // ── Drawer ───────────────────────────────────────────────
+  drawerOpen = signal(false);
+  editingId = signal<string | null>(null);
+
+  unidades = signal<Unidad[]>([]);
+
+  form = new FormGroup({
+    codigo: new FormControl({ value: '', disabled: true }),
+    nombre: new FormControl('', [Validators.required, Validators.maxLength(200)]),
+    descripcion: new FormControl<string | null>(null),
+    categoria_id: new FormControl<number | null>(null, [Validators.required]),
+    unidad: new FormControl<string | null>(null, [Validators.required]),
+    stock_minimo: new FormControl<number>(0, [Validators.required, Validators.min(0)]),
+    stock_maximo: new FormControl<number | null>(null, [Validators.min(0)]),
+    precio_estimado: new FormControl<number | null>(null, [Validators.min(0)]),
+    activo: new FormControl<boolean>(true),
+    requiere_talla: new FormControl<boolean>(false, { nonNullable: true }),
+    entrega_en_mano: new FormControl<boolean>(false, { nonNullable: true }), // AF16
+    nota: new FormControl<string | null>(null),
+    // BM5 — empaque máquina-legible (ej. ATADO 120): código de empaque + piezas base.
+    unidad_paquete: new FormControl<string | null>(null),
+    factor_paquete: new FormControl<number | null>(null, [Validators.min(0.0001)]),
+    propiedad: new FormControl<'propio_csd' | 'alquilado'>('propio_csd', { nonNullable: true }),
+    // Z5(d) — dato de prueba (solo admin lo edita).
+    es_prueba: new FormControl<boolean>(false),
+  }, { validators: maxGteMin('stock_minimo', 'stock_maximo') });
+
+  // ── Z16/Z17 — propiedad + foto ────────────────────────────
+  readonly PROPIEDADES = ARTICULO_PROPIEDADES;
+  readonly propiedadLabel = propiedadLabel;
+  readonly propiedadBadge = propiedadBadge;
+
+  /** Foto seleccionada en el formulario (aún sin subir) + preview local. */
+  private fotoFile: File | null = null;
+  fotoPreview = signal<string | null>(null);
+  /** Path/URL de la imagen ya guardada del artículo en edición. */
+  imagenActualUrl = signal<string | null>(null);
+
+  /** Thumbnails firmados por artículo (para la lista). */
+  fotoThumbs = signal<Record<string, string>>({});
+
+  // ── Detalle (modal W11) ───────────────────────────────────
+  detalle = signal<Articulo | null>(null);
+  detalleFotoUrl = signal<string | null>(null);
+  detalleStock = signal<StockPorBodega[]>([]);
+  detalleMovs = signal<{ tipo: string; fecha: string; cantidad: number; bodega: string | null; proyecto: string | null }[]>([]);
+  detalleLoading = signal(false);
+
+  // ── Computed ─────────────────────────────────────────────
+  filtered = computed(() => {
+    const q = this.searchQuery().toLowerCase().trim();
+    const catId = this.selectedCategory();
+    const status = this.selectedStatus();
+    const stock = this.selectedStock();
+    // Z5(d) — no-admin: nunca ve datos de prueba. Admin: ocultos salvo el toggle.
+    const verPrueba = this.esAdmin() && this.mostrarPrueba();
+
+    return this.articles().filter((a) => {
+      if (a.es_prueba && !verPrueba) return false;
+      if (q && !a.nombre.toLowerCase().includes(q) && !a.codigo.toLowerCase().includes(q)) {
+        return false;
+      }
+      if (catId && a.categoria_id !== catId) return false;
+      const prop = this.selectedPropiedad();
+      if (prop !== 'all' && (a.propiedad ?? 'propio_csd') !== prop) return false;
+      if (status === 'active' && !a.activo) return false;
+      if (status === 'inactive' && a.activo) return false;
+      // Q3/R11 — filtros de stock desde reportes/dashboard.
+      if (stock === 'critico') {
+        const st = this.getStockStatus(a);
+        if (st !== 'low' && st !== 'none') return false;
+      }
+      if (stock === 'sin' && this.getStockStatus(a) !== 'none') return false;
+      return true;
+    });
+  });
+
+  paginated = computed(() => {
+    const start = (this.currentPage() - 1) * this.PAGE_SIZE;
+    return this.filtered().slice(start, start + this.PAGE_SIZE);
+  });
+
+  totalPages = computed(() => Math.ceil(this.filtered().length / this.PAGE_SIZE));
+
+  drawerTitle = computed(() =>
+    this.i18n.t(this.editingId() ? 'Editar artículo' : 'Nuevo artículo'),
+  );
+
+  async ngOnInit() {
+    // Q3/R11 — drill-down desde dashboards/reportes: preaplica filtros de la ruta.
+    const qp = this.route.snapshot.queryParamMap;
+    const stock = qp.get('stock');
+    if (stock === 'critico' || stock === 'sin') this.selectedStock.set(stock);
+    const cat = qp.get('categoria');
+    if (cat) this.selectedCategory.set(Number(cat));
+    await this.loadAll();
+  }
+
+  private async loadAll() {
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      const [cats, arts, stock, unidades] = await Promise.all([
+        this.categoriasService.getAll(),
+        this.articulosService.getAll(),
+        this.stockService.getAll(),
+        this.unidadesService.getActivas(),
+      ]);
+      this.categories.set(this.categoriasService.buildFlatList(cats));
+      this.articles.set(arts);
+      this.stockRaw.set(stock);
+      this.unidades.set(unidades);
+      this.resolverThumbs();
+    } finally {
+      this.loading.set(false);
+    }
+    // ED5 — Odoo se consulta DESPUÉS y en segundo plano: la lista local ya está visible.
+    void this.consultarOdoo(this.articles(), false);
+  }
+
+  /** Consulta el catálogo en Odoo sin bloquear la pantalla. `forzar` solo desde «Reintentar». */
+  async consultarOdoo(arts: { odoo_snapshot_en?: string | null }[] = this.articles(), forzar = true) {
+    try {
+      const r = await this.odooApi.listarProductos({ tamano: 1, ...(forzar ? { refrescar: true } : {}) });
+      this.catalogoOrigen.set('odoo');
+      this.catalogoConsultadoEn.set(r.consultado_en);
+      this.catalogoAviso.set('');
+    } catch {
+      this.catalogoOrigen.set('snapshot');
+      const masReciente = arts
+        .map((a) => a.odoo_snapshot_en)
+        .filter((x): x is string => !!x)
+        .sort()
+        .at(-1) ?? null;
+      this.catalogoConsultadoEn.set(masReciente);
+      // ED5 — lenguaje simple, sin códigos técnicos (BS2): el detalle lo reporta la telemetría.
+      this.catalogoAviso.set(this.i18n.t('No pudimos consultar Odoo ahora. Estás viendo la última lista guardada.'));
+    }
+  }
 
   // ── Filters ──────────────────────────────────────────────
   searchQuery = signal('');

@@ -27,6 +27,7 @@ const SUPABASE_SERVICE_ROLE_KEY = envRequerido("SUPABASE_SERVICE_ROLE_KEY");
 
 const ORIGENES_POR_DEFECTO = [
   "https://sgcconstructorasd.com",
+  "https://sgc-ashen.vercel.app",
   "https://dev.sgcconstructorasd.com",
   "https://app.sgcconstructorasd.com",
   "https://app-dev.sgcconstructorasd.com",

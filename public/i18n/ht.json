@@ -9382,5 +9382,9 @@
   "No se pudo justificar": "Pa t kapab jistifye",
   "Justificar": "Jistifye",
   "Justificar hallazgo": "Jistifye rezilta a",
-  "Motivo (qué pasó y por qué es aceptable; mínimo 15 caracteres)": "Rezon (sa ki pase ak poukisa li akseptab; omwen 15 karaktè)"
+  "Motivo (qué pasó y por qué es aceptable; mínimo 15 caracteres)": "Rezon (sa ki pase ak poukisa li akseptab; omwen 15 karaktè)",
+  "No pudimos consultar Odoo ahora. Estás viendo la última lista guardada.": "Nou pa t kapab konsilte Odoo kounye a. Ou ap wè dènye lis ki sove a.",
+  "Última lectura buena:": "Dènye lekti ki bon:",
+  "Dirección antigua": "Ansyen adrès",
+  "Estás usando la dirección antigua. La oficial es sgcconstructorasd.com.": "Ou ap itilize ansyen adrès la. Adrès ofisyèl la se sgcconstructorasd.com."
 }

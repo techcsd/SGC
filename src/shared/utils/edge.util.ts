@@ -56,7 +56,7 @@ const EDGE_ERROR_MESSAGES: Record<string, string> = {
   interno: 'Ocurrió un error en el servidor. Si el problema persiste, avísale a Tecnología.',
 };
 
-function esErrorTransporte(error: unknown): boolean {
+export function esErrorTransporte(error: unknown): boolean {
   return error instanceof FunctionsFetchError || error instanceof FunctionsRelayError;
 }
 

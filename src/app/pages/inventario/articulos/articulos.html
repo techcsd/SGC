@@ -21,7 +21,11 @@
 @if (catalogoOrigen() === 'odoo') {
   <p class="form-hint" role="status">{{ 'El catálogo maestro es Odoo. Nombre, unidad y categoría se leen de ahí. Aquí solo se editan los extras de SGC (talla, alias, foto, min/max, etc.).' | t }}</p>
 } @else if (catalogoOrigen() === 'snapshot') {
-  <div class="page-error" role="alert">{{ catalogoAviso() }}</div>
+  <div class="page-error" role="alert">
+    {{ catalogoAviso() }}
+    @if (catalogoConsultadoEn()) { <span> {{ 'Última lectura buena:' | t }} {{ catalogoConsultadoEn() | date:'short' }}.</span> }
+    <button type="button" class="btn-ghost" (click)="consultarOdoo()">{{ 'Reintentar' | t }}</button>
+  </div>
 }
 
 <!-- ── Filters ── -->
