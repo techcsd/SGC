@@ -44,3 +44,6 @@ export function dedupClaveError(errorType: string, message: string): string {
 export function agenteBajoTope(costoHoyUsd: number, topeDiarioUsd: number): boolean {
   return costoHoyUsd < topeDiarioUsd;
 }
+
+// ED F8: reglas de los agentes de ámbito (Flota/Inventario).
+export * from "./agentes-ambito-reglas.ts";
