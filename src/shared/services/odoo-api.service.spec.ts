@@ -3,7 +3,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { OdooApiService } from './odoo-api.service';
 import { esOdooId } from '../models/odoo.model';
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { FunctionsFetchError, FunctionsHttpError } from '@supabase/supabase-js';
 
 const httpError = (status: number, body: unknown) =>
   new FunctionsHttpError(new Response(JSON.stringify(body), { status }));
@@ -33,6 +33,30 @@ describe('OdooApiService', () => {
   it('incluye el código técnico del gateway en el detalle (solo lo muestra error-state a desarrolladores)', async () => {
     const error = httpError(504, { error: 'Odoo no respondió a tiempo.', error_code: 'odoo_timeout' });
     await expect(servicio(vi.fn().mockResolvedValue({ data: null, error })).consultarStock({})).rejects.toThrow(/odoo_timeout/);
+  });
+
+  it('ED5: una lectura se reintenta UNA vez ante fallo de transporte', async () => {
+    const invoke = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: new FunctionsFetchError(new Error('Failed to fetch')) })
+      .mockResolvedValueOnce({ data: { data: { ubicaciones: [] }, consultado_en: 'x', cache: 'miss' }, error: null });
+    vi.useFakeTimers();
+    const p = servicio(invoke).listarUbicaciones();
+    await vi.advanceTimersByTimeAsync(1600);
+    await p;
+    vi.useRealTimers();
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('ED5: un error de negocio (4xx con respuesta) NO se reintenta', async () => {
+    const invoke = vi.fn().mockResolvedValue({ data: null, error: httpError(422, { error: 'dato inválido' }) });
+    await expect(servicio(invoke).buscarProductos('x')).rejects.toThrow();
+    expect(invoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('ED5: una escritura NO se reintenta sola ante fallo de transporte', async () => {
+    const invoke = vi.fn().mockResolvedValue({ data: null, error: new FunctionsFetchError(new Error('Failed to fetch')) });
+    await expect(servicio(invoke).crearProveedor({ nombre: 'X' })).rejects.toThrow();
+    expect(invoke).toHaveBeenCalledTimes(1);
   });
 
   it('403 se marca como acceso denegado para el mensaje por rol', async () => {

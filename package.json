@@ -1,6 +1,6 @@
 {
   "name": "sgc",
-  "version": "1.238.1",
+  "version": "1.239.0",
   "scripts": {
     "ng": "ng",
     "gen-version": "node scripts/gen-version.mjs",

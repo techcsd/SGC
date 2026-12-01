@@ -7,6 +7,15 @@
 
 @if (error()) { <div class="page-error" role="alert">{{ error() }}</div> }
 
+<!-- ED — veto: alerta con el motivo -->
+@if (veto(); as v) {
+  <app-veto-banner [categoria]="v.categoria" [motivo]="v.motivo" [vetadoPor]="v.vetado_por_nombre" [vetadoAt]="v.vetado_at">
+    @if (puedeVetar()) {
+      <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="vetoDrawer.set('levantar')">{{ 'Levantar veto' | t }}</button>
+    }
+  </app-veto-banner>
+}
+
 @if (loading()) {
   <div class="sgc-card"><app-skeleton variant="list" [rows]="6" /></div>
 } @else if (personal(); as p) {
@@ -18,6 +27,7 @@
           <h2 class="pob-exp__nom">{{ p.nombre }} {{ p.apellido }}</h2>
           <p class="text-muted">{{ p.cargo?.nombre ?? 'Sin cargo' }}@if (p.cargo) { · {{ p.cargo.codigo }} }</p>
         </div>
+        @if (veto()) { <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> }
         @if (p.estado === 'activo') { <span class="sgc-badge sgc-badge--success">{{ 'Activo' | t }}</span> }
         @else { <span class="sgc-badge sgc-badge--neutral">{{ 'Inactivo' | t }}</span> }
       </div>
@@ -68,6 +78,10 @@
         <button type="button" class="sgc-btn sgc-btn--secondary" (click)="toggleEstado()" [disabled]="saving()">
           {{ p.estado === 'activo' ? 'Marcar inactivo' : 'Reactivar' }}
         </button>
+        <!-- ED — vetar (solo proyectos.vetos = operar) -->
+        @if (puedeVetar() && !veto()) {
+          <button type="button" class="sgc-btn sgc-btn--ghost pob-exp__danger" (click)="vetoDrawer.set('vetar')">{{ 'Vetar' | t }}</button>
+        }
         <!-- CE9 — solo admin: marcar como prueba / eliminar -->
         @if (esAdmin()) {
           <button type="button" class="sgc-btn sgc-btn--ghost" [disabled]="saving()" (click)="togglePrueba()">
@@ -82,6 +96,16 @@
         <p class="pob-exp__prueba-aviso">{{ 'Este registro está marcado como prueba (no cuenta en KPIs ni listados normales).' | t }}</p>
       }
     </section>
+
+    <!-- ED — vetar / levantar veto -->
+    <app-veto-accion-drawer
+      [open]="vetoDrawer() !== null"
+      [modo]="vetoDrawer() === 'levantar' ? 'levantar' : 'vetar'"
+      [nombre]="p.nombre + ' ' + (p.apellido ?? '')"
+      [personalId]="p.id"
+      [vetoId]="veto()?.id ?? null"
+      (closed)="vetoDrawer.set(null)"
+      (hecho)="vetoHecho()" />
 
     <!-- CE9 — confirmación de eliminación escribiendo el nombre (CF3: form-drawer) -->
     <app-form-drawer title="{{ 'Eliminar registro' | t }}" [open]="confirmarEliminar()" (closed)="confirmarEliminar.set(false)">
@@ -129,10 +153,14 @@
       <app-personal-carnet [personal]="p" [fotoDataUrl]="personaDataUrl()" [verifyUrl]="verifyUrl" />
       <div class="pob-exp__carnet-acc">
         @if (!p.carnet_numero) {
-          <button type="button" class="sgc-btn sgc-btn--primary" (click)="emitirCarnet()" [disabled]="saving()">{{ 'Emitir carnet' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--primary" (click)="emitirCarnet()" [disabled]="saving() || !!veto()">{{ 'Emitir carnet' | t }}</button>
         } @else {
-          <button type="button" class="sgc-btn sgc-btn--primary" (click)="imprimirCarnet()">{{ 'Imprimir / PDF' | t }}</button>
-          <button type="button" class="sgc-btn sgc-btn--secondary" (click)="emitirCarnet()" [disabled]="saving()">{{ 'Reemitir' | t }}</button>
+          @if (!veto()) {
+            <button type="button" class="sgc-btn sgc-btn--primary" (click)="imprimirCarnet()">{{ 'Imprimir / PDF' | t }}</button>
+          } @else {
+            <span class="sgc-badge sgc-badge--danger">{{ 'Persona vetada: no se imprime su carnet' | t }}</span>
+          }
+          <button type="button" class="sgc-btn sgc-btn--secondary" (click)="emitirCarnet()" [disabled]="saving() || !!veto()">{{ 'Reemitir' | t }}</button>
         }
       </div>
     </section>

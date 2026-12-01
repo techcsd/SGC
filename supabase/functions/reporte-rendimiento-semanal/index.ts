@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
@@ -184,16 +184,12 @@ Deno.serve(async (req: Request) => {
 
     let ok = true, errMsg: string | null = null;
     if (resendApiKey && to.length) {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(ajustarCorreoResend({
+      const res = await enviarCompat(supabase, {
           from: fromEmail, to,
           subject: `${asuntoPrefijo}Rendimiento de combustible de la flota — Semana del ${fmtDate(desde)} al ${fmtDate(hasta)}`,
           html, text: texto,
           attachments: [{ filename: `rendimiento-vehiculos-${desde}-${hasta}.xlsx`, content: excelBase64 }],
-        })),
-      });
+        });
       if (!res.ok) { ok = false; errMsg = await res.text(); }
     } else {
       ok = false;

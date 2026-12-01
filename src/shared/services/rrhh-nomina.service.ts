@@ -11,7 +11,7 @@ export class RrhhNominaService {
 
   async listarParametros(): Promise<RrhhNominaParametro[]> {
     const { data, error } = await this.supabase.client.rpc('rrhh_nomina_parametros_listar');
-    if (error) throw new Error(error.message);
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
     return (data ?? []) as RrhhNominaParametro[];
   }
 
@@ -24,7 +24,7 @@ export class RrhhNominaService {
 
   async listarPeriodos(): Promise<RrhhNominaPeriodo[]> {
     const { data, error } = await this.supabase.client.rpc('rrhh_nomina_periodos_listar');
-    if (error) throw new Error(error.message);
+    if (error) throw Object.assign(new Error(error.message), { code: error.code });
     return (data ?? []) as RrhhNominaPeriodo[];
   }
 

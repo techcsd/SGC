@@ -10,6 +10,8 @@
 // Usado por wa-ingest (`evento` con nivel alerta/critico) y wa-extract
 // (latido del listener, presupuesto de tokens agotado).
 
+import { enviarCorreo } from "./correo.ts";
+
 // deno-lint-ignore no-explicit-any
 type SB = any;
 
@@ -28,14 +30,9 @@ async function enviarCorreoAlerta(sb: SB, asunto: string, html: string): Promise
   try {
     const to = await destinatariosAlerta(sb);
     if (!to.length) return;
-    const { data: key } = await sb.rpc("get_resend_api_key");
-    if (!key) return;
     const from = Deno.env.get("NOTIFICATIONS_FROM_EMAIL") ?? "notificaciones@resend.dev";
-    await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to, subject: asunto, html }),
-    });
+    // ED20 — por la cadena de proveedores (Resend → respaldo).
+    await enviarCorreo(sb, { from, to, subject: asunto, html });
   } catch (e) {
     console.error("[alertas] correo falló:", e);
   }

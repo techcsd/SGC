@@ -215,4 +215,13 @@ export const flotaRoutes: Routes = [
     loadComponent: () => import('./transferencias/transferencias').then((m) => m.FlotaTransferencias),
     title: 'Transferencias pendientes — Flota',
   },
+  {
+    // ED F9 — oficina de agentes de Flota (three.js con import() perezoso; lista de respaldo). Mismo componente que la
+    // de Tecnología, parametrizado por ámbito. El servidor (RLS por ámbito) también lo exige.
+    path: 'oficina',
+    canActivate: [flotaElevadoGuard],
+    data: { ambito: 'flota' },
+    loadComponent: () => import('../tecnologia/oficina-3d/oficina-3d').then((m) => m.Oficina3d),
+    title: 'Oficina de agentes — Flota',
+  },
 ];

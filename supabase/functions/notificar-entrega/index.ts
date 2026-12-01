@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
 
@@ -119,11 +119,7 @@ Deno.serve(async (req: Request) => {
       : "";
     const html = `<p>Se confirmó una entrega <strong>incompleta</strong> para el proyecto <strong>${proyectoNombre}</strong>, reportada por ${recibidoNombre}.</p><ul>${faltantes}</ul>${notaHtml}<p>Ingresa a SGC para revisarla.</p>`;
 
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(ajustarCorreoResend({ from: fromEmail, to, subject, html })),
-    });
+    const res = await enviarCompat(supabase, { from: fromEmail, to, subject, html });
 
     if (!res.ok) {
       const text = await res.text();

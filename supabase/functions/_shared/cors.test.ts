@@ -24,6 +24,13 @@ Deno.test("www.sgcconstructorasd.com está en la lista (preflight de Compa)", ()
   assertEquals(h["Access-Control-Allow-Origin"], "https://www.sgcconstructorasd.com");
 });
 
+// ED5 — la dirección antigua de Vercel se permite; un subdominio parecido NO (sin comodines).
+Deno.test("sgc-ashen.vercel.app permitido; parecidos rechazados", () => {
+  assertEquals(corsHeaders(req("https://sgc-ashen.vercel.app"))["Access-Control-Allow-Origin"], "https://sgc-ashen.vercel.app");
+  assertEquals(corsHeaders(req("https://evil-sgc-ashen.vercel.app"))["Access-Control-Allow-Origin"], undefined);
+  assertEquals(corsHeaders(req("https://sgc-ashen.vercel.app.evil.com"))["Access-Control-Allow-Origin"], undefined);
+});
+
 Deno.test("origen no permitido no se refleja", () => {
   const h = corsHeaders(req("https://evil.example"));
   assertEquals(h["Access-Control-Allow-Origin"], undefined);

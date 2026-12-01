@@ -59,3 +59,23 @@ Sin esos dos secretos, `agente-escriba-solicitar` responde `501 github_no_config
 - **Pausa por agente:** clave `agente_<clave>_pausado` en `sgc.parametros`, por RPC `sgc.agente_pausar` (admin, rastro en `sgc.auditoria` + evento del agente). El interruptor global `agentes_pausa_total` sigue mandando. Lo respetan las edges Vigía/Capataz/Soporte/Auditor/Cronista (`_shared/agente-pausa.ts`), la cola y el despacho del Ingeniero (`ing_config_leer()` + `frenoGlobal`), `ciclo.sh` y un trigger de respaldo en `agente_ingeniero_tareas`. G1 y G2 son el mismo agente `guardian`.
 - **Acciones desde la oficina** (reintentar/rechazar tarea, aprobar/rechazar donde decide el humano, abrir PR) reutilizan los RPC existentes y dejan rastro con `sgc.agente_oficina_registrar`. Aprobar no sube nada a prod: sigue el flujo de la Regla 18.
 - **Reversión probada en dev (28-nov):** se encontraron y arreglaron 2 fallos del paso «Reversión automática» de `agente-promocion.yml` (patch con claves no permitidas; transición `en_revision → revertida` inválida). La parte de git (`git revert` + merge en main) no se puede probar sin tocar prod.
+
+## Agentes de Flota e Inventario (ED13, 01-dic-2026)
+
+Mismo concepto de Agentes + Oficina 3D, pero por **ámbito** para Raykler (roles Logística, Coordinador de Compras, Jefe de Flota, Guarda-Almacén). Migración `sql/2026-12-01-ed-agentes-ambito.sql` (reversa en `sql/_reversa/`). Columna `sgc.agentes.ambito` = `sistema | flota | inventario`.
+
+| Agente | Ámbito | Cadencia | Qué detecta |
+|---|---|---|---|
+| Vigía de Flota (`vigia_flota`) | flota | cada 10 min | Mantenimientos vencidos/por vencer, matrícula/seguro/marbete, inspecciones sin completar, vehículos en uso sin señal >15 min (igual que el tablero vivo), transferencias de conduce sin responder >4 h (solo enlaza: la RPC ya recuerda a 4 h/12 h). |
+| Auditor de Combustible (`auditor_combustible`) | flota | diario 6:00 a.m. RD | Echadas anormales en espera, km pendiente, posibles duplicados, caída del registro (`dias_sin_registrar` = hoy − max(fecha) de registros reales, calculado en `agente_combustible_datos()` hasta que F4 lo exponga en `flota_salud_combustible()`). |
+| Vigía de Almacén (`vigia_almacen`) | inventario | cada 10 min | Stock bajo mínimo, solicitudes de material atascadas (≥24 h), conduces por cerrar, material no catalogado, faltantes por decidir y cortes con Odoo con error. Conduces sin firma del despachante: solo constancia (el cron `sgc-recordar-firma-despachante` ya avisa). |
+| Conciliador de Odoo (`conciliador_odoo`) | inventario | diario 6:30 a.m. RD | Solo lectura de `odoo_discrepancias` que ya guardó `odoo_conciliar`. |
+| Resumen de Raykler (`resumen_raykler`) | ambos | diario 7:00 a.m. RD | Informe Flota + Inventario, lo urgente primero, guardado SIEMPRE en `sgc.agente_informes_ambito` (una fila por ámbito y día). No se envía por correo. |
+
+**Límites (no negociables):** nivel 1, 100% deterministas, sin IA. NO escriben sobre inventario, conduces ni dinero. Solo: detectar, abrir hallazgos (`sgc.agente_hallazgo_abrir`, dedupe por `clave_dedupe` mientras esté abierto; se cierran solos cuando la condición desaparece), avisar alta/crítica con `sgc.notificar_usuarios` (una vez por hallazgo abierto) y guardar informes. La lista cerrada de acciones Nivel 2 NO cambia (ninguno de estos agentes ejecuta acciones). Lo que sí requiere acción de la persona va por borrador (`proponer_*` → `/borrador/:id`) y lo confirma ella.
+
+**Quién ve qué (RLS):** admin ve todo. `es_flota_elevado()` ve solo agentes/eventos/hallazgos/informes del ámbito `flota`; `es_inventario_elevado()` (admin, dirección, gerencia, logística, guarda-almacén, coordinador de compras, jefe de flota con módulo inventario) solo `inventario`; el Resumen lo ven ambos. Nadie de estos roles ve los agentes técnicos; un chofer no ve nada. Pausar sigue siendo solo admin (`agente_<clave>_pausado` + `agentes_pausa_total`, que estas edges respetan vía `_shared/agente-pausa.ts › agenteFrenado`).
+
+**«Ejecutar ahora»:** `AgentesService.ejecutarAhora(clave)` con sesión real; la edge exige admin o el rol elevado del ámbito. **Oficina:** `/flota/oficina` y `/inventario/oficina` (misma Oficina 3D parametrizada por ámbito, con lista de respaldo como fuente de verdad); `/tecnologia/oficina-3d` sigue solo-admin. Retención de eventos: 14 días como el resto.
+
+**Despliegue pendiente (sin token de Management API en esta ronda):** desplegar a dev `agente-vigia-flota`, `agente-auditor-combustible`, `agente-vigia-almacen`, `agente-conciliador-odoo`, `agente-resumen-raykler` y fijar `INFRA_SYNC_SECRET` (ya existe para los demás agentes).

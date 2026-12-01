@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCorreo } from "../_shared/correo.ts";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1?target=deno";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
@@ -260,11 +260,7 @@ Deno.serve(async (req: Request) => {
       } catch (_) { /* trace must never block */ }
     };
 
-    const { data: resendApiKey } = await supabase.rpc("get_resend_api_key");
-    if (!resendApiKey) {
-      await trazarEvento("fallida", "sin_clave_resend");
-      return json({ skipped: true, reason: "Resend API key no configurada en Vault.", error_code: "sin_clave_resend" });
-    }
+    // ED20 — las llaves (Resend + respaldo) las resuelve enviarCorreo desde Vault.
     // DX4 — sin NOTIFICATIONS_FROM_EMAIL en PROD no se cae en silencio a resend.dev (rebota/spam): error tipado.
     // (En dev sí vale el remitente de pruebas: ahí NOTIF_REDIRECT_TO existe y todo va a Tecnología.)
     const fromConfigurado = Deno.env.get("NOTIFICATIONS_FROM_EMAIL");
@@ -448,41 +444,39 @@ Deno.serve(async (req: Request) => {
       return json({ skipped: true, reason: "Sin destinatarios.", error_code: "sin_destinatarios" });
     }
 
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${resendApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(ajustarCorreoResend({ from: fromEmail, to, subject, html, ...(attachments ? { attachments } : {}) })),
-    });
+    const envio = await enviarCorreo(supabase, { from: fromEmail, to, subject, html, ...(attachments ? { attachments } : {}) });
+    const proveedorUsado = envio.proveedor ?? "resend";
 
-    if (!res.ok) {
-      const text = await res.text();
-      // DX4 — cuota agotada de Resend (diaria/mensual): motivo propio para que Tecnología lo vea en Pulso al instante.
-      const cuota = /quota_exceeded|reached your (daily|monthly)/i.exec(text)?.[0] ? (/monthly/i.test(text) ? "cuota_mensual" : "cuota_diaria") : null;
-      // EB-10 — por cuota NO es un error: el correo queda «en espera» y correos-reintentar lo manda al restablecerse el servicio.
-      if (cuota) {
+    if (!envio.ok) {
+      if (envio.clase === "llave" && envio.texto === "sin_clave_correo") {
+        await trazarEvento("fallida", "sin_clave_resend");
+        return json({ skipped: true, reason: "Llave de correo no configurada en Vault.", error_code: "sin_clave_resend" });
+      }
+      const text = envio.texto ?? "";
+      // DX4/ED20 — cuota agotada o proveedor caído (y el respaldo tampoco pudo): EB-10 → el correo queda «en espera»
+      // y correos-reintentar lo manda cuando algún proveedor responda.
+      const motivoEspera = envio.clase === "cuota" ? `${proveedorUsado}:${envio.cuota}` : envio.clase === "transitorio" ? `${proveedorUsado}:caido` : null;
+      if (motivoEspera) {
         let guardado = false;
         try {
           const { error: eEsp } = await supabase.from("correos_en_espera").insert({
             tipo: `solicitud_${tipo}`, destinos: to, asunto: String(subject ?? ""), html: String(html ?? ""),
-            sin_adjuntos: !!attachments, motivo: `resend:${cuota}`,
+            sin_adjuntos: !!attachments, motivo: motivoEspera,
           });
           guardado = !eEsp;
         } catch (_) { /* si no se pudo guardar, cae a fallida */ }
-        await trazarEvento(guardado ? "en_espera" : "fallida", `resend:${cuota}`, incluidos.map((r) => ({ usuario_id: r.usuario_id, email: r.email })), String(subject ?? ""));
+        await trazarEvento(guardado ? "en_espera" : "fallida", motivoEspera, incluidos.map((r) => ({ usuario_id: r.usuario_id, email: r.email })), String(subject ?? ""));
         if (guardado) return json({ queued: true, en_espera: true, mensaje: "El correo saldrá cuando se restablezca el servicio.", error_code: "resend_cuota_en_espera" }, 202);
-        return json({ error: `Resend error: ${text}`, error_code: "resend_cuota" }, 502);
+        return json({ error: `Correo error: ${text}`, error_code: "resend_cuota" }, 502);
       }
-      await trazarEvento("fallida", `resend:${res.status}`, incluidos.map((r) => ({ usuario_id: r.usuario_id, email: r.email })), String(subject ?? ""));
-      return json({ error: `Resend error: ${text}`, error_code: "resend_error" }, 502);
+      await trazarEvento("fallida", `${proveedorUsado}:${envio.status}`, incluidos.map((r) => ({ usuario_id: r.usuario_id, email: r.email })), String(subject ?? ""));
+      return json({ error: `Correo error: ${text}`, error_code: "resend_error" }, 502);
     }
 
     // Traza de entrega (best-effort, nunca bloquea): incluidos + omitidos.
     try {
       const traza = [
-        ...incluidos.map((r) => ({ canal: "email", usuario_id: r.usuario_id, tipo: notiTipo, titulo: String(subject ?? ""), destino: r.email, estado: "enviada", motivo: null })),
+        ...incluidos.map((r) => ({ canal: "email", usuario_id: r.usuario_id, tipo: notiTipo, titulo: String(subject ?? ""), destino: r.email, estado: "enviada", motivo: null, proveedor: proveedorUsado })),
         ...destRows.filter((r) => r.excluido_por).map((r) => ({ canal: "email", usuario_id: r.usuario_id, tipo: notiTipo, titulo: String(subject ?? ""), destino: r.email, estado: "omitida", motivo: r.excluido_por })),
       ];
       if (traza.length) await supabase.from("notif_entregas").insert(traza);

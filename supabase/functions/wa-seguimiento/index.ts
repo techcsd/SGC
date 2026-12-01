@@ -1,7 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { envRequerido } from "../_shared/env.ts";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import { enviarTextoWhatsapp, type GraphConfig } from "../_shared/whatsapp.ts";
 import {
   fechaRD, evaluarHallazgo, filtrarParaRecordar, filtrarParaVencer,
@@ -53,13 +53,8 @@ async function registrarRecordatorio(sb: Any, fila: Any) {
   });
 }
 
-async function enviarCorreoResend(resendApiKey: string, to: string[], subject: string, textoPlano: string) {
-  const body = ajustarCorreoResend({ from: NOTIFICATIONS_FROM_EMAIL, to, subject, text: textoPlano });
-  const res = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
+async function enviarCorreoResend(sb: Any, to: string[], subject: string, textoPlano: string) {
+  const res = await enviarCompat(sb, { from: NOTIFICATIONS_FROM_EMAIL, to, subject, text: textoPlano });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
 }
 
@@ -91,7 +86,7 @@ async function procesarPersona(
   } else {
     const { asunto, textoPlano } = construirCorreoRecordatorio(items);
     try {
-      await enviarCorreoResend(resendApiKey, [filaEmail.email], prueba ? `[PRUEBA] ${asunto}` : asunto, textoPlano);
+      await enviarCorreoResend(sb, [filaEmail.email], prueba ? `[PRUEBA] ${asunto}` : asunto, textoPlano);
       await marcar("email", prueba ? "prueba" : "enviado");
     } catch (e) {
       console.error("[wa-seguimiento] correo falló:", e);
@@ -175,7 +170,7 @@ async function procesarEscalacionNivel3(sb: Any, resendApiKey: string | null, po
 
     const { asunto, textoPlano } = construirCorreoEscalacionNivel3(nombre, items);
     try {
-      await enviarCorreoResend(resendApiKey, correos, asunto, textoPlano);
+      await enviarCorreoResend(sb, correos, asunto, textoPlano);
       await registrarRecordatorio(sb, {
         usuario_id: null, canal: "email", nivel: 3, hallazgo_ids: items.map((h) => h.id),
         estado: "enviado", motivo: `escalacion_grupo:${grupoJid}`,

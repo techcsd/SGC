@@ -68,17 +68,18 @@ export class InventarioCategorias implements OnInit {
     await this.loadAll();
   }
 
-  private async loadAll() {
+  async loadAll(forzar = false) {
     this.loading.set(true);
     this.error.set('');
     this.avisoOdoo.set('');
     try {
-      const r = await this.odooApi.listarCategorias(true);
+      // ED6 — al entrar se usa el caché del gateway; el refresco forzado solo con «Reintentar».
+      const r = await this.odooApi.listarCategorias(forzar);
       this.categoriasOdoo.set(r.data.categorias);
       this.origenOdoo.set(true);
     } catch (e: unknown) {
       this.origenOdoo.set(false);
-      this.avisoOdoo.set(e instanceof Error ? e.message : this.i18n.t('Odoo no responde. Se muestra la lista local, solo lectura.'));
+      this.avisoOdoo.set(this.i18n.t('No pudimos consultar Odoo ahora. Estás viendo la última lista guardada.'));
       try {
         const data = await this.categoriasService.getAllAdmin();
         this.categorias.set(data);

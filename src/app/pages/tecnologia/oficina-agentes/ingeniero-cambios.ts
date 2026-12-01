@@ -5,11 +5,18 @@ import { IngAccionAdmin, IngClaveBoolean, IngTarea, IngenieroService } from '../
 import {
   ING_ESTADO_LABEL,
   ING_ORIGEN_LABEL,
+  ING_ADJUNTOS_MAX,
+  ING_REPOS,
+  ING_TEXTO_MAX,
+  ING_URGENCIAS,
   IngTareaEstado,
+  IngUrgencia,
   badgeEstado,
   listaArchivos,
   porcentajePresupuesto,
   resumirVeredictos,
+  textoParaConvertir,
+  validarTextoTarea,
 } from '../../../../shared/utils/ingeniero.util';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { formatTimestampDisplay } from '../../../../shared/utils/fecha.util';
@@ -120,6 +127,55 @@ export class IngenieroCambios implements OnInit {
         invalido ? this.i18n.t('Ese valor está fuera del rango permitido.') : presentarError(e, { pantalla: 'los agentes', accion: 'guardar el ajuste' }).mensajeUsuario,
       );
       await this.cargar();
+    } finally {
+      this.ocupado.set(null);
+    }
+  }
+
+  // ED21 -- formulario "Dar una tarea"
+  texto = signal('');
+  repo = signal<'sgc' | 'csd-app'>('sgc');
+  urgencia = signal<IngUrgencia>('media');
+  capturas = signal<File[]>([]);
+  enviando = signal(false);
+  readonly repos = ING_REPOS;
+  readonly urgencias = ING_URGENCIAS;
+  readonly textoMax = ING_TEXTO_MAX;
+  readonly capturasMax = ING_ADJUNTOS_MAX;
+  misTareas = this.service.misTareas;
+  propuestas = this.service.propuestas;
+  textoInvalido = computed(() => this.texto().length > 0 && validarTextoTarea(this.texto()) !== null);
+  puedeEnviar = computed(() => validarTextoTarea(this.texto()) === null && !this.enviando());
+
+  elegirCapturas(files: FileList | null): void {
+    const imgs = Array.from(files ?? []).filter((f) => f.type.startsWith('image/') && f.size > 0 && f.size <= 10 * 1024 * 1024);
+    this.capturas.set(imgs.slice(0, ING_ADJUNTOS_MAX));
+  }
+
+  async darTarea(): Promise<void> {
+    if (!this.puedeEnviar()) return;
+    this.enviando.set(true);
+    try {
+      await this.service.crearTarea({ texto: this.texto(), repo: this.repo(), urgencia: this.urgencia(), capturas: this.capturas() });
+      this.texto.set('');
+      this.capturas.set([]);
+      this.toast.success(this.i18n.t('Tarea enviada al Ingeniero'));
+      await this.service.cargar();
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo crear la tarea'), presentarError(e, { pantalla: 'los agentes', accion: 'crear la tarea' }).mensajeUsuario);
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  async convertir(t: IngTarea): Promise<void> {
+    this.ocupado.set(t.id);
+    try {
+      await this.service.crearTarea({ texto: textoParaConvertir(t), repo: t.repo, urgencia: t.severidad, desdeTarea: t.id });
+      this.toast.success(this.i18n.t('Convertida en tarea'));
+      await this.service.cargar();
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo convertir'), presentarError(e, { pantalla: 'la sugerencia', accion: 'convertirla en tarea' }).mensajeUsuario);
     } finally {
       this.ocupado.set(null);
     }

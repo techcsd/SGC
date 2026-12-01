@@ -201,6 +201,8 @@ export class Shell implements OnInit {
         { label: 'Stock en Odoo', route: '/inventario/stock-odoo', modulo: 'inventario' },
         { label: 'Almacenes', route: '/inventario/bodegas', submodulo: 'inventario.articulos' },
         { label: 'Reportes', route: '/inventario/reportes', submodulo: 'inventario.salidas' },
+        // ED F9 — oficina de agentes de Inventario (Vigía de Almacén, Conciliador de Odoo, Resumen).
+        { label: 'Oficina de agentes', route: '/inventario/oficina', inventarioElevado: true },
       ],
     },
     {
@@ -254,11 +256,12 @@ export class Shell implements OnInit {
       modulo: 'proyectos',
       // AR1 — visible con el módulo completo O cualquier submódulo granular
       // (p. ej. un capataz con sólo 'proyectos.personal').
-      submodulos: ['proyectos.obras', 'proyectos.cronograma', 'proyectos.ranking', 'proyectos.personal'],
+      submodulos: ['proyectos.obras', 'proyectos.cronograma', 'proyectos.ranking', 'proyectos.personal', 'proyectos.vetos'],
       children: [
         { label: 'Proyectos', route: '/proyectos', submodulo: 'proyectos.obras' },
         { label: 'Personal de obra', route: '/proyectos/personal', submodulo: 'proyectos.personal' },
         { label: 'Cargos y alias', route: '/proyectos/cargos', submodulo: 'proyectos.personal' },
+        { label: 'Personal vetado', route: '/proyectos/personal/vetados', submodulo: 'proyectos.vetos' },
         { label: 'Ranking de Encargados', route: '/proyectos/kpi', submodulo: 'proyectos.ranking' },
         { label: 'Reportes de clima', route: '/proyectos/clima', submodulo: 'proyectos.obras' },
         { label: 'Historial', route: '/proyectos/historial', submodulo: 'proyectos.obras' },
@@ -298,6 +301,8 @@ export class Shell implements OnInit {
         { label: 'Reportes', route: '/flota/reportes', flotaElevado: true },
         // DE4 (Ronda DE, DE-12e) — transferencias "ofrecida" con antigüedad + Cancelar.
         { label: 'Transferencias pendientes', route: '/flota/transferencias', flotaElevado: true },
+        // ED F9 — oficina de agentes de Flota (Vigía de Flota, Auditor de Combustible, Resumen).
+        { label: 'Oficina de agentes', route: '/flota/oficina', flotaElevado: true },
         // AT1-AT3 (PROMPT-4) — Incentivos (gestión) movido DENTRO de Flota › Desempeño.
         // Gateado por el módulo `incentivos` (Logística y Transportación, Gerencia, Admin).
         { label: 'Desempeño de choferes', route: '/incentivos', modulo: 'incentivos' },
@@ -641,6 +646,8 @@ export class Shell implements OnInit {
     if (child.route === '/transporte/apoyo' && this.uiFlags.movimientoOculto()) return false;
     // R14 — submódulos de flota solo para roles elevados (oculto al chofer).
     if (child.flotaElevado && !this.userService.esFlotaElevado()) return false;
+    // ED F9 — oficina de agentes de Inventario: solo roles elevados de inventario.
+    if (child.inventarioElevado && !this.userService.esInventarioElevado()) return false;
     // Y11 — submódulos de plataforma solo para admin | rol tecnologia.
     if (child.soloTecnologia && !this.userService.esTecnologia()) return false;
     if (child.soloDesarrollador && !this.userService.esDesarrollador()) return false;

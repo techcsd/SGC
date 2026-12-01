@@ -6803,68 +6803,156 @@
     "1.235.0": {
       "titulo": "Conduces: el almacén y las cantidades vienen de Odoo",
       "cambios": [
-        { "t": "mejora", "m": "Inventario", "d": "El detalle del conduce muestra el nombre del almacén y las cantidades despachadas y recibidas tal como están en Odoo (ya no las copias de SGC). Si una cantidad de SGC no coincide con la de Odoo, se resalta." },
-        { "t": "mejora", "m": "Inventario", "d": "Al emitir un conduce y en el listado, el almacén aparece con su nombre de Odoo. Si Odoo no responde o el conduce aún no se publica, se muestran los datos de SGC con la etiqueta «Sin confirmar en Odoo» o «Pendiente de publicar en Odoo»." },
-        { "t": "mejora", "m": "Inventario", "d": "El PDF del conduce imprime el almacén y las cantidades confirmadas por Odoo." },
-        { "t": "arreglo", "m": "Inventario", "d": "La existencia de «Stock en Odoo» al emitir ya muestra la física y la reservada reales (antes la reservada salía siempre en 0)." },
-        { "t": "seguridad", "m": "Inventario", "d": "Consultar existencias, validar y emitir un conduce ahora exige acceso a la bodega de origen; el detalle del conduce exige acceso al origen o al destino." }
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "El detalle del conduce muestra el nombre del almacén y las cantidades despachadas y recibidas tal como están en Odoo (ya no las copias de SGC). Si una cantidad de SGC no coincide con la de Odoo, se resalta."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Al emitir un conduce y en el listado, el almacén aparece con su nombre de Odoo. Si Odoo no responde o el conduce aún no se publica, se muestran los datos de SGC con la etiqueta «Sin confirmar en Odoo» o «Pendiente de publicar en Odoo»."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "El PDF del conduce imprime el almacén y las cantidades confirmadas por Odoo."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "La existencia de «Stock en Odoo» al emitir ya muestra la física y la reservada reales (antes la reservada salía siempre en 0)."
+        },
+        {
+          "t": "seguridad",
+          "m": "Inventario",
+          "d": "Consultar existencias, validar y emitir un conduce ahora exige acceso a la bodega de origen; el detalle del conduce exige acceso al origen o al destino."
+        }
       ]
     },
     "1.234.0": {
       "titulo": "Obras: la ubicación en Odoo se muestra bien",
       "cambios": [
-        { "t": "arreglo", "m": "Tecnología", "d": "En Homologación con Odoo, una obra cuyo almacén ya está vinculado con Odoo aparece como «Vinculada» (antes decía «Falta crearla en Odoo» aunque sus conduces ya llegaban a ese almacén)." }
+        {
+          "t": "arreglo",
+          "m": "Tecnología",
+          "d": "En Homologación con Odoo, una obra cuyo almacén ya está vinculado con Odoo aparece como «Vinculada» (antes decía «Falta crearla en Odoo» aunque sus conduces ya llegaban a ese almacén)."
+        }
       ]
     },
     "1.233.0": {
       "titulo": "Retiro de material dañado sin cuarentena",
       "cambios": [
-        { "t": "mejora", "m": "Inventario", "d": "Al recibir un retiro de material dañado eliges en el acto qué se hace con él: descarte (se da de baja), devolución a proveedor o reparación (sale al taller y vuelve por una entrada). Ya no pasa por una cuarentena." },
-        { "t": "mejora", "m": "Inventario", "d": "El movimiento sale directo de la obra al desecho o al proveedor en Odoo, en un solo paso y sin duplicarse." },
-        { "t": "arreglo", "m": "Inventario", "d": "Se quitó la pestaña «Cuarentena (stock dañado)» de Retiros: ya no se usa." }
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Al recibir un retiro de material dañado eliges en el acto qué se hace con él: descarte (se da de baja), devolución a proveedor o reparación (sale al taller y vuelve por una entrada). Ya no pasa por una cuarentena."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "El movimiento sale directo de la obra al desecho o al proveedor en Odoo, en un solo paso y sin duplicarse."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Se quitó la pestaña «Cuarentena (stock dañado)» de Retiros: ya no se usa."
+        }
       ]
     },
     "1.232.0": {
       "titulo": "Ayuda al día: ubicaciones y descarga de conduces",
       "cambios": [
-        { "t": "nuevo", "m": "Dudas", "d": "Nueva respuesta en Dudas: qué es una ubicación de almacén y cuándo aparece para elegirla en conduces, entradas, requisiciones y conteos." },
-        { "t": "arreglo", "m": "Dudas", "d": "La ayuda del conduce ya habla de «Imprimir» y «Descargar PDF» (antes decía «Imprimir / Guardar PDF»)." }
+        {
+          "t": "nuevo",
+          "m": "Dudas",
+          "d": "Nueva respuesta en Dudas: qué es una ubicación de almacén y cuándo aparece para elegirla en conduces, entradas, requisiciones y conteos."
+        },
+        {
+          "t": "arreglo",
+          "m": "Dudas",
+          "d": "La ayuda del conduce ya habla de «Imprimir» y «Descargar PDF» (antes decía «Imprimir / Guardar PDF»)."
+        }
       ]
     },
     "1.231.0": {
       "titulo": "Conteo físico por ubicación",
       "cambios": [
-        { "t": "nuevo", "m": "Inventario", "d": "Si el almacén tiene varias ubicaciones en Odoo, el conteo físico se hace por ubicación: eliges cuál contar (la principal viene preseleccionada), ves el sistema de esa ubicación y al aplicar solo cambia esa ubicación." },
-        { "t": "mejora", "m": "Inventario", "d": "Aplicar un conteo de una ubicación ya no mueve el stock del resto del almacén; el ajuste en Odoo se hace en esa ubicación. Si el almacén no tiene subdivisiones, nada cambia." }
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Si el almacén tiene varias ubicaciones en Odoo, el conteo físico se hace por ubicación: eliges cuál contar (la principal viene preseleccionada), ves el sistema de esa ubicación y al aplicar solo cambia esa ubicación."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Aplicar un conteo de una ubicación ya no mueve el stock del resto del almacén; el ajuste en Odoo se hace en esa ubicación. Si el almacén no tiene subdivisiones, nada cambia."
+        }
       ]
     },
     "1.230.0": {
       "titulo": "Devolución a proveedor y existencias por ubicación",
       "cambios": [
-        { "t": "arreglo", "m": "Inventario", "d": "Una «Devolución a proveedor» ya sale hacia la ubicación de Proveedores de Odoo; antes el material quedaba en tránsito como pendiente de ubicación de obra." },
-        { "t": "mejora", "m": "Inventario", "d": "Si eliges una ubicación de origen en el conduce, las existencias que ves y que se validan son las de esa ubicación, no las del almacén completo." }
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Una «Devolución a proveedor» ya sale hacia la ubicación de Proveedores de Odoo; antes el material quedaba en tránsito como pendiente de ubicación de obra."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Si eliges una ubicación de origen en el conduce, las existencias que ves y que se validan son las de esa ubicación, no las del almacén completo."
+        }
       ]
     },
     "1.229.0": {
       "titulo": "Ubicación en entradas y requisiciones",
       "cambios": [
-        { "t": "nuevo", "m": "Inventario", "d": "En una entrada sin orden de compra puedes elegir a qué ubicación del almacén entra el material (la principal viene preseleccionada) y el traslado a Odoo la respeta." },
-        { "t": "nuevo", "m": "Inventario", "d": "Al aprobar una requisición puedes elegir de qué ubicación sale el material; el conduce que se genera sale de ahí. Si el almacén no tiene subdivisiones, nada cambia." }
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "En una entrada sin orden de compra puedes elegir a qué ubicación del almacén entra el material (la principal viene preseleccionada) y el traslado a Odoo la respeta."
+        },
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Al aprobar una requisición puedes elegir de qué ubicación sale el material; el conduce que se genera sale de ahí. Si el almacén no tiene subdivisiones, nada cambia."
+        }
       ]
     },
     "1.228.0": {
       "titulo": "Ubicación de origen en el conduce",
       "cambios": [
-        { "t": "nuevo", "m": "Inventario", "d": "Al crear un conduce, si el almacén tiene varias ubicaciones en Odoo puedes elegir de cuál sale el material (la principal viene preseleccionada). Si el almacén no tiene subdivisiones, nada cambia." },
-        { "t": "mejora", "m": "Inventario", "d": "El traslado a Odoo sale de la ubicación elegida; sin elección, de la ubicación del almacén como siempre." }
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Al crear un conduce, si el almacén tiene varias ubicaciones en Odoo puedes elegir de cuál sale el material (la principal viene preseleccionada). Si el almacén no tiene subdivisiones, nada cambia."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "El traslado a Odoo sale de la ubicación elegida; sin elección, de la ubicación del almacén como siempre."
+        }
       ]
     },
     "1.227.0": {
       "titulo": "Oficina de Agentes en 3D y pausa por agente",
       "cambios": [
-        { "t": "nuevo", "m": "Tecnología", "d": "Oficina 3D: ves en vivo qué hace cada agente en una escena, con una lista equivalente para quien no use 3D." },
-        { "t": "nuevo", "m": "Tecnología", "d": "Pausa por agente con auditoría: pausar a uno no frena a los demás (el interruptor global de pausa total sigue funcionando)." },
-        { "t": "arreglo", "m": "Tecnología", "d": "La reversión automática de una promoción a producción ahora usa los campos y transiciones válidos; antes fallaba sin avisar." }
+        {
+          "t": "nuevo",
+          "m": "Tecnología",
+          "d": "Oficina 3D: ves en vivo qué hace cada agente en una escena, con una lista equivalente para quien no use 3D."
+        },
+        {
+          "t": "nuevo",
+          "m": "Tecnología",
+          "d": "Pausa por agente con auditoría: pausar a uno no frena a los demás (el interruptor global de pausa total sigue funcionando)."
+        },
+        {
+          "t": "arreglo",
+          "m": "Tecnología",
+          "d": "La reversión automática de una promoción a producción ahora usa los campos y transiciones válidos; antes fallaba sin avisar."
+        }
       ]
     },
     "1.226.0": {
@@ -6920,40 +7008,96 @@
     "1.236.0": {
       "titulo": "Dashboard que se puede personalizar, mapa de flota y animaciones de cabecera; descarga de fotos corregida",
       "cambios": [
-        { "t": "arreglo", "m": "Flota", "d": "Descargar una foto del vehículo (y de cualquier evidencia desde el visor de fotos) ahora guarda el archivo con el nombre de la placa; antes abría la imagen en otra ventana. Si no se puede descargar, avisa en vez de abrir la imagen." },
-        { "t": "arreglo", "m": "Tecnología", "d": "Las imágenes de las notas de desarrollo ya no dan el error de «token inválido» al copiarlas, descargarlas o verlas a pantalla completa después de un rato: se piden de nuevo en el momento." },
-        { "t": "nuevo", "m": "Dashboard", "d": "Cada sección del Inicio (Hoy en vivo, Flujo de pedidos, Flota en vivo, Pulso de obras y Requisición → recepción) tiene un botón «Ocultar». Lo que ocultas queda guardado para tu cuenta y reaparece desde «Secciones ocultas» o en Configuración › Apariencia." },
-        { "t": "mejora", "m": "Dashboard", "d": "«Flota en vivo» muestra un mapa real con un marcador por vehículo (gris si lleva más de 15 minutos sin reportar). Si el mapa no está disponible, se ve un esquema corregido: con un solo vehículo queda centrado y las placas ya no se cortan. Sin movimiento o sin posición, el tablero lo dice con la hora en vez de dejar ceros mudos." },
-        { "t": "nuevo", "m": "Dashboard", "d": "Una pequeña grúa animada junto a «Bienvenido», y una animación propia de cada módulo junto al título de sus pantallas (camión en Flota, cajas en Inventario, carrito en Compras…). Se quedan quietas con «movimiento reducido» y se apagan en Configuración › Apariencia › Animaciones de cabecera." },
-        { "t": "arreglo", "m": "Inventario", "d": "En «Faltantes y corte con Odoo», un error de sincronización ya no muestra texto técnico a quien no es desarrollador: ve un aviso en español y Tecnología recibe el detalle." }
+        {
+          "t": "arreglo",
+          "m": "Flota",
+          "d": "Descargar una foto del vehículo (y de cualquier evidencia desde el visor de fotos) ahora guarda el archivo con el nombre de la placa; antes abría la imagen en otra ventana. Si no se puede descargar, avisa en vez de abrir la imagen."
+        },
+        {
+          "t": "arreglo",
+          "m": "Tecnología",
+          "d": "Las imágenes de las notas de desarrollo ya no dan el error de «token inválido» al copiarlas, descargarlas o verlas a pantalla completa después de un rato: se piden de nuevo en el momento."
+        },
+        {
+          "t": "nuevo",
+          "m": "Dashboard",
+          "d": "Cada sección del Inicio (Hoy en vivo, Flujo de pedidos, Flota en vivo, Pulso de obras y Requisición → recepción) tiene un botón «Ocultar». Lo que ocultas queda guardado para tu cuenta y reaparece desde «Secciones ocultas» o en Configuración › Apariencia."
+        },
+        {
+          "t": "mejora",
+          "m": "Dashboard",
+          "d": "«Flota en vivo» muestra un mapa real con un marcador por vehículo (gris si lleva más de 15 minutos sin reportar). Si el mapa no está disponible, se ve un esquema corregido: con un solo vehículo queda centrado y las placas ya no se cortan. Sin movimiento o sin posición, el tablero lo dice con la hora en vez de dejar ceros mudos."
+        },
+        {
+          "t": "nuevo",
+          "m": "Dashboard",
+          "d": "Una pequeña grúa animada junto a «Bienvenido», y una animación propia de cada módulo junto al título de sus pantallas (camión en Flota, cajas en Inventario, carrito en Compras…). Se quedan quietas con «movimiento reducido» y se apagan en Configuración › Apariencia › Animaciones de cabecera."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "En «Faltantes y corte con Odoo», un error de sincronización ya no muestra texto técnico a quien no es desarrollador: ve un aviso en español y Tecnología recibe el detalle."
+        }
       ]
     },
     "1.236.1": {
       "titulo": "Los cortes de conexión ya no se reportan como errores de la app",
       "cambios": [
-        { "t": "arreglo", "m": "Tecnología", "d": "Un fallo de red mientras el equipo está sin conexión (por ejemplo «NetworkError when attempting to fetch resource») ya no llega al panel de errores como si fuera un bug cuando el equipo está sin conexión o cuando la petición se cortó al salir o recargar la página. En cualquier otro caso se sigue reportando, marcado como fallo de red." }
+        {
+          "t": "arreglo",
+          "m": "Tecnología",
+          "d": "Un fallo de red mientras el equipo está sin conexión (por ejemplo «NetworkError when attempting to fetch resource») ya no llega al panel de errores como si fuera un bug cuando el equipo está sin conexión o cuando la petición se cortó al salir o recargar la página. En cualquier otro caso se sigue reportando, marcado como fallo de red."
+        }
       ]
     },
     "1.237.0": {
       "titulo": "Tecnología cambia la fuente de datos con un clic, fotos del material dañado y menos conduces atascados",
       "cambios": [
-        { "t": "nuevo", "m": "Tecnología", "d": "Nueva pantalla «Fuente de datos (SGC u Odoo)»: Tecnología y administración pueden pasar Proveedores, Órdenes de compra y Solicitar compra a trabajar directo con Odoo, y volver a SGC, con un clic y una confirmación. Nada se borra al cambiar." },
-        { "t": "mejora", "m": "Inventario", "d": "Al recibir un conduce con una línea «Dañado» puedes adjuntar la foto del daño; queda guardada con el conduce y se ve como miniatura en la tabla de cantidades." },
-        { "t": "mejora", "m": "Inventario", "d": "Ahora se puede eliminar un conduce despachado aunque ya se haya publicado en Odoo: el sistema devuelve el movimiento en Odoo por su cuenta. Antes había que pedirle a Tecnología que hiciera la devolución." },
-        { "t": "nuevo", "m": "Dashboard", "d": "Para administración, una tarjeta «Conduces atascados» cuenta los conduces con 3 días o más sin confirmar y abre su listado." },
-        { "t": "arreglo", "m": "Inventario", "d": "Si dos personas despachaban el mismo traslado a la vez podía crearse un movimiento duplicado en Odoo; ahora queda uno solo y el otro se cancela." }
+        {
+          "t": "nuevo",
+          "m": "Tecnología",
+          "d": "Nueva pantalla «Fuente de datos (SGC u Odoo)»: Tecnología y administración pueden pasar Proveedores, Órdenes de compra y Solicitar compra a trabajar directo con Odoo, y volver a SGC, con un clic y una confirmación. Nada se borra al cambiar."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Al recibir un conduce con una línea «Dañado» puedes adjuntar la foto del daño; queda guardada con el conduce y se ve como miniatura en la tabla de cantidades."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Ahora se puede eliminar un conduce despachado aunque ya se haya publicado en Odoo: el sistema devuelve el movimiento en Odoo por su cuenta. Antes había que pedirle a Tecnología que hiciera la devolución."
+        },
+        {
+          "t": "nuevo",
+          "m": "Dashboard",
+          "d": "Para administración, una tarjeta «Conduces atascados» cuenta los conduces con 3 días o más sin confirmar y abre su listado."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Si dos personas despachaban el mismo traslado a la vez podía crearse un movimiento duplicado en Odoo; ahora queda uno solo y el otro se cancela."
+        }
       ]
     },
     "1.237.1": {
       "titulo": "El artículo reemplazado en una requisición se ve al instante",
       "cambios": [
-        { "t": "arreglo", "m": "Inventario", "d": "Al cambiar el artículo de un renglón de una requisición aprobada, «Renglones» y «Avance de despacho» ya muestran el artículo nuevo sin tener que cerrar y volver a abrir; el texto original queda como «pidió: …»." }
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Al cambiar el artículo de un renglón de una requisición aprobada, «Renglones» y «Avance de despacho» ya muestran el artículo nuevo sin tener que cerrar y volver a abrir; el texto original queda como «pidió: …»."
+        }
       ]
     },
     "1.238.0": {
       "titulo": "Justificar un hallazgo de la conciliación con Odoo",
       "cambios": [
-        { "t": "nuevo", "m": "Tecnología", "d": "En Tecnología › Conciliación con Odoo, cada hallazgo abierto tiene un botón «Justificar»: explicas qué pasó y por qué es aceptable (mínimo 15 caracteres), el hallazgo queda resuelto y la conciliación ya no lo vuelve a abrir. Queda registrado quién lo justificó y cuándo, y se puede deshacer." }
+        {
+          "t": "nuevo",
+          "m": "Tecnología",
+          "d": "En Tecnología › Conciliación con Odoo, cada hallazgo abierto tiene un botón «Justificar»: explicas qué pasó y por qué es aceptable (mínimo 15 caracteres), el hallazgo queda resuelto y la conciliación ya no lo vuelve a abrir. Queda registrado quién lo justificó y cuándo, y se puede deshacer."
+        }
       ]
     },
     "1.238.1": {
@@ -6973,6 +7117,56 @@
           "t": "arreglo",
           "m": "Inventario",
           "d": "En la aprobación de una requisición, el «Stock» de cada renglón ya no puede mostrar el de otro almacén al cambiar el almacén de despacho."
+        }
+      ]
+    },
+    "1.239.0": {
+      "titulo": "Veto de personal de obra, correo con respaldo, requisiciones con «Comprar», agentes de Flota e Inventario y arreglos de Artículos, Nómina, Transferencias y Combustible",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Proyectos",
+          "d": "Se puede vetar a una persona del personal de obra con motivo obligatorio: se bloquea su registro en todas las obras y se alerta si ya está registrada."
+        },
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Al aprobar una requisición cada renglón puede ir «Del almacén» o «Comprar», o mezclar ambos, sin exigir almacén cuando todo se compra."
+        },
+        {
+          "t": "nuevo",
+          "m": "Flota",
+          "d": "Agentes y Oficina de agentes para Flota e Inventario (detectan y avisan; no escriben solos)."
+        },
+        {
+          "t": "nuevo",
+          "m": "Tecnología",
+          "d": "Se pueden dar tareas en español a los agentes de ingeniería y los reportes se cierran solos al llegar a producción."
+        },
+        {
+          "t": "mejora",
+          "m": "Soporte",
+          "d": "«Mis reportes» muestra el reporte completo con fotos y documentos."
+        },
+        {
+          "t": "mejora",
+          "m": "Sistema",
+          "d": "Los correos tienen un proveedor de respaldo cuando se agota la cuota del principal."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Artículos y Categorías cargan sin esperar a Odoo y muestran un aviso claro si Odoo no responde."
+        },
+        {
+          "t": "arreglo",
+          "m": "RRHH",
+          "d": "Nómina distingue «sin acceso» de un error y el menú solo la muestra a quien puede verla."
+        },
+        {
+          "t": "arreglo",
+          "m": "Flota",
+          "d": "Transferencias pendientes ya no muestra «No hay transferencias» cuando hubo un error; la alerta de combustible mide el registro de echadas."
         }
       ]
     }

@@ -28,6 +28,8 @@ export const ORIGENES_SGC = [
   // `assistant` con Origin www devolvía 204 SIN Access-Control-Allow-Origin.
   "https://www.sgcconstructorasd.com",
   "https://dev.sgcconstructorasd.com",
+  // ED5 — dirección antigua de Vercel: sigue en uso (Artículos/Categorías fallaban con «transporte» por CORS).
+  "https://sgc-ashen.vercel.app",
   "https://app.sgcconstructorasd.com",
   "https://app-dev.sgcconstructorasd.com",
   "http://localhost:4200",

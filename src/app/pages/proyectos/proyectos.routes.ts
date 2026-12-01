@@ -61,6 +61,13 @@ export const proyectosRoutes: Routes = [
     title: 'Levantamiento de hoy',
   },
   {
+    // ED — Vetados (lectura para quien ve personal; levantar = proyectos.vetos operar). Antes del ':id'.
+    path: 'personal/vetados',
+    canActivate: [submoduloGuard('proyectos.vetos')],
+    loadComponent: () => import('./personal/personal-vetados').then((m) => m.PersonalVetados),
+    title: 'Personal vetado',
+  },
+  {
     // AT5 — Import de personal desde Excel. Antes del ':id'.
     path: 'personal/importar',
     canActivate: [submoduloGuard('proyectos.personal')],

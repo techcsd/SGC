@@ -1,16 +1,20 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { SupabaseService } from '../../app/core/services/supabase.service';
 import {
+  ING_ADJUNTOS_MAX,
   ING_CONFIG_DEFECTO,
   ING_ESTADOS_ACTIVOS,
   IngConfigUI,
+  IngUrgencia,
   configDesdeFilas,
   validarConfigNumero,
+  validarTextoTarea,
 } from '../utils/ingeniero.util';
+import { nombreSeguro } from '../utils/reporte-adjunto.util';
 
 export interface IngTarea {
   id: string;
-  origen: 'reporte_usuario' | 'crash_app' | 'error_web' | 'barrido';
+  origen: 'reporte_usuario' | 'crash_app' | 'error_web' | 'barrido' | 'xaviel';
   origen_ref: string | null;
   reporte_id: string | null;
   clasificacion: 'bug' | 'sugerencia' | 'crash' | 'barrido';
@@ -33,6 +37,8 @@ export interface IngTarea {
   motivo: string | null;
   prod_en: string | null;
   respondida_en: string | null;
+  adjuntos?: { path: string; nombre: string }[] | null;
+  creada_por?: string | null;
   creada_en: string;
   updated_at: string;
 }
@@ -64,6 +70,10 @@ export class IngenieroService {
 
   /** Tareas en curso (para el contador de la oficina). */
   activas = computed(() => this._tareas().filter((t) => (ING_ESTADOS_ACTIVOS as readonly string[]).includes(t.estado)).length);
+  /** ED21 -- tareas que di a mano. */
+  misTareas = computed(() => this._tareas().filter((t) => t.origen === 'xaviel'));
+  /** ED22 -- sugerencias del Ingeniero (plan, sin código) que puedo convertir en tarea. */
+  propuestas = computed(() => this._tareas().filter((t) => t.estado === 'propuesta'));
   enRevision = computed(() => this._tareas().filter((t) => t.estado === 'en_revision').length);
   prodHoy = computed(() => {
     const ini = new Date();
@@ -112,6 +122,36 @@ export class IngenieroService {
     if (n === null) throw new Error('valor_invalido');
     await this.rpc('ing_config_guardar', { p_clave: clave, p_valor: n });
     this._config.update((c) => ({ ...c, [clave]: n }));
+  }
+
+  /**
+   * ED21 -- da una tarea en español plano al Ingeniero (solo admin; el servidor lo exige). El texto viaja como DATO.
+   * Las capturas (máx. 3) se suben al bucket `reportes` bajo `<uid>/agentes/` y solo se guarda su ruta.
+   */
+  async crearTarea(p: { texto: string; repo: 'sgc' | 'csd-app'; urgencia: IngUrgencia; capturas?: File[]; desdeTarea?: string }): Promise<string> {
+    if (validarTextoTarea(p.texto)) throw new Error('texto_invalido');
+    const adjuntos: { path: string; nombre: string }[] = [];
+    const capturas = (p.capturas ?? []).slice(0, ING_ADJUNTOS_MAX);
+    if (capturas.length) {
+      const { data } = await this.supabase.client.auth.getSession();
+      const uid = data.session?.user.id;
+      if (!uid) throw new Error('sin_sesion');
+      for (const f of capturas) {
+        const path = `${uid}/agentes/${crypto.randomUUID()}-${nombreSeguro(f.name)}`;
+        const { error } = await this.supabase.client.storage.from('reportes').upload(path, f, { contentType: f.type || 'application/octet-stream' });
+        if (error) throw error;
+        adjuntos.push({ path, nombre: f.name });
+      }
+    }
+    const { data, error } = await this.supabase.client.rpc('ing_tarea_crear_manual', {
+      p_texto: p.texto.trim(),
+      p_repo: p.repo,
+      p_urgencia: p.urgencia,
+      p_adjuntos: adjuntos,
+      ...(p.desdeTarea ? { p_desde_tarea: p.desdeTarea } : {}),
+    });
+    if (error) throw error;
+    return data as string;
   }
 
   async accion(id: string, accion: IngAccionAdmin): Promise<void> {

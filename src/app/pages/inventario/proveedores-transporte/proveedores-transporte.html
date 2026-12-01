@@ -20,6 +20,8 @@
 
   @if (loading()) {
     <app-skeleton variant="list" [rows]="5" />
+  } @else if (errorCarga()) {
+    <app-error-state [error]="errorCarga()" pantalla="los proveedores de transporte" (retry)="recargar()" />
   } @else if (filtrados().length === 0) {
     <div class="sgc-card table-empty">{{ 'No hay proveedores.' | t }}</div>
   } @else {

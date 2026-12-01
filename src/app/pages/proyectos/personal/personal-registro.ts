@@ -20,11 +20,15 @@ import {
 } from '../../../../shared/models/personal-obra.model';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
+import { VetoPersonalService, esErrorPersonaVetada, motivoDeErrorVeto } from '../../../../shared/services/veto-personal.service';
+import { VetoBloqueoDrawer } from '../../../../shared/components/veto/veto-bloqueo-drawer';
+import { VetoBanner } from '../../../../shared/components/veto/veto-banner';
+import { VetoCategoria, VetoInfo } from '../../../../shared/models/veto-personal.model';
 
 /** AR1 — Wizard de registro de personal: datos → fotos guiadas → firma → carnet → resumen. */
 @Component({
   selector: 'app-personal-registro',
-  imports: [FormsModule, ReactiveFormsModule, RouterLink, SignaturePad, PersonalCarnet, Icon, TranslatePipe],
+  imports: [FormsModule, ReactiveFormsModule, RouterLink, SignaturePad, PersonalCarnet, Icon, TranslatePipe, VetoBloqueoDrawer, VetoBanner],
   templateUrl: './personal-registro.html',
   styleUrl: './personal-registro.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +41,22 @@ export class PersonalRegistro implements OnInit {
   private plantillasSvc = inject(PlantillasDocumentoService);
   private empresaSvc = inject(EmpresaService);
   private user = inject(UserService);
+  private vetoSvc = inject(VetoPersonalService);
+
+  // ED — veto: consulta preventiva al escribir el documento (patrón del aviso CE16) y bloqueo al guardar.
+  vetoAviso = signal<VetoInfo | null>(null);
+  vetoPosible = signal<string[]>([]);
+  vetoBloqueo = signal<{ nombre: string; categoria: VetoCategoria | null; motivo: string | null } | null>(null);
+  async verificarVeto() {
+    const v = this.form.getRawValue();
+    const num = v.documento_numero?.trim() || null;
+    if (!num && !v.nombre?.trim()) { this.vetoAviso.set(null); this.vetoPosible.set([]); return; }
+    try {
+      const r = await this.vetoSvc.consultar(v.tipo_documento ?? 'cedula', num, v.nombre ?? null, v.apellido ?? null, 'registro');
+      this.vetoAviso.set(r.vetado ? r.veto : null);
+      this.vetoPosible.set(r.vetado ? [] : r.posible_coincidencia.map((c) => c.nombre));
+    } catch { /* sin acceso de lectura: el trigger igual bloquea al guardar */ }
+  }
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -287,6 +307,18 @@ export class PersonalRegistro implements OnInit {
         tarifa_hora: v.tarifa_hora != null && Number.isFinite(Number(v.tarifa_hora)) ? Number(v.tarifa_hora) : null,
       };
       const actual = this.personal();
+      // ED — consulta preventiva: una persona vetada no se registra (el trigger lo bloquea igual).
+      if (!actual && payload.documento_numero) {
+        try {
+          const r = await this.vetoSvc.consultar(payload.tipo_documento!, payload.documento_numero, payload.nombre, payload.apellido ?? null, 'registro');
+          if (r.vetado && r.veto) {
+            void this.vetoSvc.registrarIntento(payload.tipo_documento!, payload.documento_numero, payload.proyecto_id ?? null, 'registro');
+            this.vetoBloqueo.set({ nombre: r.veto.nombre, categoria: r.veto.categoria, motivo: r.veto.motivo });
+            this.saving.set(false);
+            return;
+          }
+        } catch { /* sin acceso de lectura: sigue; el trigger bloquea */ }
+      }
       // CE16 — al registrar uno NUEVO: avisa si ya existe otro con el mismo documento.
       if (!actual && !this.dupConfirmado() && payload.documento_numero) {
         const existentes = await this.service.docExiste(payload.tipo_documento!, payload.documento_numero, undefined);
@@ -306,6 +338,12 @@ export class PersonalRegistro implements OnInit {
       if (!actual && this.rapido()) await this.subirFotosRapidas(saved);
       this.paso.set(2);
     } catch (e: unknown) {
+      if (esErrorPersonaVetada(e)) {
+        const v = this.form.getRawValue();
+        void this.vetoSvc.registrarIntento(v.tipo_documento ?? 'cedula', v.documento_numero?.trim() || null, v.proyecto_id ?? null, 'registro');
+        this.vetoBloqueo.set({ nombre: `${v.nombre ?? ''} ${v.apellido ?? ''}`.trim(), categoria: null, motivo: motivoDeErrorVeto(e) });
+        return;
+      }
       this.error.set(e instanceof Error ? e.message : 'No se pudieron guardar los datos.');
     } finally {
       this.saving.set(false);

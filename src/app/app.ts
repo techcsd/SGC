@@ -37,6 +37,14 @@ export class App implements OnInit {
     // CJ1 — aplica la preferencia de movimiento (por dispositivo) lo antes posible.
     aplicarMovimiento(leerMovimientoReducido());
 
+    // ED17(b) — aviso NO bloqueante, una vez por sesión, si entran por la dirección antigua de Vercel.
+    try {
+      if (location.hostname === 'sgc-ashen.vercel.app' && !sessionStorage.getItem('dir_antigua_avisada')) {
+        sessionStorage.setItem('dir_antigua_avisada', '1');
+        this.toast.info('Dirección antigua', 'Estás usando la dirección antigua. La oficial es sgcconstructorasd.com.');
+      }
+    } catch { /* sin sessionStorage */ }
+
     // CN — logo-reveal en cada RECARGA de página (no en navegación interna del SPA),
     // si el usuario no lo apagó (Apariencia). Se salta en las pantallas de auth /
     // cambio de contraseña (allí ya sale tras el login). El componente honra

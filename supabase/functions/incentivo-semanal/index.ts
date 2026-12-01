@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
@@ -273,17 +273,13 @@ Deno.serve(async (req: Request) => {
         `Ver/aprobar: ${appUrl}/incentivos?anio=${anio}&semana=${semana}`,
       ].join("\n");
 
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify(ajustarCorreoResend({
+      const res = await enviarCompat(supabase, {
           from: fromEmail, to,
           subject: (destinatarioPrueba ? "[PRUEBA] " : "") +
             `Incentivo semanal de choferes — Semana ${semana}/${anio}` + (esReenvio ? ` (v${version} — reemplaza)` : ""),
           html, text: texto,
           attachments: [{ filename: `incentivo-semana-${anio}-${semana}.pdf`, content: toBase64(pdfBytes) }],
-        })),
-      });
+        });
       if (!res.ok) { ok = false; errMsg = await res.text(); }
     } else {
       ok = false;

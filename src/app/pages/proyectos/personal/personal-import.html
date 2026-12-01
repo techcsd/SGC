@@ -147,11 +147,25 @@
         <div class="pi-num pi-num--warn"><span>{{ pv.bajas.length }}</span>{{ 'ya no vienen' | t }}</div>
       </div>
 
+      <!-- ED — filas vetadas: se rechazarán al importar (no tumban el lote) -->
+      @if (vetados().length) {
+        <div class="page-error" role="alert">
+          <strong>{{ i18n.t('{n} fila(s) con personas vetadas: no se importarán.', { n: vetados().length }) }}</strong>
+          <ul>
+            @for (v of vetados(); track v.documento) {
+              <li><span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> {{ v.nombre }} · {{ v.documento }} — {{ v.motivo }}</li>
+            }
+          </ul>
+          <p class="text-muted">{{ 'Para dudas, contacta a Legal o a Recursos Humanos.' | t }}</p>
+        </div>
+      }
+
       @if (pv.altas.length) {
         <h3 class="pi-diff__h">{{ i18n.t('Altas ({n})', { n: pv.altas.length }) }}</h3>
         <ul class="pi-diff__list">
           @for (a of pv.altas; track a.documento_numero || a.nombre) {
-            <li><span class="pi-diff__nom">{{ a.nombre }}</span>
+            <li [class.page-error]="vetadoDoc(a.documento_numero)"><span class="pi-diff__nom">{{ a.nombre }}</span>
+              @if (vetadoDoc(a.documento_numero)) { <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> }
               <span class="pi-diff__meta">{{ a.documento_numero || ('sin documento' | t) }} · {{ 'cargo:' | t }} {{ cargoDeDocumento(a.documento_numero) }}{{ a.cuadrilla ? ' · ' + a.cuadrilla : '' }}</span></li>
           }
         </ul>
@@ -207,6 +221,18 @@
         <div class="pi-num pi-num--warn"><span>{{ r.bajas ?? 0 }}</span>{{ 'bajas' | t }}</div>
         <div class="pi-num pi-num--err"><span>{{ r.errores.length }}</span>{{ 'con error' | t }}</div>
       </div>
+      @if (r.vetados) {
+        <div class="page-error" role="alert">
+          <strong>{{ i18n.t('{n} persona(s) vetada(s) no se registraron:', { n: r.vetados }) }}</strong>
+          <ul>
+            @for (e of r.errores; track e.fila) {
+              @if (e.codigo === 'persona_vetada') {
+                <li><span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> {{ i18n.t('Fila {n}', { n: e.fila }) }} · {{ e.documento }}@if (e.motivo) { — {{ e.motivo }} }</li>
+              }
+            }
+          </ul>
+        </div>
+      }
       @if (r.errores.length) {
         <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="descargarErrores()">{{ 'Descargar reporte de errores' | t }}</button>
       }

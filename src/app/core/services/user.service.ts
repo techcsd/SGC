@@ -45,6 +45,20 @@ export class UserService {
   );
 
   /**
+   * ED F9 — roles elevados de inventario. Espejo de `sgc.es_inventario_elevado()` (fuente de verdad en RLS):
+   * admin, dirección, gerencia, logística, guarda-almacén, coordinador de compras, y jefe de flota solo si su rol
+   * incluye el módulo inventario.
+   */
+  esInventarioElevado = computed(() => {
+    const roles = this._profile()?.roles ?? [];
+    return roles.some((ur) => {
+      const c = ur.rol.codigo;
+      return ['admin', 'direccion', 'gerencia', 'logistica', 'guarda_almacen', 'coord_compras'].includes(c)
+        || (c === 'jefe_flota' && (ur.rol.modulos ?? []).includes('inventario'));
+    });
+  });
+
+  /**
    * DO-03 — ¿es referente de movimiento (puede crear rutas y asignar un apoyo
    * de transporte)? Espejo exacto de `sgc.es_referente_movimiento()` — fuente
    * única para que Solicitudes de movimiento y Apoyo de transporte no diverjan.
@@ -89,13 +103,39 @@ export class UserService {
     return acc;
   });
 
+  /**
+   * ED9 — submódulos RRHH SENSIBLES: el servidor los gatea con `sgc.puede_rrhh_sensible` SIN bypass de admin ni de
+   * módulo padre. Espejo exacto para que el menú/ruta no muestren una pantalla que la RLS va a rechazar (42501).
+   */
+  static readonly RRHH_SENSIBLES = ['rrhh.contratos', 'rrhh.nomina', 'rrhh.evaluaciones', 'rrhh.disciplina', 'rrhh.beneficios'];
+  private nivelRrhhSensible(key: string): 'operar' | 'ver' | null {
+    const roles = ['rrhh', 'gerencia', 'direccion'];
+    if (roles.some((r) => this.hasRole(r))) return 'operar';
+    const p = this.permisosMerged()[key];
+    return p === 'operar' || p === 'ver' ? p : null;
+  }
+  puedeRrhhSensible(key: string): boolean {
+    return this.nivelRrhhSensible(key) !== null;
+  }
+
   /** Nivel efectivo de un submódulo: 'operar' | 'ver' | null. */
   nivelSubmodulo(key: string): 'operar' | 'ver' | null {
+    if (UserService.RRHH_SENSIBLES.includes(key)) return this.nivelRrhhSensible(key);
     if (this.hasRole('admin')) return 'operar';
     const modulo = key.split('.')[0];
     if (this.hasModulo(modulo)) return 'operar'; // compat: módulo padre = operar
     return this.permisosMerged()[key] ?? null;
   }
+  /**
+   * ED — nivel EXPLÍCITO (sin el atajo "módulo padre = operar"): espejo de
+   * `sgc.submodulo_nivel_explicito`. El veto de personal se decide rol por rol.
+   */
+  nivelSubmoduloExplicito(key: string): 'operar' | 'ver' | null {
+    if (this.hasRole('admin')) return 'operar';
+    return this.permisosMerged()[key] ?? null;
+  }
+  /** ED — ¿puede vetar / levantar vetos? (admin o proyectos.vetos = operar). */
+  puedeVetar = computed(() => this.nivelSubmoduloExplicito('proyectos.vetos') === 'operar');
   puedeVerSubmodulo(key: string): boolean {
     return this.nivelSubmodulo(key) !== null;
   }

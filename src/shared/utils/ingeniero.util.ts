@@ -116,4 +116,40 @@ export const ING_ORIGEN_LABEL: Record<string, string> = {
   crash_app: 'Crash de la app',
   error_web: 'Error web',
   barrido: 'Barrido de código',
+  xaviel: 'Tarea que di a mano',
 };
+
+// ED21 -- "Dar una tarea" al Ingeniero en español plano.
+export type IngUrgencia = 'baja' | 'media' | 'alta' | 'critica';
+export const ING_URGENCIAS: { valor: IngUrgencia; etiqueta: string }[] = [
+  { valor: 'baja', etiqueta: 'Baja (cuando se pueda)' },
+  { valor: 'media', etiqueta: 'Normal' },
+  { valor: 'alta', etiqueta: 'Alta (hoy)' },
+  { valor: 'critica', etiqueta: 'Crítica (ya)' },
+];
+export const ING_REPOS: { valor: 'sgc' | 'csd-app'; etiqueta: string }[] = [
+  { valor: 'sgc', etiqueta: 'SGC (web)' },
+  { valor: 'csd-app', etiqueta: 'App móvil (CSD App)' },
+];
+export const ING_TEXTO_MIN = 10;
+export const ING_TEXTO_MAX = 4000;
+export const ING_ADJUNTOS_MAX = 3;
+
+/** `null` = válido; si no, el motivo (el servidor valida lo mismo). */
+export function validarTextoTarea(texto: string): 'corto' | 'largo' | null {
+  const n = (texto ?? '').trim().length;
+  if (n < ING_TEXTO_MIN) return 'corto';
+  if (n > ING_TEXTO_MAX) return 'largo';
+  return null;
+}
+
+/** Texto de la tarea al convertir una sugerencia (propuesta) del Ingeniero: título + reporte + plan, tope 4000. */
+export function textoParaConvertir(t: { titulo: string; texto_origen: string | null; plan: string | null }): string {
+  const partes = [t.titulo, t.texto_origen ? 'Lo que pidió la persona:\n' + t.texto_origen : '', t.plan ? 'Plan propuesto:\n' + t.plan : ''];
+  return partes.filter((p) => p && p.trim()).join('\n\n').slice(0, ING_TEXTO_MAX);
+}
+
+/** ¿La tarea la dio una persona a mano? */
+export function esTareaManual(t: { origen: string }): boolean {
+  return t.origen === 'xaviel';
+}

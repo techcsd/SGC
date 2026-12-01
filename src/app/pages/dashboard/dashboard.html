@@ -91,6 +91,13 @@
 
     <!-- KPI cards — Q3: cada número abre su listado (drill-down filtrado) -->
     <div class="kpi-grid">
+      @if (vetadosEnObra() > 0) {
+        <a class="kpi-card kpi-card--danger kpi-card--link" routerLink="/proyectos/personal/vetados">
+          <span class="kpi-label">{{ 'Vetados activos en obra' | t }}</span>
+          <span class="kpi-value" [appCountUp]="vetadosEnObra()"></span>
+          <span class="kpi-sub">{{ 'Personas vetadas registradas en una obra' | t }}</span>
+        </a>
+      }
       @if (isAdmin() && conducesAtascados() > 0) {
         <a class="kpi-card kpi-card--danger kpi-card--link" routerLink="/admin/conduces-huerfanos">
           <span class="kpi-label">{{ 'Conduces atascados' | t }}</span>

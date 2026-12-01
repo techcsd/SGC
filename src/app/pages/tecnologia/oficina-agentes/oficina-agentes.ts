@@ -45,6 +45,12 @@ const AGENTE_HORARIO: Record<AgenteClave, string | null> = {
   // EA3 — el Ingeniero arma su cola cada 15 min y barre el código martes y viernes; el Guardián revisa a demanda.
   ingeniero: 'Cada 15 minutos (+ barrido mar y vie)',
   guardian: null,
+  // ED F8 — agentes de ámbito (Flota / Inventario)
+  vigia_flota: 'Cada 10 minutos',
+  auditor_combustible: 'Diario, 6:00 a. m.',
+  vigia_almacen: 'Cada 10 minutos',
+  conciliador_odoo: 'Diario, 6:30 a. m.',
+  resumen_raykler: 'Diario, 7:00 a. m.',
 };
 
 /** Un vistazo rápido a qué hace cada agente, sin depender de leer su nombre. */
@@ -57,6 +63,11 @@ const ICONO_AGENTE: Record<AgenteClave, IconName> = {
   cronista: 'file-text',
   ingeniero: 'code',
   guardian: 'shield',
+  vigia_flota: 'truck',
+  auditor_combustible: 'search',
+  vigia_almacen: 'eye',
+  conciliador_odoo: 'link',
+  resumen_raykler: 'file-text',
 };
 
 /**

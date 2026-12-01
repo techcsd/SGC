@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { submoduloGuard } from '../../core/guards/submodulo.guard';
 import { moduleGuard } from '../../core/guards/module.guard';
+import { inventarioElevadoGuard } from '../../core/guards/inventario-elevado.guard';
 import { puedeCrearConduceGuard } from '../../core/guards/puede-crear-conduce.guard';
 
 // AN2 — cada ruta hija se gatea por su submódulo granular (Ver = entrar).
@@ -215,6 +216,14 @@ export const inventarioRoutes: Routes = [
     canActivate: [submoduloGuard('inventario.articulos')],
     loadComponent: () => import('./reposicion/reposicion').then((m) => m.Reposicion),
     title: 'Reposición — Inventario',
+  },
+  {
+    // ED F9 — oficina de agentes de Inventario (mismo componente que la de Tecnología, parametrizado por ámbito).
+    path: 'oficina',
+    canActivate: [inventarioElevadoGuard],
+    data: { ambito: 'inventario' },
+    loadComponent: () => import('../tecnologia/oficina-3d/oficina-3d').then((m) => m.Oficina3d),
+    title: 'Oficina de agentes — Inventario',
   },
   {
     path: 'reportes',

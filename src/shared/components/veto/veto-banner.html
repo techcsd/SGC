@@ -1,0 +1,13 @@
+<div class="page-error veto-banner" role="alert">
+  <p>
+    <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span>
+    @if (titulo()) { <strong>{{ titulo() }}</strong> }
+    <span class="text-muted">{{ label(categoria()) | t }}</span>
+  </p>
+  <p><strong>{{ 'Motivo' | t }}:</strong> {{ motivo() }}</p>
+  <p class="text-muted">
+    @if (vetadoPor()) { {{ 'Vetado por' | t }} {{ vetadoPor() }} }
+    @if (vetadoAt()) { · {{ fecha(vetadoAt()) }} }
+  </p>
+  <ng-content />
+</div>

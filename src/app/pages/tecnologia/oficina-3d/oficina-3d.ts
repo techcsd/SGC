@@ -13,7 +13,8 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { UserService } from '../../../core/services/user.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { ToastService } from '../../../../shared/services/toast.service';
@@ -33,8 +34,9 @@ import {
   pulsosNuevos,
   reducirEscritorios,
   resumirTablero,
+  resumirTableroAmbito,
 } from './oficina-3d.reductor';
-import { COLOR_ESTADO, ESCRITORIOS, ETIQUETA_ESTADO, NivelCalidad, hexCss } from './oficina-3d.theme';
+import { AmbitoOficina, COLOR_ESTADO, ESCRITORIOS_POR_AMBITO, ETIQUETA_ESTADO, NivelCalidad, hexCss } from './oficina-3d.theme';
 
 type ModoVista = '3d' | 'lista';
 type CalidadElegida = 'auto' | NivelCalidad;
@@ -43,6 +45,8 @@ const ESTADOS: EstadoEscritorio[] = ['reposo', 'trabajando', 'esperando', 'bloqu
 const TAREA_TERMINAL = ['rechazada', 'revertida', 'en_prod'];
 
 /**
+ * ED F9 — el mismo componente sirve a tres oficinas según `data.ambito` de la ruta: `sistema` (Tecnología, solo admin),
+ * `flota` e `inventario` (Raykler). Cada una usa su mapa de escritorios y su canal Realtime.
  * EB-F8 — «Oficina de Agentes 3D» (solo administrador: ruta con rolAdminGuard; el servidor también lo exige).
  * El 3D es un extra: la lista equivalente es la fuente de verdad y es la vista por defecto si no hay WebGL,
  * el equipo es lento, se pidió menos movimiento o es un teléfono. La escena (three.js) se carga con import() perezoso.
@@ -60,6 +64,20 @@ export class Oficina3d implements OnInit, OnDestroy {
   protected i18n = inject(I18nService);
   private toast = inject(ToastService);
   private zone = inject(NgZone);
+  private user = inject(UserService);
+
+  /** ED F9 — ámbito de esta oficina (de la ruta). Por defecto, la de Tecnología. */
+  readonly ambito: AmbitoOficina = (inject(ActivatedRoute).snapshot.data['ambito'] as AmbitoOficina | undefined) ?? 'sistema';
+  readonly esSistema = this.ambito === 'sistema';
+  readonly escritorios = ESCRITORIOS_POR_AMBITO[this.ambito];
+  /** Pausar/reanudar es solo del administrador (también lo exige el servidor). */
+  readonly puedePausar = computed(() => this.user.hasRole('admin'));
+  readonly volverRuta = this.esSistema ? '/tecnologia/agentes' : this.ambito === 'flota' ? '/flota' : '/inventario';
+  readonly volverTexto = this.esSistema ? 'Volver a Agentes' : this.ambito === 'flota' ? 'Volver a Flota' : 'Volver a Inventario';
+  readonly titulo = this.esSistema ? 'Oficina de Agentes 3D' : this.ambito === 'flota' ? 'Oficina de agentes de Flota' : 'Oficina de agentes de Inventario';
+  readonly subtitulo = this.esSistema
+    ? 'Mira en vivo qué hace cada agente, pausa a uno sin frenar a los demás y decide lo que espera tu OK. La lista siempre tiene la misma información que el 3D.'
+    : 'Mira en vivo qué vigilan tus agentes, ejecuta una revisión ahora y confirma lo que dejaron preparado. Los agentes solo detectan y avisan: nunca cambian inventario, conduces ni dinero. La lista siempre tiene la misma información que el 3D.';
 
   readonly lienzo = viewChild<ElementRef<HTMLElement>>('lienzo');
   readonly formatTs = formatFechaHoraDisplay;
@@ -101,18 +119,41 @@ export class Oficina3d implements OnInit, OnDestroy {
   // ---------- estado reducido (función pura) ----------
   private tareasMin = computed<TareaMin[]>(() => this.svc.tareas() as TareaMin[]);
   vistas = computed<EscritorioVista[]>(() =>
-    reducirEscritorios(ESCRITORIOS, this.svc.eventos(), this.tareasMin(), {
+    reducirEscritorios(this.escritorios, this.svc.eventos(), this.tareasMin(), {
       ahoraMs: this.ahora(),
       pausaTotal: this.svc.pausaTotal(),
       pausados: this.svc.pausas(),
       claveDeAgenteId: this.svc.claveDeAgenteId(),
     }),
   );
+  /** ED F9 — claves de los agentes de esta oficina (para filtrar lo que RLS le deja ver a un admin). */
+  private ids = computed(() => new Set(this.svc.agentes().filter((a) => this.svc.clavesAmbito().has(a.clave)).map((a) => a.id)));
   tablero = computed(() => {
     const ini = new Date();
     ini.setHours(0, 0, 0, 0);
+    if (!this.esSistema) {
+      const resueltosHoy = this.svc.hallazgosHoy().filter((h) => this.ids().has(h.agente_id) && h.estado === 'resuelto').length;
+      return resumirTableroAmbito(this.svc.hallazgosAbiertos(), resueltosHoy);
+    }
     return resumirTablero(this.tareasMin(), ini.getTime());
   });
+  /** Etiquetas del embudo: en Tecnología reportes → dev → producción; en los ámbitos, abiertos → urgentes → resueltos hoy. */
+  readonly embudoTitulo = this.esSistema ? 'Embudo: reportes → dev → producción' : 'Embudo: abiertos → urgentes → resueltos hoy';
+  readonly embudoEtiquetas = this.esSistema
+    ? ['Reportes abiertos', 'En dev (probando)', 'En producción hoy']
+    : ['Hallazgos abiertos', 'Urgentes (alta o crítica)', 'Resueltos hoy'];
+  /** Cuántos elementos esperan a la persona: aprobaciones (Tecnología) o borradores por confirmar (ámbitos). */
+  mesaCuenta = computed(() => (this.esSistema ? this.mesaItems().length : this.svc.borradores().length));
+  readonly tituloMesa = this.esSistema ? 'Tu mesa' : 'Tus borradores';
+  /** Hallazgos abiertos del agente seleccionado (oficinas de ámbito). */
+  hallazgosSel = computed(() => {
+    const id = this.agenteSelId();
+    return id ? this.svc.hallazgosAbiertos().filter((h) => h.agente_id === id) : [];
+  });
+  /** Hallazgos de hoy de los agentes de esta oficina (lista de respaldo). */
+  hallazgosHoyAmbito = computed(() => this.svc.hallazgosHoy().filter((h) => this.ids().has(h.agente_id)));
+  informeLineas = computed(() => (this.svc.informeAmbito()?.contenido_md ?? '').split('\n').map((l) => l.replace(/^#+\s*/, '').trim()).filter(Boolean));
+  esperaMs = (ev: { creado_en: string } | null): number | null => (ev ? this.ahora() - Date.parse(ev.creado_en) : null);
   mesaItems = computed(() => {
     const porAprob: Record<string, string | undefined> = {};
     for (const t of this.svc.tareas()) if (t.aprobacion_id) porAprob[t.aprobacion_id] = t.id;
@@ -127,11 +168,11 @@ export class Oficina3d implements OnInit, OnDestroy {
   });
 
   nombreDe = (id: string): string => {
-    const d = ESCRITORIOS.find((x) => x.id === id);
+    const d = this.escritorios.find((x) => x.id === id);
     return d ? this.i18n.t(d.nombre) : id;
   };
   rolDe = (id: string): string => {
-    const d = ESCRITORIOS.find((x) => x.id === id);
+    const d = this.escritorios.find((x) => x.id === id);
     return d ? this.i18n.t(d.rol) : '';
   };
 
@@ -174,6 +215,11 @@ export class Oficina3d implements OnInit, OnDestroy {
       const resumen = inf.contenido_md.replace(/[#*_`>|-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 320);
       return [`${t('Informe del')} ${inf.fecha}${inf.enviado_en ? ' · ' + t('enviado') : ' · ' + t('guardado, sin enviar')}`, resumen];
     }
+    if (v.agente === 'resumen_raykler') {
+      const inf = this.svc.informeAmbito();
+      if (!inf) return [t('Todavía no hay informe de hoy.')];
+      return [`${t('Informe del')} ${inf.fecha} · ${t('guardado, sin enviar')}`, ...this.informeLineas().slice(1, 5)];
+    }
     if (v.agente === 'ingeniero') {
       const ts = this.svc.tareas();
       return [
@@ -195,15 +241,15 @@ export class Oficina3d implements OnInit, OnDestroy {
     const t = (s: string) => this.i18n.t(s);
     const estados = Object.fromEntries(ESTADOS.map((e) => [e, t(ETIQUETA_ESTADO[e])])) as Record<EstadoEscritorio, string>;
     return {
-      tableroTitulo: t('Embudo: reportes → dev → producción'),
-      reportes: t('Reportes abiertos'),
-      dev: t('En dev (probando)'),
-      prod: t('En producción hoy'),
+      tableroTitulo: t(this.embudoTitulo),
+      reportes: t(this.embudoEtiquetas[0]),
+      dev: t(this.embudoEtiquetas[1]),
+      prod: t(this.embudoEtiquetas[2]),
       sinEventos: t('Sin eventos recientes'),
-      tuMesa: t('Tu mesa'),
+      tuMesa: t(this.tituloMesa),
       mesaN: (n) => (n === 0 ? t('Nada espera tu decisión') : `${n} ${t(n === 1 ? 'espera tu decisión' : 'esperan tu decisión')}`),
       estados,
-      nombres: Object.fromEntries(ESCRITORIOS.map((d) => [d.id, t(d.nombre)])),
+      nombres: Object.fromEntries(this.escritorios.map((d) => [d.id, t(d.nombre)])),
       pantalla: { reposo: t('Sin tareas'), trabajando: '', esperando: t('Esperando…'), bloqueado: t('Necesito ayuda'), pausado: t('Pausado') },
       pausaTotal: t('Pausa total activa'),
     };
@@ -223,7 +269,7 @@ export class Oficina3d implements OnInit, OnDestroy {
       const e = this.escena();
       const vistas = this.vistas();
       const tablero = this.tablero();
-      const mesaN = this.mesaItems().length;
+      const mesaN = this.mesaCuenta();
       const ticker = this.ticker();
       if (!e) return;
       untracked(() => {
@@ -263,7 +309,7 @@ export class Oficina3d implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    void this.svc.iniciar();
+    void this.svc.iniciar(this.ambito);
     this.timerAhora = setInterval(() => this.ahora.set(Date.now()), 30_000);
   }
 
@@ -292,6 +338,7 @@ export class Oficina3d implements OnInit, OnDestroy {
           calidad: elegida === 'auto' ? 'alta' : elegida,
           auto: elegida === 'auto',
           menosMovimiento: this.capacidad.menosMovimiento,
+          escritorios: this.escritorios,
           onSeleccion: (id) => this.zone.run(() => this.seleccion.set(id)),
           onCalidad: (q) => this.zone.run(() => this.calidadActual.set(q)),
           onContextoPerdido: () => this.zone.run(() => this.alFallar3D()),
@@ -368,6 +415,23 @@ export class Oficina3d implements OnInit, OnDestroy {
     } finally {
       this.ocupado.set(null);
     }
+  }
+
+  reiniciar(): void {
+    void this.svc.iniciar(this.ambito);
+  }
+
+  /** ED F9 — «Ejecutar ahora»: la edge valida el rol del ámbito (o admin) con la sesión real. */
+  ejecutarAhora(): void {
+    const v = this.vistaSel();
+    if (!v) return;
+    void this.ejecutar('ejecutar', () => this.svc.ejecutarAhora(v.agente as never), 'Revisión ejecutada', 'la oficina de agentes', 'ejecutar el agente');
+  }
+  verHallazgo(id: string): void {
+    void this.svc.anotarVista('ver_hallazgo', id);
+  }
+  confirmarBorrador(id: string): void {
+    void this.svc.anotarVista('confirmar_borrador', id);
   }
 
   alternarPausa(): void {

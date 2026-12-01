@@ -4,7 +4,11 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { ReportesUsuarioService } from '../../../shared/services/reportes-usuario.service';
 import { UserService } from '../../core/services/user.service';
-import { ReporteUsuario, REPORTE_TIPO_LABELS, REPORTE_ESTADO_LABELS, ReporteTipo } from '../../../shared/models/reporte-usuario.model';
+import { FormDrawer } from '../../../shared/components/form-drawer/form-drawer';
+import { ErrorState } from '../../../shared/ui/error-state/error-state';
+import { LightboxService } from '../../../shared/ui/lightbox/lightbox.service';
+import { resolverFotoUrls, urlsEnOrden } from '../../../shared/utils/reporte-fotos.util';
+import { ReporteAdjunto, ReporteUsuario, REPORTE_TIPO_LABELS, REPORTE_ESTADO_LABELS, ReporteTipo } from '../../../shared/models/reporte-usuario.model';
 import { DonutChart, DonutDatum } from '../../../shared/ui/donut-chart/donut-chart';
 import { BarChart, BarDatum } from '../../../shared/ui/bar-chart/bar-chart';
 import { formatFechaHumana } from '../../../shared/utils/fecha.util';
@@ -18,7 +22,7 @@ import { I18nService } from '../../../shared/i18n/i18n.service';
 
 @Component({
   selector: 'app-soporte',
-  imports: [ReactiveFormsModule, RouterLink, DonutChart, BarChart, Skeleton, Icon, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, DonutChart, BarChart, Skeleton, Icon, TranslatePipe, FormDrawer, ErrorState],
   templateUrl: './soporte.html',
   styleUrl: './soporte.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -27,6 +31,7 @@ export class Soporte implements OnInit {
   private reportesService = inject(ReportesUsuarioService);
   private userService = inject(UserService);
   private bienvenida = inject(BienvenidaService);
+  private lightbox = inject(LightboxService);
   protected i18n = inject(I18nService);
 
   formatFechaHora = formatFechaHumana; // U9
@@ -37,7 +42,7 @@ export class Soporte implements OnInit {
 
   reportes = signal<ReporteUsuario[]>([]);
   loading = signal(true);
-  error = signal('');
+  error = signal<unknown>(null);
   saving = signal(false);
   saveError = signal('');
   sent = signal(false);
@@ -86,13 +91,80 @@ export class Soporte implements OnInit {
     await this.load();
   }
 
+  // ── ED19 — detalle completo de un reporte propio (fotos, documentos, fechas, respuesta) ──
+  detalleAbierto = signal(false);
+  detalle = signal<ReporteUsuario | null>(null);
+  detalleCargando = signal(false);
+  detalleError = signal<unknown>(null);
+  fotoUrls = signal<Record<string, string>>({});
+  fotosFallidas = signal(0);
+  descargaError = signal('');
+
+  async abrirDetalle(r: ReporteUsuario) {
+    this.detalle.set(r); // muestra de inmediato lo que ya tenemos
+    this.detalleAbierto.set(true);
+    this.detalleError.set(null);
+    this.descargaError.set('');
+    this.fotoUrls.set({});
+    this.fotosFallidas.set(0);
+    this.detalleCargando.set(true);
+    try {
+      // Versión fresca: estado, respuesta del equipo, fotos y adjuntos al día.
+      const fresco = await this.reportesService.getReporte(r.id);
+      this.detalle.set(fresco);
+      this.detalleCargando.set(false);
+      await this.cargarFotos();
+    } catch (e: unknown) {
+      this.detalleError.set(e ?? new Error('No se pudo cargar el reporte.'));
+    } finally {
+      this.detalleCargando.set(false);
+    }
+  }
+
+  /** Firma las URLs de las fotos; un fallo no rompe la tarjeta ni el detalle: queda «Reintentar». */
+  async cargarFotos() {
+    const fotos = this.detalle()?.fotos ?? [];
+    const r = await resolverFotoUrls(fotos, (p) => this.reportesService.getSignedUrl(p));
+    this.fotoUrls.set(r.urls);
+    this.fotosFallidas.set(r.fallidas.length);
+  }
+
+  verFoto(index: number) {
+    const d = this.detalle();
+    if (!d) return;
+    const fotos = d.fotos ?? [];
+    const urls = urlsEnOrden(fotos, this.fotoUrls());
+    if (!urls.length) return;
+    // el índice se mapea a la lista de URLs disponibles (las fallidas no ocupan lugar)
+    const antes = fotos.slice(0, index).filter((f) => !!this.fotoUrls()[f.id]).length;
+    this.lightbox.abrirGaleria(urls, antes, d.asunto);
+  }
+
+  fotoDisponible(id: string): boolean {
+    return !!this.fotoUrls()[id];
+  }
+
+  async descargarAdjunto(a: ReporteAdjunto) {
+    this.descargaError.set('');
+    try {
+      const url = await this.reportesService.getAdjuntoUrl(a.storage_path, a.nombre_original);
+      window.open(url, '_blank', 'noopener');
+    } catch {
+      this.descargaError.set(this.i18n.t('No se pudo descargar el documento. Inténtalo de nuevo.'));
+    }
+  }
+
+  cerrarDetalle() {
+    this.detalleAbierto.set(false);
+  }
+
   private async load() {
     this.loading.set(true);
-    this.error.set('');
+    this.error.set(null);
     try {
       this.reportes.set(await this.reportesService.getMisReportes());
     } catch (e: unknown) {
-      this.error.set(e instanceof Error ? e.message : this.i18n.t('Error al cargar tus reportes.'));
+      this.error.set(e ?? new Error('Error al cargar tus reportes.'));
     } finally {
       this.loading.set(false);
     }

@@ -355,6 +355,21 @@
             }
           </div>
 
+          <!-- ED — Personas vetadas registradas en esta obra -->
+          @if (vetadosObra().length) {
+            <div class="proyectos__fases">
+              <div class="proyectos__fases-header">
+                <h3 class="proyectos__fases-title">{{ i18n.t('Personas vetadas en esta obra ({n})', { n: vetadosObra().length }) }}</h3>
+              </div>
+              @for (v of vetadosObra(); track v.personal_id) {
+                <app-veto-banner [titulo]="v.nombre" [categoria]="v.categoria" [motivo]="v.motivo" [vetadoPor]="v.vetado_por_nombre" [vetadoAt]="v.vetado_at">
+                  <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="['/proyectos/personal', v.personal_id]">{{ 'Ver expediente' | t }}</a>
+                  <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="darDeBajaVetado(v)">{{ 'Dar de baja de la obra' | t }}</button>
+                </app-veto-banner>
+              }
+            </div>
+          }
+
           <!-- Z2 — Responsables (ingenieros firmantes de liberación) -->
           <div class="proyectos__fases">
             <div class="proyectos__fases-header">

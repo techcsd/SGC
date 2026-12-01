@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { ajustarCorreoResend } from "../_shared/entorno.ts";
+import { enviarCompat } from "../_shared/correo.ts";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
 import { construirPdfPagos, type LineaPdf, type Any } from "./pdf.ts";
@@ -126,14 +126,10 @@ Deno.serve(async (req: Request) => {
       `<p>Adjunto el reporte de pagos con descargo firmado de <strong>${obra}</strong> (semana del ${desde} al ${hasta}).</p>` +
       `<p>Descargos firmados: <strong>${firmadas}</strong> de ${lineasPdf.length}. El detalle, persona por persona, va en el PDF.</p>`;
 
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify(ajustarCorreoResend({
+    const res = await enviarCompat(supabase, {
         from: fromEmail, to, subject, html,
         attachments: [{ filename: `pagos-descargo-${pago.semana_desde}.pdf`, content: toBase64(pdfBytes) }],
-      })),
-    });
+      });
     if (!res.ok) return json({ pdf: pdfPath, email: `error: ${await res.text()}` }, 502);
 
     await supabase.from("pagos_obra").update({ correos_enviados: to }).eq("id", pago_id);

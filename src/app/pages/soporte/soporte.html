@@ -141,7 +141,7 @@
     @if (loading()) {
       <app-skeleton variant="list" />
     } @else if (error()) {
-      <p class="soporte__save-error" role="alert">{{ error() }}</p>
+      <app-error-state [error]="error()" pantalla="tus reportes" (retry)="ngOnInit()" />
     } @else if (reportes().length === 0) {
       <p class="soporte__empty">{{ 'Aún no has enviado ningún reporte.' | t }}</p>
     } @else {
@@ -167,6 +167,12 @@
                 <p>{{ r.respuesta_admin }}</p>
               </div>
             }
+            <!-- ED19 — detalle completo: fotos, documentos, fechas y respuesta -->
+            <p class="soporte__item-date">
+              @if ((r.fotos ?? []).length) { {{ (r.fotos ?? []).length }} {{ 'fotos' | t }} }
+              @if ((r.adjuntos ?? []).length) { · {{ (r.adjuntos ?? []).length }} {{ 'documentos' | t }} }
+            </p>
+            <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirDetalle(r)">{{ 'Ver reporte completo' | t }}</button>
           </li>
         }
       </ul>
@@ -174,3 +180,69 @@
   </section>
 
 </div>
+
+<!-- ED19 — detalle completo de «Mis reportes» (solo lectura; RLS: solo el autor ve el suyo) -->
+<app-form-drawer [title]="'Mi reporte' | t" [open]="detalleAbierto()" variant="modal" (closed)="cerrarDetalle()">
+  @if (detalle(); as d) {
+    <div class="soporte__item">
+      <div class="soporte__item-top">
+        <span class="sgc-badge sgc-badge--info">{{ TIPO_LABELS[d.tipo] | t }}</span>
+        <span
+          class="sgc-badge"
+          [class.sgc-badge--neutral]="d.estado === 'abierto'"
+          [class.sgc-badge--warning]="d.estado === 'en_progreso'"
+          [class.sgc-badge--success]="d.estado === 'resuelto'"
+          [class.sgc-badge--danger]="d.estado === 'descartado'"
+        >{{ ESTADO_LABELS[d.estado] | t }}</span>
+      </div>
+      <p class="soporte__item-asunto">{{ d.asunto }}</p>
+      <p class="soporte__item-desc">{{ d.descripcion }}</p>
+      <p class="soporte__item-date">
+        {{ 'Enviado' | t }}: {{ formatFechaHora(d.created_at) }}
+        @if (d.resuelto_en) { · {{ 'Resuelto' | t }}: {{ formatFechaHora(d.resuelto_en) }} }
+        @else if (d.updated_at !== d.created_at) { · {{ 'Actualizado' | t }}: {{ formatFechaHora(d.updated_at) }} }
+      </p>
+
+      @if (detalleCargando()) {
+        <app-skeleton variant="list" />
+      }
+      @if (detalleError()) {
+        <app-error-state [error]="detalleError()" pantalla="el reporte" [compact]="true" (retry)="abrirDetalle(d)" />
+      }
+
+      @if (d.respuesta_admin) {
+        <div class="soporte__item-respuesta">
+          <strong>{{ 'Respuesta del equipo:' | t }}</strong>
+          <p>{{ d.respuesta_admin }}</p>
+        </div>
+      } @else if (!detalleCargando() && !detalleError()) {
+        <p class="soporte__empty">{{ 'Aún no hay respuesta del equipo.' | t }}</p>
+      }
+
+      @if ((d.fotos ?? []).length > 0) {
+        <h3>{{ 'Fotos' | t }} ({{ (d.fotos ?? []).length }})</h3>
+        <p>
+          @for (f of d.fotos; track f.id; let i = $index) {
+            @if (fotoDisponible(f.id)) {
+              <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verFoto(i)">{{ 'Ver foto' | t }} {{ i + 1 }}</button>
+            }
+          }
+        </p>
+        @if (fotosFallidas() > 0) {
+          <!-- una URL firmada que falla no rompe el detalle: se avisa y se ofrece reintentar -->
+          <app-error-state [error]="'No se pudieron cargar algunas fotos.'" pantalla="las fotos" [compact]="true" (retry)="cargarFotos()" />
+        }
+      }
+
+      @if ((d.adjuntos ?? []).length > 0) {
+        <h3>{{ 'Documentos' | t }} ({{ (d.adjuntos ?? []).length }})</h3>
+        @for (a of d.adjuntos; track a.id) {
+          <p><button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="descargarAdjunto(a)">{{ a.nombre_original }} · {{ tamanoLegible(a.tamano_bytes) }}</button></p>
+        }
+        @if (descargaError()) {
+          <p class="soporte__save-error" role="alert">{{ descargaError() }}</p>
+        }
+      }
+    </div>
+  }
+</app-form-drawer>
