@@ -142,6 +142,40 @@ export class SolicitudesMaterialService {
    *   faltante -> SOLICITUD DE COMPRA automática (bandeja de Compras).
    * Un solo paso atómico. Devuelve el resumen de la división.
    */
+  /** ED18b — proveedores activos para elegir en la aprobación de renglones a «Comprar» (opcional). */
+  async listarProveedoresActivos(): Promise<{ id: string; nombre: string }[]> {
+    const { data, error } = await this.supabase.client.from('proveedores').select('id,nombre').eq('activo', true).order('nombre');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as { id: string; nombre: string }[];
+  }
+
+  /**
+   * ED18b — con proveedor elegido al aprobar, convierte la solicitud de compra recién creada en una OC en
+   * borrador (aprobar_solicitud_compra, atómica). Los precios son los estimados del catálogo (0 si no hay);
+   * Compras los ajusta antes de enviar la OC. Sin proveedor NO se llama: la solicitud queda pendiente.
+   */
+  async crearOcDesdeSolicitudCompra(
+    solicitudCompraId: string, proveedorId: string, fechaEntrega: string | null,
+    precioPorArticulo: Record<string, number | null | undefined>, fechaHoy: string,
+  ): Promise<string> {
+    const { data: its, error: e1 } = await this.supabase.client
+      .from('solicitud_compra_items').select('descripcion,cantidad,articulo_id').eq('solicitud_id', solicitudCompraId);
+    if (e1) throw new Error(e1.message);
+    const items = (its ?? []).map((i: { descripcion: string; cantidad: number; articulo_id: string | null }) => {
+      const precio = Number((i.articulo_id && precioPorArticulo[i.articulo_id]) || 0);
+      return { articulo_id: i.articulo_id, descripcion: i.descripcion, cantidad: Number(i.cantidad), precio_unitario: precio, total: precio * Number(i.cantidad) };
+    });
+    const subtotal = items.reduce((a, i) => a + i.total, 0);
+    const impuesto = Math.round(subtotal * 0.18 * 100) / 100;
+    const { data, error } = await this.supabase.client.rpc('aprobar_solicitud_compra', {
+      p_solicitud_id: solicitudCompraId, p_proveedor_id: proveedorId, p_fecha: fechaHoy,
+      p_fecha_entrega_esperada: fechaEntrega, p_subtotal: subtotal, p_impuesto: impuesto,
+      p_total: subtotal + impuesto, p_notas: 'Creada al aprobar la requisición (precios estimados: ajustar).', p_items: items,
+    });
+    if (error) throw new Error(error.message);
+    return data as string;
+  }
+
   async aprobarRequisicion(
     id: string,
     payload: {
