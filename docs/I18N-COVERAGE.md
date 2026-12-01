@@ -3,11 +3,11 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (10668/10669 literales de 204 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (10707/10708 literales de 205 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
-| tecnologia/odoo-conciliacion | scope | 49 | 48 | 1 | 98% |
+| tecnologia/odoo-conciliacion | scope | 55 | 54 | 1 | 98% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
 | admin/almacenes-duplicados | enforce | 15 | 15 | 0 | 100% |
 | admin/animaciones | enforce | 33 | 33 | 0 | 100% |
@@ -67,7 +67,7 @@
 | conduce-qr | scope | 3 | 3 | 0 | 100% |
 | configuracion/claude | enforce | 32 | 32 | 0 | 100% |
 | configuracion | enforce | 66 | 66 | 0 | 100% |
-| dashboard | enforce | 71 | 71 | 0 | 100% |
+| dashboard | enforce | 73 | 73 | 0 | 100% |
 | demo/escenarios | enforce | 14 | 14 | 0 | 100% |
 | demo/progreso | enforce | 9 | 9 | 0 | 100% |
 | direccion | enforce | 16 | 16 | 0 | 100% |
@@ -80,7 +80,7 @@
 | flota/avisos | enforce | 53 | 53 | 0 | 100% |
 | flota/checklists | enforce | 104 | 104 | 0 | 100% |
 | flota/choferes-privados | enforce | 44 | 44 | 0 | 100% |
-| flota/combustible | enforce | 213 | 213 | 0 | 100% |
+| flota/combustible | enforce | 216 | 216 | 0 | 100% |
 | flota/combustible-dashboard | enforce | 41 | 41 | 0 | 100% |
 | flota/combustible-log | enforce | 142 | 142 | 0 | 100% |
 | flota/conciliacion-combustible | enforce | 161 | 161 | 0 | 100% |
@@ -107,10 +107,10 @@
 | inventario/ajuste-real | enforce | 31 | 31 | 0 | 100% |
 | inventario/almacen-inventario | enforce | 50 | 50 | 0 | 100% |
 | inventario/apertura | enforce | 38 | 38 | 0 | 100% |
-| inventario/articulos | enforce | 94 | 94 | 0 | 100% |
+| inventario/articulos | enforce | 96 | 96 | 0 | 100% |
 | inventario/bodegas | enforce | 69 | 69 | 0 | 100% |
-| inventario/categorias | enforce | 23 | 23 | 0 | 100% |
-| inventario/conduce | enforce | 169 | 169 | 0 | 100% |
+| inventario/categorias | enforce | 24 | 24 | 0 | 100% |
+| inventario/conduce | enforce | 186 | 186 | 0 | 100% |
 | inventario/conduce-externo-ficha | enforce | 36 | 36 | 0 | 100% |
 | inventario/conduce-externo-form | enforce | 63 | 63 | 0 | 100% |
 | inventario/conduces | enforce | 34 | 34 | 0 | 100% |
@@ -129,7 +129,7 @@
 | inventario/proveedores-transporte | enforce | 22 | 22 | 0 | 100% |
 | inventario/reportes | enforce | 44 | 44 | 0 | 100% |
 | inventario/reposicion | enforce | 32 | 32 | 0 | 100% |
-| inventario/requisiciones | enforce | 151 | 151 | 0 | 100% |
+| inventario/requisiciones | enforce | 152 | 152 | 0 | 100% |
 | inventario/retiros | enforce | 99 | 99 | 0 | 100% |
 | inventario/salidas | enforce | 140 | 140 | 0 | 100% |
 | inventario/stock-odoo | enforce | 27 | 27 | 0 | 100% |
@@ -199,6 +199,7 @@
 | tecnologia/inventario | enforce | 195 | 195 | 0 | 100% |
 | tecnologia/matriz | enforce | 23 | 23 | 0 | 100% |
 | tecnologia/monitoreo | enforce | 65 | 65 | 0 | 100% |
+| tecnologia/odoo-fuente | scope | 7 | 7 | 0 | 100% |
 | tecnologia/odoo-homologacion | scope | 68 | 68 | 0 | 100% |
 | tecnologia/odoo-sync | enforce | 37 | 37 | 0 | 100% |
 | tecnologia/oficina-3d | enforce | 43 | 43 | 0 | 100% |

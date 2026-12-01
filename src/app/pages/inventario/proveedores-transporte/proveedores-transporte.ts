@@ -3,6 +3,8 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@a
 import { TransporteV3Service, ProveedorTransporte, ViajeProveedor } from '../../../../shared/services/transporte-v3.service';
 import { UserService } from '../../../core/services/user.service';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { conTope } from '../../../../shared/utils/con-tope.util';
+import { ErrorState } from '../../../../shared/ui/error-state/error-state';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 import { StaggerDirective } from '../../../../shared/motion/stagger.directive';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
@@ -15,7 +17,7 @@ import { FechaPipe } from '../../../../shared/i18n/fecha.pipe';
  */
 @Component({
   selector: 'app-proveedores-transporte',
-  imports: [FechaPipe, Skeleton, StaggerDirective, TranslatePipe],
+  imports: [FechaPipe, ErrorState, Skeleton, StaggerDirective, TranslatePipe],
   templateUrl: './proveedores-transporte.html',
   styleUrl: './proveedores-transporte.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +33,8 @@ export class ProveedoresTransporte {
 
   proveedores = signal<ProveedorTransporte[]>([]);
   loading = signal(true);
+  /** ED8 — error crudo de la carga (incluye tope de 12 s): se muestra con «Reintentar», no como lista vacía. */
+  errorCarga = signal<unknown>(null);
   tab = signal<'todos' | 'por_ratificar'>('todos');
 
   // Perfil desplegado
@@ -54,10 +58,11 @@ export class ProveedoresTransporte {
 
   async recargar() {
     this.loading.set(true);
+    this.errorCarga.set(null);
     try {
-      this.proveedores.set(await this.svc.proveedores());
+      this.proveedores.set(await conTope(this.svc.proveedores()));
     } catch (e) {
-      this.toast.errorFrom(e, 'No se pudieron cargar los proveedores');
+      this.errorCarga.set(e);
     } finally {
       this.loading.set(false);
     }

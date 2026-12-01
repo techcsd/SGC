@@ -4,8 +4,8 @@
   "filas": [
     {
       "pantalla": "tecnologia/odoo-conciliacion",
-      "total": 49,
-      "cubiertos": 48,
+      "total": 55,
+      "cubiertos": 54,
       "sin": 1,
       "pct": 98,
       "enScope": true,
@@ -606,8 +606,8 @@
     },
     {
       "pantalla": "dashboard",
-      "total": 71,
-      "cubiertos": 71,
+      "total": 73,
+      "cubiertos": 73,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -736,8 +736,8 @@
     },
     {
       "pantalla": "flota/combustible",
-      "total": 213,
-      "cubiertos": 213,
+      "total": 216,
+      "cubiertos": 216,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1006,8 +1006,8 @@
     },
     {
       "pantalla": "inventario/articulos",
-      "total": 94,
-      "cubiertos": 94,
+      "total": 96,
+      "cubiertos": 96,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1026,8 +1026,8 @@
     },
     {
       "pantalla": "inventario/categorias",
-      "total": 23,
-      "cubiertos": 23,
+      "total": 24,
+      "cubiertos": 24,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1036,8 +1036,8 @@
     },
     {
       "pantalla": "inventario/conduce",
-      "total": 169,
-      "cubiertos": 169,
+      "total": 186,
+      "cubiertos": 186,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1226,8 +1226,8 @@
     },
     {
       "pantalla": "inventario/requisiciones",
-      "total": 151,
-      "cubiertos": 151,
+      "total": 152,
+      "cubiertos": 152,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1922,6 +1922,16 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
+      "faltantes": []
+    },
+    {
+      "pantalla": "tecnologia/odoo-fuente",
+      "total": 7,
+      "cubiertos": 7,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
       "faltantes": []
     },
     {
