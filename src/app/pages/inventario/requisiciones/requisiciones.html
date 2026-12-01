@@ -25,7 +25,7 @@
 
 <p class="requisiciones__intro">
   {{ 'Bandeja global de requisiciones de material de todas las obras. Abre cualquiera para ver el detalle' | t }}
-  {{ 'y, si puedes gestionarla, aprobarla (genera despacho y compra automática del faltante) o rechazarla.' | t }}
+  {{ 'y, si puedes gestionarla, aprobarla (despacha del almacén y/o manda renglones a compra) o rechazarla.' | t }}
 </p>
 
 <!-- ── Filters ── -->
@@ -447,17 +447,17 @@
       </div>
 
       <!-- Vínculos (despacho / compra) -->
-      @if (s.salida_id || s.solicitud_compra_id) {
+      @if (s.salida_id || (s.solicitud_compra_id && puedeVerCompras())) {
         <div class="req-detail__links">
           <span class="req-detail__label">{{ 'Trazabilidad' | t }}</span>
           @if (s.salida_id) {
             <a class="sgc-btn sgc-btn--ghost sgc-btn--sm"
                [routerLink]="['/inventario/salidas', s.salida_id, 'conduce']">{{ 'Ver conduce / despacho' | t }}</a>
           }
-          @if (s.solicitud_compra_id) {
-            <!-- BH7 — enlace inverso a la solicitud de compra concreta, no a la lista entera -->
+          @if (s.solicitud_compra_id && puedeVerCompras()) {
+            <!-- BH7/ED18 — enlace a la solicitud de compra concreta (solo quien tiene Compras) -->
             <a class="sgc-btn sgc-btn--ghost sgc-btn--sm"
-               [routerLink]="['/compras/ordenes']" [queryParams]="{ solicitud: s.solicitud_compra_id }">{{ 'Ver compra del faltante' | t }}</a>
+               [routerLink]="['/compras/ordenes']" [queryParams]="{ solicitud: s.solicitud_compra_id }">{{ 'Ir a la solicitud de compra' | t }}</a>
           }
         </div>
       }
@@ -674,10 +674,11 @@
           @case ('aprobar') {
             <div class="req-detail__form">
               <p class="req-detail__hint">
-                {{ 'Confirma a qué artículo del catálogo corresponde cada renglón. Se despacha lo que haya' | t }}
-                {{ 'en stock del almacén (con su conduce) y se genera una solicitud de compra automática por' | t }}
-                {{ 'el faltante y por los renglones sin artículo del catálogo.' | t }}
+                {{ 'Confirma a qué artículo del catálogo corresponde cada renglón y de dónde sale: «Del almacén»' | t }}
+                {{ '(se despacha lo que haya en stock, con su conduce; el faltante pasa a compra) o «Comprar»' | t }}
+                {{ '(el renglón completo va a una solicitud de compra, sin tocar el stock). Los renglones sin artículo del catálogo también van a compra.' | t }}
               </p>
+              @if (!todoCompra()) {
               <div class="sgc-field">
                 <label class="filters-bar__label" for="req-bodega">{{ 'Almacén de despacho' | t }}</label>
                 <select id="req-bodega" [value]="bodegaId()"
@@ -689,6 +690,7 @@
                   }
                 </select>
               </div>
+              }
 
               <!-- AT7 — mapeo de cada renglón al catálogo (componente compartido) -->
               <div class="sgc-field">
@@ -699,6 +701,7 @@
                   [categorias]="categorias()"
                   [stock]="stockMap()"
                   [avance]="avanceItems()"
+                  [permitirComprar]="true"
                   (itemsChange)="onItemsChange($event)"
                 />
               </div>
@@ -719,6 +722,10 @@
                 <input id="req-obs" type="text" [value]="observaciones()"
                        (input)="observaciones.set($any($event.target).value)" />
               </div>
+              @if (resumenAprobacion()) {
+                <!-- ED18 — resumen antes de confirmar -->
+                <p class="sgc-hint" role="status">{{ 'Se va a tramitar' | t }}: {{ resumenAprobacion() }}</p>
+              }
               <div class="req-detail__actions">
                 <button type="button" class="sgc-btn sgc-btn--primary"
                         [disabled]="saving()" (click)="confirmarAprobar()">

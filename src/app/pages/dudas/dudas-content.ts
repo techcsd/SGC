@@ -385,7 +385,7 @@ export const DUDAS_CATEGORIAS: DudaCategoria[] = [
       {
         pregunta: '¿Cómo apruebo una requisición del ingeniero de obra?',
         respuesta:
-          'Las requisiciones pendientes aparecen en un panel arriba de la tabla en Inventario > Salidas. Pulsa "Aprobar": elige el almacén y confirma a qué artículo del catálogo corresponde cada renglón (los que dejes sin artículo se irán a compra). Al aprobar, el sistema despacha lo que hay en stock (genera el conduce) y crea automáticamente una solicitud de compra por el faltante en el módulo Compras. Es un solo paso.',
+          'Las requisiciones pendientes aparecen en un panel arriba de la tabla en Inventario > Salidas. Pulsa "Aprobar": confirma a qué artículo del catálogo corresponde cada renglón y elige de dónde sale: "Del almacén" (se despacha lo que hay en stock, con su conduce, y el faltante pasa a compra) o "Comprar" (el renglón completo va a una solicitud de compra aunque haya stock; útil cuando enviarlo cuesta más que comprarlo cerca de la obra). Puedes combinar ambos (mixto) o usar los atajos "Todo a compra" / "Todo del almacén". El almacén solo se pide si algún renglón sale de él. Antes de confirmar verás el resumen ("N del almacén · M a compra"). Es un solo paso y, si tienes acceso a Compras, el detalle te lleva a la solicitud de compra creada.',
       },
       {
         pregunta: '¿Qué significan los estados de una salida (despachado, entregado, entregado incompleto)?',
@@ -496,7 +496,7 @@ export const DUDAS_CATEGORIAS: DudaCategoria[] = [
       {
         pregunta: '¿De dónde salen las solicitudes de compra que veo pendientes?',
         respuesta:
-          'La mayoría se generan automáticamente cuando Almacén aprueba una requisición y no hay stock suficiente: el faltante llega aquí como solicitud de compra. También pueden venir de compras tecnológicas. Aparecen en un panel arriba de la tabla en Compras > Órdenes de Compra: pulsa "Crear orden" para convertirla en una orden real (precarga los ítems y eliges proveedor), o "Rechazar" si no procede.',
+          'La mayoría se generan automáticamente cuando Almacén aprueba una requisición: el faltante de lo que se despacha, y los renglones que el aprobador marcó como "Comprar", llegan aquí como solicitud de compra. También pueden venir de compras tecnológicas. Aparecen en un panel arriba de la tabla en Compras > Órdenes de Compra: pulsa "Crear orden" para convertirla en una orden real (precarga los ítems y eliges proveedor), o "Rechazar" si no procede.',
       },
       {
         pregunta: '¿Puedo importar proveedores desde Excel en vez de crearlos uno por uno?',

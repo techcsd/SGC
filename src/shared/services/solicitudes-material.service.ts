@@ -145,7 +145,8 @@ export class SolicitudesMaterialService {
   async aprobarRequisicion(
     id: string,
     payload: {
-      bodega_id: string;
+      /** ED18 — null solo si TODOS los renglones son modo 'comprar'. */
+      bodega_id: string | null;
       fecha: string;
       responsable: string | null;
       /** BR2 — usuario responsable enlazado (además del snapshot de texto). */
@@ -153,7 +154,7 @@ export class SolicitudesMaterialService {
       observaciones: string | null;
       /** EB-09 — ubicación (sub-almacén de Odoo) de origen del conduce que genera; null = la del almacén. */
       ubicacion_origen_id?: string | null;
-      items: { articulo_id: string | null; descripcion: string; unidad?: string | null; cantidad: number; talla?: string | null; item_id?: string | null }[];
+      items: { articulo_id: string | null; descripcion: string; unidad?: string | null; cantidad: number; talla?: string | null; item_id?: string | null; /** ED18 */ modo?: 'despachar' | 'comprar' }[];
     },
   ): Promise<AprobacionRequisicionResultado> {
     const { data, error } = await this.supabase.client.rpc('aprobar_requisicion', {
@@ -181,6 +182,9 @@ export class SolicitudesMaterialService {
       solicitud_compra_id: r.solicitud_compra_id ?? null,
       despachado_total: Number(r.despachado_total ?? 0),
       faltante_total: Number(r.faltante_total ?? 0),
+      a_compra_total: Number(r.a_compra_total ?? 0),
+      renglones_comprar: Number(r.renglones_comprar ?? 0),
+      renglones_despachar: Number(r.renglones_despachar ?? 0),
     };
   }
 
