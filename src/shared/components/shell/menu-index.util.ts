@@ -25,6 +25,7 @@ export interface NavItem {
   soloTecnologia?: boolean;
   soloDesarrollador?: boolean;
   flotaElevado?: boolean;
+  inventarioElevado?: boolean;
   submodulos?: string[];
   extraModulo?: string;
   soloConPendiente?: boolean;
@@ -40,6 +41,7 @@ export interface NavSubItem {
   modulo?: string;
   badgeKey?: string;
   flotaElevado?: boolean;
+  inventarioElevado?: boolean;
   soloTecnologia?: boolean;
   soloDesarrollador?: boolean;
   soloAdmin?: boolean;

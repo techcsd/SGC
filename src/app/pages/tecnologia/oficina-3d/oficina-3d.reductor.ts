@@ -190,6 +190,21 @@ export function resumirTablero(tareas: TareaMin[], inicioDiaMs: number): DatosTa
   };
 }
 
+/** ED F9 — embudo de las oficinas de ámbito: abiertos → urgentes → resueltos hoy (en vez de reportes → dev → prod). */
+export interface HallazgoMin {
+  agente_id: string;
+  severidad: string;
+  estado: string;
+  creado_en: string;
+}
+export function resumirTableroAmbito(abiertos: HallazgoMin[], resueltosHoy: number): DatosTablero {
+  return {
+    reportes: abiertos.length,
+    dev: abiertos.filter((h) => h.severidad === 'alta' || h.severidad === 'critica').length,
+    prod: resueltosHoy,
+  };
+}
+
 export interface ItemMesa {
   tipo: 'aprobacion' | 'tarea';
   id: string;

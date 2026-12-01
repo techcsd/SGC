@@ -2,11 +2,11 @@
   <!-- Encabezado -->
   <header class="of3d__header">
     <div>
-      <h1>{{ 'Oficina de Agentes 3D' | t }}</h1>
-      <p class="of3d__subtitulo">{{ 'Mira en vivo qué hace cada agente, pausa a uno sin frenar a los demás y decide lo que espera tu OK. La lista siempre tiene la misma información que el 3D.' | t }}</p>
+      <h1>{{ titulo | t }}</h1>
+      <p class="of3d__subtitulo">{{ subtitulo | t }}</p>
     </div>
-    <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" routerLink="/tecnologia/agentes">
-      <app-icon name="arrow-left" [size]="14" /> {{ 'Volver a Agentes' | t }}
+    <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="volverRuta">
+      <app-icon name="arrow-left" [size]="14" /> {{ volverTexto | t }}
     </a>
   </header>
 
@@ -47,7 +47,7 @@
   }
 
   @if (svc.error()) {
-    <app-error-state [error]="svc.error()" pantalla="la oficina de agentes" (retry)="svc.iniciar()" />
+    <app-error-state [error]="svc.error()" pantalla="la oficina de agentes" (retry)="reiniciar()" />
   } @else {
     <div class="of3d__cuerpo">
       <div class="of3d__principal">
@@ -84,7 +84,7 @@
               }
               <li>
                 <button type="button" class="of3d__item of3d__item--roja" [class.of3d__item--sel]="esMesa()" (click)="seleccionar('mesa')" [attr.aria-pressed]="esMesa()">
-                  <span class="of3d__item-estado"><strong>{{ 'Tu mesa' | t }}</strong><span class="of3d__etq">{{ mesaItems().length }} {{ 'esperan tu decisión' | t }}</span></span>
+                  <span class="of3d__item-estado"><strong>{{ tituloMesa | t }}</strong><span class="of3d__etq">{{ mesaCuenta() }} {{ (esSistema ? 'esperan tu decisión' : 'por confirmar') | t }}</span></span>
                 </button>
               </li>
             </ul>
@@ -92,13 +92,37 @@
         }
 
         <!-- Embudo (en 3D va también en la pizarra; aquí queda como texto accesible) -->
-        <section class="of3d__embudo" [attr.aria-label]="'Embudo: reportes → dev → producción' | t">
-          <div><strong>{{ tablero().reportes }}</strong><span>{{ 'Reportes abiertos' | t }}</span></div>
+        <section class="of3d__embudo" [attr.aria-label]="embudoTitulo | t">
+          <div><strong>{{ tablero().reportes }}</strong><span>{{ embudoEtiquetas[0] | t }}</span></div>
           <span aria-hidden="true">›</span>
-          <div><strong>{{ tablero().dev }}</strong><span>{{ 'En dev (probando)' | t }}</span></div>
+          <div><strong>{{ tablero().dev }}</strong><span>{{ embudoEtiquetas[1] | t }}</span></div>
           <span aria-hidden="true">›</span>
-          <div><strong>{{ tablero().prod }}</strong><span>{{ 'En producción hoy' | t }}</span></div>
+          <div><strong>{{ tablero().prod }}</strong><span>{{ embudoEtiquetas[2] | t }}</span></div>
         </section>
+
+        @if (!esSistema) {
+          <!-- ED F9 — resumen del día y hallazgos de hoy (misma información que el 3D; fuente de verdad) -->
+          <section class="of3d__lista" [attr.aria-label]="'Resumen del día' | t">
+            <h2 class="of3d__h2">{{ 'Resumen del día' | t }}</h2>
+            @if (svc.informeAmbito(); as inf) {
+              <p class="of3d__muted">{{ 'Informe del' | t }} {{ inf.fecha }}</p>
+              @for (linea of informeLineas().slice(1); track $index) {
+                <p class="of3d__texto">{{ linea }}</p>
+              }
+            } @else {
+              <p class="of3d__muted">{{ 'Todavía no hay informe de hoy.' | t }}</p>
+            }
+            <h2 class="of3d__h2">{{ 'Hallazgos de hoy' | t }}</h2>
+            @if (!hallazgosHoyAmbito().length) {
+              <p class="of3d__muted">{{ 'Sin hallazgos hoy' | t }}</p>
+            }
+            <ul class="of3d__lista-simple">
+              @for (h of hallazgosHoyAmbito(); track h.id) {
+                <li><span class="of3d__muted">{{ formatTs(h.creado_en) }}</span> {{ h.titulo }}</li>
+              }
+            </ul>
+          </section>
+        }
       </div>
 
       <!-- Panel del agente / de Tu mesa -->
@@ -106,7 +130,23 @@
         <aside class="of3d__panel" [attr.aria-label]="'Panel del agente' | t">
           <button type="button" class="of3d__cerrar sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cerrarPanel()" [attr.aria-label]="'Cerrar' | t"><app-icon name="x" [size]="14" /></button>
 
-          @if (esMesa()) {
+          @if (esMesa() && !esSistema) {
+            <h2 class="of3d__h2">{{ 'Tus borradores' | t }}</h2>
+            <p class="of3d__muted">{{ 'Lo que Claude dejó preparado. Nada se guarda hasta que lo confirmes con un clic.' | t }}</p>
+            @if (!svc.borradores().length) {
+              <p>{{ 'No tienes borradores por confirmar' | t }}</p>
+            }
+            <ul class="of3d__lista-simple">
+              @for (b of svc.borradores(); track b.id) {
+                <li>
+                  <p class="of3d__texto">{{ b.resumen || b.tool }}</p>
+                  <div class="of3d__acciones">
+                    <a class="sgc-btn sgc-btn--primary sgc-btn--sm" [routerLink]="['/borrador', b.id]" (click)="confirmarBorrador(b.id)">{{ 'Confirmar borrador' | t }}</a>
+                  </div>
+                </li>
+              }
+            </ul>
+          } @else if (esMesa()) {
             <h2 class="of3d__h2">{{ 'Tu mesa' | t }}</h2>
             <p class="of3d__muted">{{ 'Lo que espera tu decisión. Aprobar no sube nada a producción: sigue el flujo de siempre (dev primero).' | t }}</p>
             @if (!mesaItems().length) {
@@ -139,6 +179,7 @@
               @if (v.pausaTotal && !v.pausado) { <span class="of3d__muted"> · {{ 'por la pausa total' | t }}</span> }
             </p>
 
+            @if (esSistema) {
             <h3 class="of3d__h3">{{ 'Tarea actual' | t }}</h3>
             <p>{{ v.tarea ?? ('Sin tarea' | t) }}</p>
             @if (tareaSel(); as t) {
@@ -149,6 +190,25 @@
             }
             @if (prSeguro(v.pr); as pr) {
               <p><a [href]="pr" target="_blank" rel="noopener noreferrer" (click)="abrirPr(v.id, pr)">{{ 'Abrir el PR' | t }} <app-icon name="external-link" [size]="12" /></a></p>
+            }
+            } @else {
+              <h3 class="of3d__h3">{{ 'Última ejecución' | t }}</h3>
+              <p>{{ v.ultimoEvento ? formatTs(v.ultimoEvento.creado_en) : ('Sin ejecuciones todavía' | t) }}</p>
+              <h3 class="of3d__h3">{{ 'Hallazgos abiertos' | t }}</h3>
+              @if (!hallazgosSel().length) {
+                <p class="of3d__muted">{{ 'Sin hallazgos abiertos' | t }}</p>
+              }
+              <ul class="of3d__lista-simple">
+                @for (h of hallazgosSel(); track h.id) {
+                  <li>
+                    <p class="of3d__texto"><strong>{{ h.titulo }}</strong></p>
+                    @if (h.detalle) { <p class="of3d__muted">{{ h.detalle }}</p> }
+                    @if (h.ruta) {
+                      <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="h.ruta" (click)="verHallazgo(h.id)">{{ 'Ver hallazgo' | t }}</a>
+                    }
+                  </li>
+                }
+              </ul>
             }
 
             <h3 class="of3d__h3">{{ 'Últimos eventos' | t }}</h3>
@@ -166,7 +226,7 @@
               <p class="of3d__texto">{{ linea }}</p>
             }
 
-            @for (a of aprobacionesSel(); track a.id) {
+            @for (a of (esSistema ? aprobacionesSel() : []); track a.id) {
               <div class="of3d__aprobacion">
                 <p class="of3d__texto"><strong>{{ 'Espera tu decisión' | t }}:</strong> {{ a.propuesta }}</p>
                 @if (a.rama) { <p class="of3d__muted">{{ 'Rama' | t }}: {{ a.rama }}</p> }
@@ -182,9 +242,14 @@
 
             <h3 class="of3d__h3">{{ 'Gestionar' | t }}</h3>
             <div class="of3d__acciones">
+              @if (!esSistema) {
+                <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado() !== null || pausadoSel()" (click)="ejecutarAhora()">{{ 'Ejecutar ahora' | t }}</button>
+              }
+              @if (puedePausar()) {
               <button type="button" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="!pausadoSel()" [class.sgc-btn--secondary]="pausadoSel()" [disabled]="ocupado() !== null" (click)="alternarPausa()">
                 {{ (pausadoSel() ? 'Reanudar este agente' : 'Pausar este agente') | t }}
               </button>
+              }
               @if (puedeReintentar()) {
                 <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="ocupado() !== null" (click)="reintentar()">{{ 'Reintentar tarea' | t }}</button>
               }
@@ -195,7 +260,11 @@
             @if (v.agente === 'guardian') {
               <p class="of3d__muted">{{ 'G1 y G2 son el mismo agente Guardián: pausarlo frena a los dos.' | t }}</p>
             }
-            <p class="of3d__muted">{{ 'La pausa de un agente no frena a los demás. El interruptor global de pausa total sigue mandando.' | t }}</p>
+            @if (puedePausar()) {
+              <p class="of3d__muted">{{ 'La pausa de un agente no frena a los demás. El interruptor global de pausa total sigue mandando.' | t }}</p>
+            } @else {
+              <p class="of3d__muted">{{ 'Solo el administrador puede pausar o reanudar agentes.' | t }}</p>
+            }
           }
         </aside>
       }

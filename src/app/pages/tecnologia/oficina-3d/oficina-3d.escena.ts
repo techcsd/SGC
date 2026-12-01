@@ -6,7 +6,7 @@
 import type * as THREE_NS from 'three';
 import { Disposer, liberarArbol } from './oficina-3d.disposer';
 import type { DatosTablero, EscritorioVista, EstadoEscritorio } from './oficina-3d.reductor';
-import { COLOR_ESTADO, ESCRITORIOS, MESA, NivelCalidad, SALA, TEMA, hexCss } from './oficina-3d.theme';
+import { COLOR_ESTADO, DefEscritorio, ESCRITORIOS, MESA, NivelCalidad, SALA, TEMA, hexCss } from './oficina-3d.theme';
 
 type T = typeof THREE_NS;
 
@@ -41,6 +41,8 @@ export interface OpcionesEscena {
   /** Calidad automática (baja sola si los fps no alcanzan). */
   auto: boolean;
   menosMovimiento: boolean;
+  /** ED F9 — escritorios de la oficina (por ámbito). Por defecto, los 8 de Tecnología. */
+  escritorios?: readonly DefEscritorio[];
   onSeleccion: (id: string | null) => void;
   onCalidad: (q: NivelCalidad) => void;
   onContextoPerdido: () => void;
@@ -94,6 +96,7 @@ const wrapA = (a: number): number => {
 };
 
 export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
+  const ESC: readonly DefEscritorio[] = op.escritorios ?? ESCRITORIOS;
   const [THREE, ctrl, comp, rp, bloomM, outM, envM, rbM, c2dM] = await Promise.all([
     import('three'),
     import('three/addons/controls/OrbitControls.js'),
@@ -608,7 +611,7 @@ export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
   const lampGeo = new THREE.ConeGeometry(0.4, 0.28, 24, 1, true);
   const bulbGeo = new THREE.SphereGeometry(0.07, 12, 12);
 
-  ESCRITORIOS.forEach((def) => {
+  ESC.forEach((def) => {
     const g = new THREE.Group();
     g.position.set(def.x, 0, def.z);
     g.add(box(2.3, 0.07, 1.0, woodM, 0, 0.76, 0, 0.03));
@@ -857,7 +860,7 @@ export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
       destino = new THREE.Vector3(MESA.x, 1, MESA.z);
       distDestino = 9;
     } else {
-      const d = ESCRITORIOS.find((x) => x.id === id);
+      const d = ESC.find((x) => x.id === id);
       if (d) {
         destino = new THREE.Vector3(d.x, 1.2, d.z);
         distDestino = 9;
@@ -911,7 +914,7 @@ export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
     const g = ctxDe(n.texPantalla);
     const w = 512;
     const h = 320;
-    const def = ESCRITORIOS.find((e) => e.id === n.id);
+    const def = ESC.find((e) => e.id === n.id);
     const est: EstadoEscritorio = n.vista?.estado ?? 'reposo';
     g.fillStyle = '#0d1117';
     g.fillRect(0, 0, w, h);
@@ -988,7 +991,7 @@ export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
         p.root.rotation.y = 0;
         sentar(p, t, est);
       } else if (n.modo === 'toBoard' || n.modo === 'back') {
-        const idx = ESCRITORIOS.findIndex((e) => e.id === n.id) % TEMA.puestoPizarra.length;
+        const idx = ESC.findIndex((e) => e.id === n.id) % TEMA.puestoPizarra.length;
         const [px, pz] = TEMA.puestoPizarra[idx];
         const meta = n.modo === 'toBoard' ? new THREE.Vector3(px, 0, pz) : p.asiento.clone();
         const dv = meta.clone().sub(p.root.position);
