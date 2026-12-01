@@ -15,7 +15,7 @@
       <p class="text-muted">{{ 'Cuéntale al Ingeniero qué arreglar o mejorar, como se lo dirías a una persona. Respeta los topes, la zona roja y la revisión del Guardián.' | t }}</p>
       <div class="sgc-field">
         <label for="ing-texto">{{ '¿Qué hay que hacer?' | t }}</label>
-        <textarea id="ing-texto" rows="4" [maxlength]="textoMax" [value]="texto()" (input)="texto.set($any($event.target).value)"
+        <textarea id="ing-texto" rows="4" [attr.maxlength]="textoMax" [value]="texto()" (input)="texto.set($any($event.target).value)"
           placeholder="{{ 'Ej.: el botón Guardar de Requisiciones se ve cortado en el celular' | t }}"></textarea>
         @if (textoInvalido()) {
           <p class="text-muted" role="alert">{{ 'Escribe al menos 10 letras para que el Ingeniero te entienda.' | t }}</p>

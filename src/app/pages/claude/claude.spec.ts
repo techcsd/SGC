@@ -74,6 +74,7 @@ describe('ClaudeModulo', () => {
     const fakeUser: Partial<UserService> = {
       puedeOperarSubmodulo: () => false,
       puedeVerSubmodulo: () => false,
+      esDesarrollador: signal(false),
       roles: signal(['ingeniero_campo']),
     };
 
@@ -249,5 +250,91 @@ describe('ClaudeModulo', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  // ── ED12/ED17: Borradores ──────────────────────────────────────────────
+  function supabaseBorradores(result: { data?: unknown; error?: { message: string } | null }) {
+    const chain: Record<string, unknown> = {};
+    for (const m of ['select', 'eq', 'gt', 'order']) chain[m] = () => chain;
+    chain['limit'] = async () => ({ data: result.data ?? null, error: result.error ?? null });
+    return { client: { from: () => chain, rpc: async () => ({ data: null }) } } as unknown as SupabaseService;
+  }
+
+  it('ED12: un error al cargar borradores NO se pinta como "vacío" (queda el error con Reintentar)', async () => {
+    TestBed.overrideProvider(SupabaseService, { useValue: supabaseBorradores({ error: { message: 'permission denied' } }) });
+    const fixture = TestBed.createComponent(ClaudeModulo);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+    await comp.cargarTodo();
+    comp.pestana.set('borradores');
+    await comp.cargarBorradores();
+    fixture.detectChanges();
+    expect(comp.errorBorradores()).toBeTruthy();
+    const txt = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(txt).not.toContain('No tienes borradores pendientes');
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-error-state')).toBeTruthy();
+  });
+
+  it('ED12: sin borradores muestra el estado vacío claro (y sin error)', async () => {
+    TestBed.overrideProvider(SupabaseService, { useValue: supabaseBorradores({ data: [] }) });
+    const fixture = TestBed.createComponent(ClaudeModulo);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+    await comp.cargarTodo();
+    comp.pestana.set('borradores');
+    await comp.cargarBorradores();
+    fixture.detectChanges();
+    expect(comp.errorBorradores()).toBeNull();
+    const txt = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(txt).toContain('No tienes borradores pendientes');
+    expect(txt).toContain('prepara una requisición');
+  });
+
+  it('ED12: cada borrador muestra cuánto falta para caducar y destaca los de menos de 4 h', async () => {
+    const en = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+    TestBed.overrideProvider(SupabaseService, {
+      useValue: supabaseBorradores({
+        data: [
+          { id: 'b1', tool: 'proponer_reunion', resumen: 'Reunión de obra', creado_en: new Date().toISOString(), expira_en: en(2) },
+          { id: 'b2', tool: 'proponer_tarea', resumen: null, creado_en: new Date().toISOString(), expira_en: en(20) },
+        ],
+      }),
+    });
+    const fixture = TestBed.createComponent(ClaudeModulo);
+    const comp = fixture.componentInstance;
+    fixture.detectChanges();
+    await comp.cargarTodo();
+    comp.pestana.set('borradores');
+    await comp.cargarBorradores();
+    fixture.detectChanges();
+    expect(comp.urgentes()).toBe(1);
+    expect(comp.caducidad(comp.borradores()[0]).urgente).toBe(true);
+    expect(comp.caducidad(comp.borradores()[1]).urgente).toBe(false);
+    expect(comp.caducidad(comp.borradores()[1]).texto).toMatch(/19 h|20 h/);
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('.sgc-badge--warning').length).toBeGreaterThanOrEqual(2); // chip del borrador + aviso "Por caducar"
+    expect(comp.tituloBorrador('proponer_reunion')).toBe('Reunión');
+    expect(comp.tituloBorrador('proponer_inventada')).toBe('Borrador de Claude');
+  });
+
+  for (const tab of ['auditoria', 'inventada']) {
+    it('ED17: ?tab=' + tab + ' (sin permiso / desconocido) cae en Inicio, no en pantalla en blanco', async () => {
+      TestBed.overrideProvider(ActivatedRoute, { useValue: { snapshot: { queryParamMap: { get: () => tab } } } });
+      const fixture = TestBed.createComponent(ClaudeModulo);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(fixture.componentInstance.pestana()).toBe('inicio');
+    });
+  }
+
+  it('ED17: si la carga principal falla se muestra el error (no listas vacías)', async () => {
+    const fixture = TestBed.createComponent(ClaudeModulo);
+    const comp = fixture.componentInstance;
+    (TestBed.inject(ClaudeSkillsService) as unknown as { misSkills: () => Promise<never> }).misSkills = async () => { throw new Error('boom'); };
+    fixture.detectChanges();
+    await comp.cargarTodo();
+    fixture.detectChanges();
+    expect(comp.errorCarga()).toBeTruthy();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-error-state')).toBeTruthy();
+    expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Empieza aquí');
   });
 });
