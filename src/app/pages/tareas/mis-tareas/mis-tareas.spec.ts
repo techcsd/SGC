@@ -29,6 +29,9 @@ function setup(getAsignadasA: (id: string) => Promise<Tarea[]>) {
       { provide: NotificacionesService, useValue: { refresh: () => {} } },
     ],
   });
+  // Solo probamos la lógica del componente: sin plantilla no se monta el
+  // detalle hijo (que pediría comentarios/historial al servicio).
+  TestBed.overrideComponent(MisTareas, { set: { template: '' } });
   const comp = TestBed.createComponent(MisTareas).componentInstance;
   return { comp, subscribeTareas, fire: () => onChange?.() };
 }
