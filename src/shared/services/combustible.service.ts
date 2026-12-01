@@ -530,4 +530,9 @@ export interface SaludCombustible {
   dias_sin_importar: number | null;
   importacion_caida: boolean;
   registros_ultimos_30d: number;
+  /** ED10 — opcionales: una BD aún sin la migración no los trae. */
+  importacion_esperada?: boolean;
+  ultima_registrada?: string | null;
+  dias_sin_registrar?: number | null;
+  registro_caido?: boolean;
 }

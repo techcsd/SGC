@@ -89,8 +89,24 @@ export class UserService {
     return acc;
   });
 
+  /**
+   * ED9 — submódulos RRHH SENSIBLES: el servidor los gatea con `sgc.puede_rrhh_sensible` SIN bypass de admin ni de
+   * módulo padre. Espejo exacto para que el menú/ruta no muestren una pantalla que la RLS va a rechazar (42501).
+   */
+  static readonly RRHH_SENSIBLES = ['rrhh.contratos', 'rrhh.nomina', 'rrhh.evaluaciones', 'rrhh.disciplina', 'rrhh.beneficios'];
+  private nivelRrhhSensible(key: string): 'operar' | 'ver' | null {
+    const roles = ['rrhh', 'gerencia', 'direccion'];
+    if (roles.some((r) => this.hasRole(r))) return 'operar';
+    const p = this.permisosMerged()[key];
+    return p === 'operar' || p === 'ver' ? p : null;
+  }
+  puedeRrhhSensible(key: string): boolean {
+    return this.nivelRrhhSensible(key) !== null;
+  }
+
   /** Nivel efectivo de un submódulo: 'operar' | 'ver' | null. */
   nivelSubmodulo(key: string): 'operar' | 'ver' | null {
+    if (UserService.RRHH_SENSIBLES.includes(key)) return this.nivelRrhhSensible(key);
     if (this.hasRole('admin')) return 'operar';
     const modulo = key.split('.')[0];
     if (this.hasModulo(modulo)) return 'operar'; // compat: módulo padre = operar

@@ -11,6 +11,10 @@
 
   @if (cargando()) {
     <p class="text-muted">{{ 'Cargando…' | t }}</p>
+  } @else if (sinAcceso()) {
+    <p class="text-muted" role="status">{{ 'No tienes acceso a Nómina. Es información restringida a RRHH y Gerencia.' | t }}</p>
+  } @else if (errorCarga()) {
+    <app-error-state [error]="errorCarga()" pantalla="la nómina" (retry)="cargar()" />
   } @else {
     <h2 class="nm-h">{{ 'Parámetros (TSS / AFP / ISR)' | t }}</h2>
     <div class="table-scroll">

@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.236.1';
-export const APP_VERSION_TITULO: string | null = "Los cortes de conexión ya no se reportan como errores de la app";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"arreglo","m":"Tecnología","d":"Un fallo de red mientras el equipo está sin conexión (por ejemplo «NetworkError when attempting to fetch resource») ya no llega al panel de errores como si fuera un bug cuando el equipo está sin conexión o cuando la petición se cortó al salir o recargar la página. En cualquier otro caso se sigue reportando, marcado como fallo de red."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/c63f721";
+export const APP_VERSION = '1.238.1';
+export const APP_VERSION_TITULO: string | null = "Resumir para ronda con fotos PNG, Cambiar artículo visible en el avance y stock correcto al elegir almacén";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"arreglo","m":"Soporte","d":"«Resumir para ronda» ya funciona con reportes cuya foto es un PNG guardado como .jpg; antes la IA rechazaba el resumen completo."},{"t":"arreglo","m":"Inventario","d":"Al cambiar el artículo de un renglón de una requisición, «Avance de despacho» y «Crear conduce desde esta requisición» ahora muestran y usan el artículo nuevo; antes seguían con el pedido."},{"t":"arreglo","m":"Inventario","d":"En la aprobación de una requisición, el «Stock» de cada renglón ya no puede mostrar el de otro almacén al cambiar el almacén de despacho."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/b8a6961";

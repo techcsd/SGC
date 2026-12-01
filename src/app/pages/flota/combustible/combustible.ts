@@ -674,6 +674,7 @@ export class Combustible implements OnInit {
 
   // W2 (DS-37/#60) — salud de la importación de estación y del km pendiente.
   salud = signal<SaludCombustible | null>(null);
+  saludAyudaAbierta = signal(false);
 
   async ngOnInit() {
     void this.combustibleService.saludCombustible().then((s) => this.salud.set(s)).catch(() => this.salud.set(null));

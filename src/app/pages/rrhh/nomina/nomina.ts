@@ -4,6 +4,7 @@ import { RrhhNominaParametro, RrhhNominaPeriodo } from '../../../../shared/model
 import { ToastService } from '../../../../shared/services/toast.service';
 import { formatFechaDisplay } from '../../../../shared/utils/fecha.util';
 
+import { ErrorState } from '../../../../shared/ui/error-state/error-state';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 /** DN-27 P2 — Nómina y pagos. SENSIBLE. Esta pantalla SOLO administra
@@ -12,7 +13,7 @@ import { I18nService } from '../../../../shared/i18n/i18n.service';
  *  docs/RRHH-ADMIN.md §4). */
 @Component({
   selector: 'app-rrhh-nomina',
-  imports: [TranslatePipe],
+  imports: [TranslatePipe, ErrorState],
   templateUrl: './nomina.html',
   styleUrl: './nomina.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +24,9 @@ export class RrhhNomina implements OnInit {
   protected i18n = inject(I18nService);
 
   cargando = signal(true);
+  /** ED9 — 42501 = sin acceso (por diseño: solo RRHH/Gerencia); otro error = fallo real con «Reintentar». */
+  sinAcceso = signal(false);
+  errorCarga = signal<unknown>(null);
   parametros = signal<RrhhNominaParametro[]>([]);
   periodos = signal<RrhhNominaPeriodo[]>([]);
 
@@ -43,14 +47,17 @@ export class RrhhNomina implements OnInit {
     await this.cargar();
   }
 
-  private async cargar() {
+  async cargar() {
     this.cargando.set(true);
+    this.sinAcceso.set(false);
+    this.errorCarga.set(null);
     try {
       const [parametros, periodos] = await Promise.all([this.svc.listarParametros(), this.svc.listarPeriodos()]);
       this.parametros.set(parametros);
       this.periodos.set(periodos);
     } catch (e) {
-      this.toast.error(this.i18n.t('No se pudo cargar Nómina'), e instanceof Error ? e.message : undefined);
+      if ((e as { code?: string })?.code === '42501') this.sinAcceso.set(true);
+      else this.errorCarga.set(e);
     } finally {
       this.cargando.set(false);
     }

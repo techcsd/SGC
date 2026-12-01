@@ -10,9 +10,9 @@
     </div>
   </header>
 
-  @if (error()) { <p class="page-error" role="alert">{{ error() }}</p> }
-
-  @if (loading()) {
+  @if (error()) {
+    <app-error-state [error]="error()" pantalla="las transferencias pendientes" (retry)="cargar()" />
+  } @else if (loading()) {
     <p class="trf__cargando">{{ 'Cargando…' | t }}</p>
   } @else if (!filas().length) {
     <p class="trf__vacio">{{ 'No hay transferencias pendientes ahora mismo.' | t }}</p>
