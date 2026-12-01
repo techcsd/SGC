@@ -577,9 +577,6 @@
     "tecnologia/monitoreo": {
       "enforce": true
     },
-    "tecnologia/odoo-fuente": {
-      "enforce": false
-    },
     "tecnologia/odoo-homologacion": {
       "enforce": false
     },
