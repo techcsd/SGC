@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (10707/10708 literales de 205 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (10789/10790 literales de 205 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -53,7 +53,7 @@
 | bitacora/solicitudes-compra | enforce | 26 | 26 | 0 | 100% |
 | bitacora/solicitudes-material | enforce | 75 | 75 | 0 | 100% |
 | borrador-claude | enforce | 25 | 25 | 0 | 100% |
-| claude | enforce | 124 | 124 | 0 | 100% |
+| claude | enforce | 128 | 128 | 0 | 100% |
 | compras/gastos | enforce | 26 | 26 | 0 | 100% |
 | compras/ordenes | enforce | 114 | 114 | 0 | 100% |
 | compras/ordenes-odoo | enforce | 121 | 121 | 0 | 100% |
@@ -67,7 +67,7 @@
 | conduce-qr | scope | 3 | 3 | 0 | 100% |
 | configuracion/claude | enforce | 32 | 32 | 0 | 100% |
 | configuracion | enforce | 66 | 66 | 0 | 100% |
-| dashboard | enforce | 73 | 73 | 0 | 100% |
+| dashboard | enforce | 75 | 75 | 0 | 100% |
 | demo/escenarios | enforce | 14 | 14 | 0 | 100% |
 | demo/progreso | enforce | 9 | 9 | 0 | 100% |
 | direccion | enforce | 16 | 16 | 0 | 100% |
@@ -129,7 +129,7 @@
 | inventario/proveedores-transporte | enforce | 22 | 22 | 0 | 100% |
 | inventario/reportes | enforce | 44 | 44 | 0 | 100% |
 | inventario/reposicion | enforce | 32 | 32 | 0 | 100% |
-| inventario/requisiciones | enforce | 152 | 152 | 0 | 100% |
+| inventario/requisiciones | enforce | 153 | 153 | 0 | 100% |
 | inventario/retiros | enforce | 99 | 99 | 0 | 100% |
 | inventario/salidas | enforce | 140 | 140 | 0 | 100% |
 | inventario/stock-odoo | enforce | 27 | 27 | 0 | 100% |
@@ -163,14 +163,14 @@
 | proyectos/cronograma-import | enforce | 39 | 39 | 0 | 100% |
 | proyectos/historial | enforce | 15 | 15 | 0 | 100% |
 | proyectos/kpi | enforce | 27 | 27 | 0 | 100% |
-| proyectos/lista | enforce | 161 | 161 | 0 | 100% |
-| proyectos/personal | enforce | 282 | 282 | 0 | 100% |
+| proyectos/lista | enforce | 164 | 164 | 0 | 100% |
+| proyectos/personal | enforce | 315 | 315 | 0 | 100% |
 | reuniones/reunion-ficha | enforce | 50 | 50 | 0 | 100% |
 | reuniones/reuniones-lista | enforce | 56 | 56 | 0 | 100% |
 | rrhh/activos | enforce | 41 | 41 | 0 | 100% |
 | rrhh/asistencia | enforce | 31 | 31 | 0 | 100% |
 | rrhh/ausencias | enforce | 43 | 43 | 0 | 100% |
-| rrhh/candidatos | enforce | 58 | 58 | 0 | 100% |
+| rrhh/candidatos | enforce | 61 | 61 | 0 | 100% |
 | rrhh/capacitacion | enforce | 31 | 31 | 0 | 100% |
 | rrhh/contratos | enforce | 32 | 32 | 0 | 100% |
 | rrhh/empleados | enforce | 134 | 134 | 0 | 100% |
@@ -182,7 +182,7 @@
 | rrhh/reportes | enforce | 19 | 19 | 0 | 100% |
 | rrhh/tramites | enforce | 44 | 44 | 0 | 100% |
 | solicitudes-movimiento | enforce | 82 | 82 | 0 | 100% |
-| soporte | enforce | 39 | 39 | 0 | 100% |
+| soporte | enforce | 51 | 51 | 0 | 100% |
 | tareas/gestion | enforce | 30 | 30 | 0 | 100% |
 | tareas/historial | enforce | 13 | 13 | 0 | 100% |
 | tareas/mis-tareas | enforce | 6 | 6 | 0 | 100% |
@@ -202,8 +202,8 @@
 | tecnologia/odoo-fuente | scope | 7 | 7 | 0 | 100% |
 | tecnologia/odoo-homologacion | scope | 68 | 68 | 0 | 100% |
 | tecnologia/odoo-sync | enforce | 37 | 37 | 0 | 100% |
-| tecnologia/oficina-3d | enforce | 43 | 43 | 0 | 100% |
-| tecnologia/oficina-agentes | enforce | 76 | 76 | 0 | 100% |
+| tecnologia/oficina-3d | enforce | 50 | 50 | 0 | 100% |
+| tecnologia/oficina-agentes | enforce | 93 | 93 | 0 | 100% |
 | tecnologia/outbox-atascados | enforce | 55 | 55 | 0 | 100% |
 | tecnologia/proveedores | scope | 177 | 177 | 0 | 100% |
 | tecnologia/qa | enforce | 77 | 77 | 0 | 100% |
