@@ -7169,6 +7169,21 @@
           "d": "Transferencias pendientes ya no muestra «No hay transferencias» cuando hubo un error; la alerta de combustible mide el registro de echadas."
         }
       ]
+    },
+    "1.239.1": {
+      "titulo": "Días de ausencia se recalculan al cambiar las fechas y correo de respaldo con Brevo",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "RRHH",
+          "d": "En Ausencias, los días laborables de la solicitud ahora se recalculan al cambiar la fecha de inicio o de fin; antes el número se quedaba fijo."
+        },
+        {
+          "t": "mejora",
+          "m": "Correo",
+          "d": "Los avisos por correo tienen un segundo proveedor de respaldo (Brevo): si el principal falla o se queda sin cuota, el correo sale igual."
+        }
+      ]
     }
   }
 }
