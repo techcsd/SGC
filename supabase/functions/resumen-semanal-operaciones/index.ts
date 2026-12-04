@@ -275,7 +275,7 @@ Deno.serve(async (req: Request) => {
         `7) Bitácoras: ${Number(r7.total_bitacoras ?? 0)} en la semana (laborables ${Number(r7.dias_laborables ?? 6)})`,
       ].join("\n");
 
-      const res = await enviarCompat(supabase, {
+      const res = await enviarCompat(supabase, { clase: "informativo", tipo: "resumen_operaciones",
           from: fromEmail, to,
           subject: `${asuntoPrefijo}Resumen semanal de operaciones — Semana ${semana}/${anio}`,
           html, text: texto,

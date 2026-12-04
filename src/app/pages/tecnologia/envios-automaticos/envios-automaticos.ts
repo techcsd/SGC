@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { environment } from '../../../../environments/environment';
-import { EnviosAutomaticosService, EnvioAutomatico } from '../../../../shared/services/envios-automaticos.service';
+import { EnviosAutomaticosService, EnvioAutomatico, UsoCorreoHoy } from '../../../../shared/services/envios-automaticos.service';
 import { RolesService, Rol } from '../../../../shared/services/roles.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { formatTimestampDisplay } from '../../../../shared/utils/fecha.util';
@@ -53,6 +53,12 @@ export class TecEnviosAutomaticos implements OnInit {
   error = signal('');
   envios = signal<EnvioAutomatico[]>([]);
   busyFamilia = signal<string | null>(null);
+  /** EF11 — tarjeta «Correos hoy». null = no se pudo leer (no bloquea la pantalla). */
+  uso = signal<UsoCorreoHoy | null>(null);
+  usoPct = () => { const u = this.uso(); return u && u.tope > 0 ? Math.min(100, Math.round((u.usados / u.tope) * 100)) : 0; };
+  usoEtiqueta = () => this.i18n.t(this.usoPct() >= 80 ? 'Cerca del tope' : this.usoPct() >= 50 ? 'Atención' : 'Holgado');
+  usoTipos = () => Object.entries(this.uso()?.por_tipo ?? {}).sort((a, b) => b[1] - a[1]);
+  usoProveedores = () => Object.entries(this.uso()?.por_proveedor ?? {});
   probandoFamilia = signal<string | null>(null);
 
   /** CU3 — solo las familias que son correo a una lista tienen un "yo" al que
@@ -72,6 +78,7 @@ export class TecEnviosAutomaticos implements OnInit {
     this.loading.set(true);
     this.error.set('');
     try {
+      this.service.usoCorreoHoy().then((u) => this.uso.set(u)).catch(() => this.uso.set(null));
       this.envios.set(await this.service.listar());
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : this.i18n.t('No se pudieron cargar los envíos automáticos.'));

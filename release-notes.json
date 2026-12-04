@@ -7184,6 +7184,36 @@
           "d": "Los avisos por correo tienen un segundo proveedor de respaldo (Brevo): si el principal falla o se queda sin cuota, el correo sale igual."
         }
       ]
+    },
+    "1.240.0": {
+      "titulo": "Requisiciones sin compras por sorpresa, editar y imprimir, módulo de Dotación y menos correos",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Requisiciones",
+          "d": "Al aprobar una requisición, lo que el almacén no alcanza a cubrir ya no se manda a Compras solo: ahora decides con la casilla «Enviar a compra lo que no alcance» y ves, antes de confirmar, qué se despacha, qué va a compra y qué queda pendiente."
+        },
+        {
+          "t": "nuevo",
+          "m": "Requisiciones",
+          "d": "Botones «Imprimir» y «Descargar PDF» en el detalle de la requisición, con espacio para las firmas de quien solicita, aprueba y recibe."
+        },
+        {
+          "t": "nuevo",
+          "m": "Compras",
+          "d": "Las órdenes de compra en borrador ahora se pueden editar (proveedor, obra, fechas, notas y renglones). Si la orden ya está en Odoo, aparece «Cancelar y rehacer»."
+        },
+        {
+          "t": "nuevo",
+          "m": "RRHH",
+          "d": "Nuevo módulo RRHH › Dotación: registra todo lo que se entrega a cada empleado (varios artículos, cantidad y talla), imprime el acta de entrega para firmar, ve todo lo entregado con filtros y Excel, y revisa lo que falta recuperar de empleados que ya no están."
+        },
+        {
+          "t": "mejora",
+          "m": "Correo",
+          "d": "Los correos llegan solo a quien necesita actuar (la requisición nueva avisa a almacén, logística y compras), se dejan de enviar a cuentas de prueba y hay un tope diario con una tarjeta «Correos hoy» en Tecnología. El aviso de nueva versión ya no se manda por correo a todos."
+        }
+      ]
     }
   }
 }

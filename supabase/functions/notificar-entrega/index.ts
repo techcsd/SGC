@@ -119,7 +119,7 @@ Deno.serve(async (req: Request) => {
       : "";
     const html = `<p>Se confirmó una entrega <strong>incompleta</strong> para el proyecto <strong>${proyectoNombre}</strong>, reportada por ${recibidoNombre}.</p><ul>${faltantes}</ul>${notaHtml}<p>Ingresa a SGC para revisarla.</p>`;
 
-    const res = await enviarCompat(supabase, { from: fromEmail, to, subject, html });
+    const res = await enviarCompat(supabase, { clase: "informativo", tipo: "entrega", from: fromEmail, to, subject, html });
 
     if (!res.ok) {
       const text = await res.text();

@@ -18,12 +18,16 @@ import { Articulo } from '../../../../shared/models/articulo.model';
 import { Categoria } from '../../../../shared/models/categoria.model';
 import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawer';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
-import { modoDe, resumenModos, textoResumen, validarAprobacion } from '../../../../shared/utils/requisicion-modo.util';
+import { modoDe, planAprobacion, resumenModos, textoResumen, validarAprobacion, validarPlan } from '../../../../shared/utils/requisicion-modo.util';
 import { RequisicionItemsMapper, ReqItemMap } from '../../../../shared/ui/requisicion-items-mapper/requisicion-items-mapper';
 import { FilterSelect } from '../../../../shared/ui/filter-select/filter-select';
 import { UserPicker, UserPickerSelection } from '../../../../shared/ui/user-picker/user-picker';
 import { ArticuloPicker } from '../../../../shared/ui/articulo-picker/articulo-picker';
 import { formatFechaDisplay, formatFechaHoraDisplay, daysUntil, todayIso } from '../../../../shared/utils/fecha.util';
+import { construirPdf } from '../../../../shared/utils/pdf-simple.util';
+import { bloquesRequisicion, RequisicionPdfLinea } from '../../../../shared/utils/requisicion-pdf.util';
+import { descargarBlob, nombreArchivoSeguro } from '../../../../shared/utils/descargar-archivo.util';
+import { imprimirPdf } from '../../../../shared/utils/imprimir-pdf.util';
 import { exportarExcel } from '../../../../shared/utils/exportar-excel.util';
 import { humanizeError } from '../../../../shared/utils/friendly-error.util';
 import { StaggerDirective } from '../../../../shared/motion/stagger.directive';
@@ -135,6 +139,18 @@ export class Requisiciones implements OnInit {
   resumenModos = computed(() => resumenModos(this.mappedItems()));
   todoCompra = computed(() => this.resumenModos().todoComprar);
   resumenAprobacion = computed(() => textoResumen(this.resumenModos()));
+  /**
+   * EF4 — «Enviar a compra lo que no alcance en el almacén». Desmarcada por defecto cuando ningún renglón está en
+   * «Comprar» (así «solo almacén» nunca crea una compra por sorpresa); marcada por defecto si hay renglones «Comprar»
+   * (flujo ED18). `null` = sin elección del aprobador todavía.
+   */
+  faltanteACompraElegido = signal<boolean | null>(null);
+  faltanteACompra = computed(() => this.faltanteACompraElegido() ?? this.resumenModos().nComprar > 0);
+  /** La casilla solo tiene sentido si algún renglón sale «Del almacén». */
+  mostrarFaltanteACompra = computed(() => this.resumenModos().nDespachar > 0);
+  /** EF4 — resumen exacto de lo que pasará al confirmar. */
+  planAprobacion = computed(() => planAprobacion(this.mappedItems(), this.stockMap(), this.faltanteACompra()));
+  planCantidad = (l: { cantidad: number }[]) => l.reduce((n, x) => n + x.cantidad, 0);
   /** ED18 — el enlace a la solicitud de compra solo se muestra a quien tiene Compras. */
   puedeVerCompras = computed(() => this.userService.puedeVerSubmodulo('compras.solicitudes'));
 
@@ -775,6 +791,59 @@ export class Requisiciones implements OnInit {
     }
   }
 
+  // ── EF6 — imprimir / descargar la requisición ───────────────────────────────
+  readonly generandoPdf = signal(false);
+
+  /** Arma el PDF de la requisición abierta (renglones con avance si ya se cargó; si no, los pedidos). */
+  private pdfRequisicion(s: SolicitudMaterial): Blob {
+    const conAvance = !this.cargandoAvance() && this.avanceItems().length > 0;
+    const lineas: RequisicionPdfLinea[] = conAvance
+      ? this.avanceItems().filter((a) => a.estado !== 'cancelada').map((a) => ({
+          descripcion: a.descripcion, unidad: a.unidad, talla: a.talla, solicitado: a.solicitado, despachado: a.despachado, pendiente: a.pendiente,
+        }))
+      : (s.items ?? []).map((i) => ({
+          descripcion: i.articulo_despacho?.nombre ?? i.articulo?.nombre ?? i.descripcion, unidad: i.unidad, talla: i.talla ?? null,
+          solicitado: i.cantidad, despachado: 0, pendiente: i.cantidad,
+        }));
+    const pdf = construirPdf(
+      bloquesRequisicion({
+        solicitud: s,
+        estadoLabel: this.i18n.t(this.estadoLabel(s.estado)),
+        almacen: this.bodegas().find((b) => b.id === s.bodega_id)?.nombre ?? null,
+        lineas,
+        fechaCreada: this.formatFecha(s.created_at),
+        fechaNecesidad: s.fecha_necesidad ? this.formatFecha(s.fecha_necesidad) : null,
+      }),
+      `Requisicion ${this.codigo(s)}`,
+    );
+    return new Blob([pdf as BlobPart], { type: 'application/pdf' });
+  }
+
+  descargarPdf(s: SolicitudMaterial) {
+    if (this.generandoPdf()) return;
+    this.generandoPdf.set(true);
+    try {
+      descargarBlob(this.pdfRequisicion(s), nombreArchivoSeguro(`requisicion-${this.codigo(s)}`, 'pdf'));
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo generar el PDF'), e instanceof Error ? e.message : undefined);
+    } finally {
+      this.generandoPdf.set(false);
+    }
+  }
+
+  /** «Imprimir»: el PDF se abre en un marco oculto y se manda a imprimir (la página de la lista no se imprime entera). */
+  imprimir(s: SolicitudMaterial) {
+    if (this.generandoPdf()) return;
+    this.generandoPdf.set(true);
+    try {
+      imprimirPdf(this.pdfRequisicion(s));
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo generar el PDF'), e instanceof Error ? e.message : undefined);
+    } finally {
+      this.generandoPdf.set(false);
+    }
+  }
+
   // ── BA / Transporte v3 — despachos ─────────────────────────────────────────
   async cargarAvance(id: string) {
     this.avanceItems.set([]);
@@ -1013,6 +1082,7 @@ export class Requisiciones implements OnInit {
     void this.loadStock(this.bodegaId());
     this.proveedorCompraId.set('');
     this.entregaCompra.set('');
+    this.faltanteACompraElegido.set(null);
     if (this.puedeCrearOc() && !this.proveedores().length) {
       void this.service.listarProveedoresActivos().then((p) => this.proveedores.set(p)).catch(() => undefined);
     }
@@ -1042,7 +1112,7 @@ export class Requisiciones implements OnInit {
     const items = this.mappedItems();
     // ED18 — reglas por modo (util pura y probada): todo en cero solo bloquea si no hay renglón a
     // despachar NI a comprar; el almacén solo es obligatorio si algún renglón se despacha.
-    const err = validarAprobacion(items, this.bodegaId());
+    const err = validarAprobacion(items, this.bodegaId(), this.faltanteACompra()) ?? validarPlan(this.planAprobacion());
     if (err) {
       this.actionError.set(err);
       return;
@@ -1070,6 +1140,7 @@ export class Requisiciones implements OnInit {
           item_id: i.item_id ?? null,
           modo: modoDe(i),
         })),
+        faltante_a_compra: this.faltanteACompra(),
       });
       const partes: string[] = [];
       const resumen = textoResumen(resumenModos(items));
@@ -1088,6 +1159,7 @@ export class Requisiciones implements OnInit {
         }
       }
       if (res.solicitud_compra_id && !ocCreada) partes.push(this.i18n.t('solicitud de compra creada'));
+      if ((res.pendiente_total ?? 0) > 0) partes.push(this.i18n.t('lo que no alcanzó queda pendiente en la requisición'));
       this.toast.success(
         this.i18n.t('Requisición aprobada'),
         [resumen, partes.join(' + ')].filter(Boolean).join(' — ') || undefined,

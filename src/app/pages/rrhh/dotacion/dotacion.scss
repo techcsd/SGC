@@ -1,0 +1,40 @@
+.page { padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; }
+.page__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.page__title { margin: 0; font-size: 20px; font-weight: 700; color: var(--sgc-text); }
+.page__sub { margin: 4px 0 0; font-size: 13px; color: var(--sgc-text-muted); max-width: 680px; }
+
+.dt-h { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: var(--sgc-text); }
+.dt-atencion { background: var(--sgc-warning-light); }
+
+.dt-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--sgc-border); }
+.dt-tab {
+  padding: 8px 14px; border: none; background: none; cursor: pointer; font-size: 13.5px; font-weight: 600;
+  color: var(--sgc-text-muted); border-bottom: 2px solid transparent; font-family: inherit;
+  &--on { color: var(--sgc-text); border-bottom-color: var(--sgc-primary); }
+}
+
+.dt-pick, .dt-filtros, .dt-form__top { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.dt-form {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 14px 16px; border: 1px solid var(--sgc-border); border-radius: 12px; background: var(--sgc-surface);
+  &__acciones { display: flex; gap: 8px; flex-wrap: wrap; }
+}
+.dt-field {
+  display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--sgc-text-muted); flex: 1 1 180px;
+  &--wide { flex-basis: 280px; }
+  input, select { padding: 8px 10px; border: 1px solid var(--sgc-border); border-radius: 8px; font-size: 13.5px;
+    background: var(--sgc-bg); color: var(--sgc-text); font-family: inherit; }
+}
+td input, td select { width: 100%; padding: 6px 8px; border: 1px solid var(--sgc-border); border-radius: 8px; font-size: 13px;
+  background: var(--sgc-bg); color: var(--sgc-text); font-family: inherit; }
+
+.dt-actas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dt-acta {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; border: 1px solid var(--sgc-border); border-radius: 12px; background: var(--sgc-surface);
+  &__info { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+  &__acciones { display: flex; gap: 6px; flex-wrap: wrap; }
+}
+.dt-subir { cursor: pointer; }
+
+@media (max-width: 768px) { .page { padding: 16px 14px; } .page__head { flex-direction: column; } }

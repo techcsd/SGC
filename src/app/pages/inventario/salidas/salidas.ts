@@ -1311,6 +1311,8 @@ export class Salidas implements OnInit {
         observaciones: v.observaciones ?? null,
         ubicacion_origen_id: this.ubicacionesOrigen().length > 1 ? (v.ubicacion_origen_id ?? null) : null,
         items: reqItems,
+        // EF4 — este flujo avisa explícitamente que el faltante pasa a compra (ver el aviso de abajo).
+        faltante_a_compra: true,
       });
 
       // La RPC es atómica y ya hizo commit: a partir de aquí es ÉXITO. Cerramos

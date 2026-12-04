@@ -324,6 +324,12 @@
         }
       </div>
 
+      <!-- EF6 — imprimir / descargar la requisición -->
+      <div class="req-detail__links">
+        <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="generandoPdf()" (click)="imprimir(s)">{{ 'Imprimir' | t }}</button>
+        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="generandoPdf()" (click)="descargarPdf(s)">{{ 'Descargar PDF' | t }}</button>
+      </div>
+
       <!-- BA6 — motivo de cancelación (quién / cuándo). -->
       @if (s.estado === 'cancelada' && s.cancelada_motivo) {
         <div class="req-detail__cancelada" role="note">
@@ -460,6 +466,9 @@
                [routerLink]="['/compras/ordenes']" [queryParams]="{ solicitud: s.solicitud_compra_id }">{{ 'Ir a la solicitud de compra' | t }}</a>
           }
         </div>
+        @if (s.solicitud_compra_id && puedeVerCompras()) {
+          <p class="sgc-hint">{{ 'Una solicitud de compra es el pedido a Compras; la orden de compra se crea después, con proveedor y precios.' | t }}</p>
+        }
       }
 
       <!-- BA / Transporte v3 — avance de despacho (solicitado vs despachado) -->
@@ -675,8 +684,8 @@
             <div class="req-detail__form">
               <p class="req-detail__hint">
                 {{ 'Confirma a qué artículo del catálogo corresponde cada renglón y de dónde sale: «Del almacén»' | t }}
-                {{ '(se despacha lo que haya en stock, con su conduce; el faltante pasa a compra) o «Comprar»' | t }}
-                {{ '(el renglón completo va a una solicitud de compra, sin tocar el stock). Los renglones sin artículo del catálogo también van a compra.' | t }}
+                {{ '(se despacha lo que haya en stock, con su conduce) o «Comprar»' | t }}
+                {{ '(el renglón completo va a una solicitud de compra, sin tocar el stock). Lo que el almacén no alcance a cubrir solo se compra si tú lo indicas abajo.' | t }}
               </p>
               @if (!todoCompra()) {
               <div class="sgc-field">
@@ -743,9 +752,30 @@
                   <p class="sgc-hint">{{ 'Sin proveedor, la solicitud de compra queda pendiente hasta que Compras reciba respuesta y lo elija.' | t }}</p>
                 }
               }
+              @if (mostrarFaltanteACompra()) {
+                <!-- EF4 — el faltante a compra es una decisión explícita del aprobador -->
+                <label class="sgc-field filters-bar__check">
+                  <input type="checkbox" [checked]="faltanteACompra()"
+                         (change)="faltanteACompraElegido.set($any($event.target).checked)" />
+                  <span class="filters-bar__label">{{ 'Enviar a compra lo que no alcance en el almacén' | t }}</span>
+                </label>
+                <p class="sgc-hint">{{ 'Si la dejas desmarcada, lo que falte queda pendiente en esta requisición y no se crea nada en Compras.' | t }}</p>
+              }
               @if (resumenAprobacion()) {
-                <!-- ED18 — resumen antes de confirmar -->
-                <p class="sgc-hint" role="status">{{ 'Se va a tramitar' | t }}: {{ resumenAprobacion() }}</p>
+                <!-- ED18/EF4 — resumen exacto antes de confirmar -->
+                <div class="sgc-hint" role="status">
+                  <p><strong>{{ 'Se despacha' | t }}:</strong> {{ planAprobacion().despacha.length ? planCantidad(planAprobacion().despacha) + ' ' + ('en' | t) + ' ' + planAprobacion().despacha.length + ' ' + ('renglón(es)' | t) : ('nada' | t) }}</p>
+                  <p><strong>{{ 'A compra' | t }}:</strong>
+                    @if (planAprobacion().aCompra.length) {
+                      @for (l of planAprobacion().aCompra; track $index) { {{ l.descripcion }} ({{ l.cantidad }}){{ $last ? '' : ', ' }} }
+                    } @else { {{ 'nada' | t }} }
+                  </p>
+                  <p><strong>{{ 'Queda pendiente' | t }}:</strong>
+                    @if (planAprobacion().pendiente.length) {
+                      @for (l of planAprobacion().pendiente; track $index) { {{ l.descripcion }} ({{ l.cantidad }}){{ $last ? '' : ', ' }} }
+                    } @else { {{ 'nada' | t }} }
+                  </p>
+                </div>
               }
               <div class="req-detail__actions">
                 <button type="button" class="sgc-btn sgc-btn--primary"

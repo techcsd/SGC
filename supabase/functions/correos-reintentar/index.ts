@@ -33,7 +33,7 @@ Deno.serve(edgeSeguro({ nombre: "correos-reintentar" }, async (req) => {
   const porProveedor: Record<string, number> = {};
   for (const f of filas ?? []) {
     if (dry) continue;
-    const r = await enviarCorreo(sb, { from, to: f.destinos, subject: f.asunto, html: f.html });
+    const r = await enviarCorreo(sb, { from, to: f.destinos, subject: f.asunto, html: f.html }, { clase: "accionable", tipo: f.tipo });
     if (r.ok) {
       const ahora = new Date().toISOString();
       await sb.from("correos_en_espera").update({ estado: "enviado", enviado_en: ahora, intentos: f.intentos + 1, ultimo_intento: ahora }).eq("id", f.id);

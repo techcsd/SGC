@@ -103,6 +103,11 @@ export interface AprobacionRequisicionResultado {
   a_compra_total?: number;
   renglones_comprar?: number;
   renglones_despachar?: number;
+  /** EF4 — resumen exacto devuelto por el servidor. */
+  faltante_a_compra?: boolean;
+  a_compra?: { descripcion: string; cantidad: number }[];
+  pendiente?: { descripcion: string; cantidad: number }[];
+  pendiente_total?: number;
 }
 
 export interface SolicitudMaterialFormData {
