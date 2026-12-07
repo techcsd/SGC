@@ -2063,6 +2063,16 @@
       "enScope": true,
       "enforce": true,
       "faltantes": []
+    },
+    {
+      "pantalla": "inventario/revision-odoo",
+      "total": 15,
+      "cubiertos": 15,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
+      "faltantes": []
     }
   ]
 }

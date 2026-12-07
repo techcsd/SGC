@@ -213,3 +213,4 @@
 | tecnologia/whatsapp | enforce | 185 | 185 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
+| inventario/revision-odoo | - | 15 | 15 | 0 | 100% |

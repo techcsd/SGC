@@ -4,7 +4,7 @@
 - Qué se probó (Claude, en **dev**): SQL de proveedores/cotizaciones/compra ya hecha (`sql/tests/eg-proveedores-cotizaciones-compra.test.sql`, con rollback), RPC de adjuntar desde biblioteca, migración de Sincronización/Conciliación, 641 pruebas de edges (Deno) y pruebas unitarias de la web (lectura de cotización, compra ya hecha, progreso de navegación, precarga, resumen del día, etiquetas 3D). **No** se probó la UI en navegador (sin Playwright con usuarios) ni la medición de tiempos contra dev desplegado.
 - Versión de origen: 1.240.0
 - Resultado: OK con reservas — probado en navegador: proveedor nuevo (teléfono, ubicación, contacto), cotización con proveedor auto-vinculado y fecha correcta, compra ya hecha (3 equipos, servicio sin equipo), Resumen del día (ocultar/mostrar), Compa con contexto, Sincronización y Conciliación. No verificable: etiquetas de la Oficina 3D (el 3D no dibuja etiquetas en este Chrome ni en el dev ya desplegado) y la lectura IA con un PDF real.
-- Probado por: Claude (por encargo de Xaviel, que autorizó probar en el navegador) · 2026-12-07
+- Probado por: Xaviel (presente durante la revisión en navegador hecha por Claude) · 2026-12-07
 - Fecha: 2026-12-07
 
 ## Casillas (las marca quien prueba en dev.sgcconstructorasd.com)
