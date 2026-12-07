@@ -9738,5 +9738,18 @@
   "Cerrar la biblioteca": "Close the library",
   "Nombre de la persona": "Name of the person",
   "Nombre del contacto principal": "Main contact name",
-  "Teléfono del contacto principal": "Main contact phone"
+  "Teléfono del contacto principal": "Main contact phone",
+  "Revisar en Odoo": "Review in Odoo",
+  "Descargar Excel para Chai": "Download Excel for Chai",
+  "Lo que hay que depurar en Odoo para que el inventario sea el mismo en los dos lados: artículos duplicados, saldos negativos, almacenes sin vincular y cuarentenas que siguen activas.": "What needs cleaning up in Odoo so inventory matches on both sides: duplicate items, negative balances, unlinked warehouses and quarantines that are still active.",
+  "Artículos duplicados": "Duplicate items",
+  "No hay artículos duplicados.": "There are no duplicate items.",
+  "Existencia en SGC": "Stock in SGC",
+  "posible duplicado": "possible duplicate",
+  "No se pudo leer Odoo ahora. Los duplicados de arriba sí están al día; reintenta para ver negativos, almacenes y cuarentenas.": "Odoo could not be read right now. The duplicates above are up to date; retry to see negatives, warehouses and quarantines.",
+  "Saldos negativos en Odoo": "Negative balances in Odoo",
+  "Sin saldos negativos.": "No negative balances.",
+  "Almacenes de Odoo sin bodega en SGC": "Odoo warehouses without a warehouse in SGC",
+  "Cuarentenas todavía activas en Odoo": "Quarantines still active in Odoo",
+  "La cuarentena ya no se usa en SGC: Chai puede archivar estas ubicaciones en Odoo.": "Quarantine is no longer used in SGC: Chai can archive these locations in Odoo."
 }

@@ -9737,5 +9737,18 @@
   "Cerrar la biblioteca": "Fèmen bibliyotèk la",
   "Nombre de la persona": "Non moun nan",
   "Nombre del contacto principal": "Non kontak prensipal la",
-  "Teléfono del contacto principal": "Telefòn kontak prensipal la"
+  "Teléfono del contacto principal": "Telefòn kontak prensipal la",
+  "Revisar en Odoo": "Revize nan Odoo",
+  "Descargar Excel para Chai": "Telechaje Excel pou Chai",
+  "Lo que hay que depurar en Odoo para que el inventario sea el mismo en los dos lados: artículos duplicados, saldos negativos, almacenes sin vincular y cuarentenas que siguen activas.": "Sa ki dwe netwaye nan Odoo pou envantè a menm nan de bò yo: atik double, balans negatif, depo ki pa lye ak karantèn ki toujou aktif.",
+  "Artículos duplicados": "Atik double",
+  "No hay artículos duplicados.": "Pa gen atik double.",
+  "Existencia en SGC": "Stòk nan SGC",
+  "posible duplicado": "posib doub",
+  "No se pudo leer Odoo ahora. Los duplicados de arriba sí están al día; reintenta para ver negativos, almacenes y cuarentenas.": "Pa t ka li Odoo kounye a. Doub yo anlè a ajou; eseye ankò pou wè negatif yo, depo yo ak karantèn yo.",
+  "Saldos negativos en Odoo": "Balans negatif nan Odoo",
+  "Sin saldos negativos.": "Pa gen balans negatif.",
+  "Almacenes de Odoo sin bodega en SGC": "Depo Odoo ki pa gen depo nan SGC",
+  "Cuarentenas todavía activas en Odoo": "Karantèn ki toujou aktif nan Odoo",
+  "La cuarentena ya no se usa en SGC: Chai puede archivar estas ubicaciones en Odoo.": "Karantèn pa itilize ankò nan SGC: Chai ka achive kote sa yo nan Odoo."
 }

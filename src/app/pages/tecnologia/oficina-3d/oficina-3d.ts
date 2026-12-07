@@ -15,6 +15,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserService } from '../../../core/services/user.service';
+import { OficinaPrefsService } from '../../../../shared/services/oficina-prefs.service';
+import { SupabaseService } from '../../../core/services/supabase.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { ToastService } from '../../../../shared/services/toast.service';
@@ -68,6 +70,7 @@ export class Oficina3d implements OnInit, OnDestroy {
   private toast = inject(ToastService);
   private zone = inject(NgZone);
   private user = inject(UserService);
+  private supabase = inject(SupabaseService);
 
   /** ED F9 — ámbito de esta oficina (de la ruta). Por defecto, la de Tecnología. */
   readonly ambito: AmbitoOficina = (inject(ActivatedRoute).snapshot.data['ambito'] as AmbitoOficina | undefined) ?? 'sistema';
@@ -90,13 +93,11 @@ export class Oficina3d implements OnInit, OnDestroy {
   readonly etiquetaTarea = (estado: string): string => this.i18n.t((ING_ESTADO_LABEL as Record<string, string>)[estado] ?? estado);
 
   readonly capacidad = detectarCapacidad();
-  /** EG10 — la vista elegida (3D o lista) se recuerda por persona y oficina. */
-  private claveVista = () => `oficina_vista:${this.user.profile()?.id ?? 'anon'}:${this.ambito}`;
+  /** EG10 — la vista elegida (3D o lista) se recuerda por persona y oficina (servidor + espejo local). */
+  private prefs = inject(OficinaPrefsService);
   private vistaGuardada(): ModoVista | null {
-    try {
-      const v = localStorage.getItem(this.claveVista());
-      return v === '3d' || v === 'lista' ? v : null;
-    } catch { return null; }
+    const v = this.prefs.leer(`vista_${this.ambito}`);
+    return v === '3d' || v === 'lista' ? v : null;
   }
   modo = signal<ModoVista>(
     (() => {
@@ -331,6 +332,11 @@ export class Oficina3d implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.svc.iniciar(this.ambito);
+    // EG10 — la vista guardada en el servidor manda sobre el espejo local (sigue entre dispositivos).
+    void this.prefs.cargar().then(() => {
+      const g = this.vistaGuardada();
+      if (g && g !== this.modo() && (g === 'lista' || this.capacidad.webgl)) this.modo.set(g);
+    });
     this.timerAhora = setInterval(() => this.ahora.set(Date.now()), 30_000);
   }
 
@@ -362,6 +368,7 @@ export class Oficina3d implements OnInit, OnDestroy {
           escritorios: this.escritorios,
           onSeleccion: (id) => this.zone.run(() => this.seleccion.set(id)),
           onCalidad: (q) => this.zone.run(() => this.calidadActual.set(q)),
+          onFps: (fps, q) => this.zone.run(() => this.reportarTelemetria(`oficina3d_fps: ${fps.toFixed(1)} fps (calidad ${q}, ámbito ${this.ambito})`, fps < 30)),
           onContextoPerdido: () => this.zone.run(() => this.alFallar3D()),
         });
       });
@@ -386,7 +393,17 @@ export class Oficina3d implements OnInit, OnDestroy {
     e.dispose();
   }
 
+  /** EG10 — telemetría de la escena en la tabla de errores existente: solo fps bajos (<30) y fallos de escena (sin ruido). */
+  private reportarTelemetria(mensaje: string, enviar: boolean): void {
+    if (!enviar) return;
+    void this.supabase.client.rpc('report_app_error', {
+      p_error_type: 'other', p_message: mensaje.slice(0, 500), p_stack: null, p_context: { url: location.pathname, ambito: this.ambito },
+      p_device_brand: null, p_device_model: 'Navegador', p_os_version: navigator.userAgent.slice(0, 60), p_app_version: null, p_platform: 'web', p_source: 'web',
+    }).then(() => undefined, () => undefined);
+  }
+
   private alFallar3D(): void {
+    this.reportarTelemetria(`oficina3d_escena_error: la escena 3D falló y se mostró la lista (ámbito ${this.ambito})`, true);
     this.desmontar();
     this.errorEscena.set(true);
     this.modo.set('lista');
@@ -396,7 +413,7 @@ export class Oficina3d implements OnInit, OnDestroy {
   alternarVista(): void {
     this.errorEscena.set(false);
     this.modo.update((m) => (m === '3d' ? 'lista' : '3d'));
-    try { localStorage.setItem(this.claveVista(), this.modo()); } catch { /* sin storage */ }
+    void this.prefs.guardar(`vista_${this.ambito}`, this.modo());
   }
   /** EG10 — «Reintentar 3D» cuando la escena falló y cayó a lista. */
   reintentar3D(): void {

@@ -201,6 +201,7 @@ export class Shell implements OnInit {
         { label: 'Conduces por implementar', route: '/inventario/conduces-por-implementar', modulo: 'inventario', badgeKey: 'inventario.conduces_por_implementar' },
         { label: 'Conteos y ajustes', route: '/inventario/conteos', submodulo: 'inventario.conteos' },
         { label: 'Apertura de inventario', route: '/inventario/apertura', soloAdmin: true },
+        { label: 'Revisar en Odoo', route: '/inventario/revision-odoo', soloAdmin: true }, // EG7
         { label: 'Reposición', route: '/inventario/reposicion', submodulo: 'inventario.articulos' },
         { label: 'Stock en Odoo', route: '/inventario/stock-odoo', modulo: 'inventario' },
         { label: 'Almacenes', route: '/inventario/bodegas', submodulo: 'inventario.articulos' },

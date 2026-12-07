@@ -1,0 +1,64 @@
+<div class="page-header">
+  <div class="page-header__left">
+    <h1 class="page-title">{{ 'Revisar en Odoo' | t }}</h1>
+    <span class="page-count">{{ 'Solo lectura' | t }}</span>
+  </div>
+  <button type="button" class="sgc-btn sgc-btn--secondary" [disabled]="loading()" (click)="descargarExcel()">{{ 'Descargar Excel para Chai' | t }}</button>
+</div>
+
+<p>{{ 'Lo que hay que depurar en Odoo para que el inventario sea el mismo en los dos lados: artículos duplicados, saldos negativos, almacenes sin vincular y cuarentenas que siguen activas.' | t }}</p>
+
+@if (error()) {
+  <app-error-state [error]="error()" pantalla="la revisión de Odoo" (retry)="cargar()" />
+} @else if (loading()) {
+  <app-skeleton variant="cards" [rows]="3" />
+} @else {
+  <section class="sgc-card">
+    <h2>{{ 'Artículos duplicados' | t }} <span class="sgc-badge sgc-badge--neutral">{{ duplicados().length }}</span></h2>
+    @if (!duplicados().length) {
+      <p class="text-muted">{{ 'No hay artículos duplicados.' | t }}</p>
+    }
+    @for (g of duplicados(); track g.nombre) {
+      <h3>{{ g.nombre }}</h3>
+      <ul>
+        @for (a of g.articulos; track a.odoo_product_id) {
+          <li>
+            <strong>{{ a.nombre }}</strong> <span class="text-muted">{{ a.codigo }}</span>
+            · {{ 'Existencia en SGC' | t }}: {{ a.stock_total | number:'1.0-2' }}
+            @if (a.es_copia) { <span class="sgc-badge sgc-badge--warning">{{ 'posible duplicado' | t }}</span> }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (odooError()) {
+    <p class="page-error" role="alert">
+      {{ 'No se pudo leer Odoo ahora. Los duplicados de arriba sí están al día; reintenta para ver negativos, almacenes y cuarentenas.' | t }}
+      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cargar()">{{ 'Reintentar' | t }}</button>
+    </p>
+  } @else if (revision(); as r) {
+    <section class="sgc-card">
+      <h2>{{ 'Saldos negativos en Odoo' | t }} <span class="sgc-badge sgc-badge--neutral">{{ r.negativos.length }}</span></h2>
+      @if (!r.negativos.length) { <p class="text-muted">{{ 'Sin saldos negativos.' | t }}</p> }
+      <ul>
+        @for (n of r.negativos; track $index) {
+          <li><strong>{{ n.producto }}</strong> · {{ n.ubicacion }} · {{ n.cantidad | number:'1.0-2' }}</li>
+        }
+      </ul>
+    </section>
+    <section class="sgc-card">
+      <h2>{{ 'Almacenes de Odoo sin bodega en SGC' | t }} <span class="sgc-badge sgc-badge--neutral">{{ r.almacenes_sin_vincular.length }}</span></h2>
+      <ul>
+        @for (a of r.almacenes_sin_vincular; track a.id) { <li><strong>{{ a.codigo }}</strong> — {{ a.nombre }}</li> }
+      </ul>
+    </section>
+    <section class="sgc-card">
+      <h2>{{ 'Cuarentenas todavía activas en Odoo' | t }} <span class="sgc-badge sgc-badge--neutral">{{ r.cuarentenas_activas.length }}</span></h2>
+      <p class="text-muted">{{ 'La cuarentena ya no se usa en SGC: Chai puede archivar estas ubicaciones en Odoo.' | t }}</p>
+      <ul>
+        @for (c of r.cuarentenas_activas; track c.id) { <li>{{ c.ubicacion }}</li> }
+      </ul>
+    </section>
+  }
+}

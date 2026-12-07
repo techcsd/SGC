@@ -618,6 +618,9 @@
     },
     "verificar": {
       "enforce": true
+    },
+    "inventario/revision-odoo": {
+      "enforce": false
     }
   }
 }

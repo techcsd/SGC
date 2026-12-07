@@ -46,6 +46,8 @@ export interface OpcionesEscena {
   escritorios?: readonly DefEscritorio[];
   onSeleccion: (id: string | null) => void;
   onCalidad: (q: NivelCalidad) => void;
+  /** EG10 — fps medios medidos tras 20 s de escena (una sola vez), para la telemetría. */
+  onFps?: (fps: number, calidad: NivelCalidad) => void;
   onContextoPerdido: () => void;
 }
 
@@ -964,6 +966,10 @@ export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
 
   // EG10 — etiquetas sin choques: cada pocos cuadros se miden en pantalla y las que se encima bajan.
   let cuentaEtiq = 0;
+  // EG10 — medición de fps (una vez, a los 20 s de escena visible)
+  let fpsInicio = -1;
+  let fpsFrames = 0;
+  let fpsEnviado = false;
   const ajustarEtiquetas = () => {
     const divs: [string, HTMLElement][] = [...nodos.values()].map((n) => [n.id, n.div] as [string, HTMLElement]);
     divs.push(['mesa', mdiv]);
@@ -986,6 +992,14 @@ export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
     if (oculto) return;
     const dt = Math.min(reloj.getDelta(), 0.1);
     const t = reloj.elapsedTime;
+    if (!fpsEnviado) {
+      if (fpsInicio < 0) fpsInicio = t;
+      fpsFrames++;
+      if (t - fpsInicio >= 20) {
+        fpsEnviado = true;
+        op.onFps?.(fpsFrames / (t - fpsInicio), estado.calidad);
+      }
+    }
     if (auto) {
       acc += dt;
       frames++;
