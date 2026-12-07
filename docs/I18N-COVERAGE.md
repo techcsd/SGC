@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (10795/10796 literales de 205 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (10902/10903 literales de 206 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -55,8 +55,8 @@
 | borrador-claude | enforce | 25 | 25 | 0 | 100% |
 | claude | enforce | 128 | 128 | 0 | 100% |
 | compras/gastos | enforce | 26 | 26 | 0 | 100% |
-| compras/ordenes | enforce | 114 | 114 | 0 | 100% |
-| compras/ordenes-odoo | enforce | 121 | 121 | 0 | 100% |
+| compras/ordenes | enforce | 115 | 115 | 0 | 100% |
+| compras/ordenes-odoo | enforce | 126 | 126 | 0 | 100% |
 | compras/productos-por-dar-de-alta | enforce | 44 | 44 | 0 | 100% |
 | compras/proveedores | enforce | 77 | 77 | 0 | 100% |
 | compras/proveedores-curacion | scope | 18 | 18 | 0 | 100% |
@@ -129,7 +129,7 @@
 | inventario/proveedores-transporte | enforce | 22 | 22 | 0 | 100% |
 | inventario/reportes | enforce | 44 | 44 | 0 | 100% |
 | inventario/reposicion | enforce | 32 | 32 | 0 | 100% |
-| inventario/requisiciones | enforce | 159 | 159 | 0 | 100% |
+| inventario/requisiciones | enforce | 170 | 170 | 0 | 100% |
 | inventario/retiros | enforce | 99 | 99 | 0 | 100% |
 | inventario/salidas | enforce | 140 | 140 | 0 | 100% |
 | inventario/stock-odoo | enforce | 27 | 27 | 0 | 100% |
@@ -173,7 +173,8 @@
 | rrhh/candidatos | enforce | 61 | 61 | 0 | 100% |
 | rrhh/capacitacion | enforce | 31 | 31 | 0 | 100% |
 | rrhh/contratos | enforce | 32 | 32 | 0 | 100% |
-| rrhh/empleados | enforce | 134 | 134 | 0 | 100% |
+| rrhh/dotacion | enforce | 87 | 87 | 0 | 100% |
+| rrhh/empleados | enforce | 135 | 135 | 0 | 100% |
 | rrhh/evaluaciones | enforce | 21 | 21 | 0 | 100% |
 | rrhh/nomina | enforce | 34 | 34 | 0 | 100% |
 | rrhh/onboarding | enforce | 40 | 40 | 0 | 100% |
@@ -192,7 +193,7 @@
 | tecnologia/cotizaciones | enforce | 82 | 82 | 0 | 100% |
 | tecnologia/design-system | enforce | 130 | 130 | 0 | 100% |
 | tecnologia/dev-notes | enforce | 77 | 77 | 0 | 100% |
-| tecnologia/envios-automaticos | enforce | 27 | 27 | 0 | 100% |
+| tecnologia/envios-automaticos | enforce | 29 | 29 | 0 | 100% |
 | tecnologia/estadisticas | enforce | 37 | 37 | 0 | 100% |
 | tecnologia/guia | enforce | 9 | 9 | 0 | 100% |
 | tecnologia/homologacion | enforce | 28 | 28 | 0 | 100% |

@@ -4,7 +4,8 @@
 export type PdfBloque =
   | { tipo: 'titulo'; texto: string }
   | { tipo: 'texto'; texto: string; negrita?: boolean }
-  | { tipo: 'fila'; cols: string[]; negrita?: boolean }
+  /** `anchos` = fracciones del ancho útil por columna (suman 1); sin él, columnas iguales. */
+  | { tipo: 'fila'; cols: string[]; negrita?: boolean; anchos?: number[] }
   | { tipo: 'espacio'; alto?: number }
   | { tipo: 'imagenes'; items: { jpeg: Uint8Array; ancho: number; alto: number; pie: string }[] };
 
@@ -77,8 +78,14 @@ export function construirPdf(bloques: PdfBloque[], metaTitulo = 'Conduce'): Uint
     } else if (b.tipo === 'fila') {
       asegurar(14);
       y -= 14;
-      const ancho = (W - 2 * M) / b.cols.length;
-      b.cols.forEach((c, i) => texto(recortar(c, Math.floor(ancho / 5.2)), M + i * ancho, y, 9, !!b.negrita));
+      const util = W - 2 * M;
+      const fr = b.anchos && b.anchos.length === b.cols.length ? b.anchos : b.cols.map(() => 1 / b.cols.length);
+      let x = M;
+      b.cols.forEach((c, i) => {
+        const ancho = util * fr[i];
+        texto(recortar(c, Math.floor(ancho / 5.2)), x, y, 9, !!b.negrita);
+        x += ancho;
+      });
     } else if (b.tipo === 'espacio') {
       y -= b.alto ?? 10;
     } else {

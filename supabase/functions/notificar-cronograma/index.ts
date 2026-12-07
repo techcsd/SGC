@@ -90,7 +90,7 @@ Deno.serve(async (req: Request) => {
       `<div>${escapeHtml(String(mensaje ?? ""))}</div>` +
       `<p style="margin-top:12px">Ingresa a SGC → Proyectos → Cronograma para gestionarla.</p>`;
 
-    const res = await enviarCompat(supabase, { from: fromEmail, to, subject, html });
+    const res = await enviarCompat(supabase, { clase: "informativo", tipo: "cronograma", from: fromEmail, to, subject, html });
     if (!res.ok) return json({ error: `Resend error: ${await res.text()}` }, 502);
 
     // Traza de entrega (best-effort, nunca bloquea): incluidos + omitidos.

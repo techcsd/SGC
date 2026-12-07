@@ -54,7 +54,7 @@ async function registrarRecordatorio(sb: Any, fila: Any) {
 }
 
 async function enviarCorreoResend(sb: Any, to: string[], subject: string, textoPlano: string) {
-  const res = await enviarCompat(sb, { from: NOTIFICATIONS_FROM_EMAIL, to, subject, text: textoPlano });
+  const res = await enviarCompat(sb, { clase: "informativo", tipo: "wa_seguimiento", from: NOTIFICATIONS_FROM_EMAIL, to, subject, text: textoPlano });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${(await res.text()).slice(0, 300)}`);
 }
 

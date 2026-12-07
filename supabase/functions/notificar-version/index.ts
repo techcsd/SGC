@@ -55,17 +55,22 @@ Deno.serve(async (req: Request) => {
       { db: { schema: "sgc" } },
     );
 
+    // EF10 — «Publicar versión» gastaba ~60 de los 100 correos del día (escribía a TODOS los activos).
+    // Por defecto NO manda correo: el aviso in-app/push a todos sigue igual (lo manda el front con notificar_todos).
+    // Si se enciende (sgc.parametros.version_correo_activo = 'true'), el correo va solo a Tecnología/admin.
+    const { data: paramActivo } = await supabase.from("parametros").select("valor").eq("clave", "version_correo_activo").maybeSingle();
+    if (paramActivo?.valor !== "true") {
+      return json({ skipped: true, reason: "version_correo_apagado", mensaje: "El aviso de versión va por la app; el correo está apagado para cuidar el tope diario." });
+    }
+
     const { data: resendApiKey } = await supabase.rpc("get_resend_api_key");
     if (!resendApiKey) {
       return json({ skipped: true, reason: "Resend API key no configurada en Vault." });
     }
     const fromEmail = Deno.env.get("NOTIFICATIONS_FROM_EMAIL") ?? "notificaciones@resend.dev";
 
-    // Destinatarios: todos los usuarios activos con correo.
-    const { data: usuarios } = await supabase
-      .from("usuarios")
-      .select("email")
-      .eq("activo", true);
+    // Destinatarios (EF10): solo Tecnología/admin; sin cuentas de prueba (usuarios_con_modulo ya las filtra).
+    const { data: usuarios } = await supabase.rpc("usuarios_con_modulo", { p_modulo: "tecnologia" });
     const to = [
       ...new Set(((usuarios ?? []) as { email: string }[]).map((u) => u.email).filter(Boolean)),
     ];
@@ -97,7 +102,7 @@ Deno.serve(async (req: Request) => {
     const errores: string[] = [];
     for (let i = 0; i < to.length; i += BATCH) {
       const lote = to.slice(i, i + BATCH);
-      const res = await enviarCompat(supabase, { from: fromEmail, to: fromEmail, bcc: lote, subject, html });
+      const res = await enviarCompat(supabase, { clase: "informativo", tipo: "version", from: fromEmail, to: fromEmail, bcc: lote, subject, html });
       if (res.ok) enviados += lote.length;
       else errores.push(await res.text());
     }

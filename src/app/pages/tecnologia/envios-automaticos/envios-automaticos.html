@@ -12,6 +12,23 @@
     <p class="ea__banda ea__banda--dev">{{ 'Este es DEV: los correos se redirigen a Tecnología (no le llegan a nadie más).' | t }}</p>
   }
 
+  <!-- EF11 — correos de hoy: cada destinatario cuenta (el plan gratis de Resend permite 100 por día) -->
+  @if (uso(); as u) {
+    <div class="ea__row" role="status">
+      <div class="ea__row-main">
+        <span class="ea__row-nombre">{{ 'Correos hoy' | t }}: {{ u.usados }} / {{ u.tope }} ({{ usoPct() }}%)</span>
+        <span class="ea__row-meta">
+          @for (p of usoProveedores(); track p[0]) { {{ p[0] }}: {{ p[1] }} · }
+          @for (t of usoTipos(); track t[0]) { {{ t[0] }}: {{ t[1] }}@if (!$last) { · } }
+          @if (!usoProveedores().length) { {{ 'Todavía no hay envíos registrados hoy.' | t }} }
+        </span>
+      </div>
+      <span class="sgc-badge" [class.sgc-badge--success]="usoPct() < 50" [class.sgc-badge--warning]="usoPct() >= 50 && usoPct() < 80" [class.sgc-badge--danger]="usoPct() >= 80">
+        {{ usoEtiqueta() }}
+      </span>
+    </div>
+  }
+
   @if (loading()) {
     <p class="ea__empty">{{ 'Cargando…' | t }}</p>
   } @else if (error()) {

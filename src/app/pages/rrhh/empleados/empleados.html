@@ -808,9 +808,13 @@
       <!-- AF33 — Asignaciones de la empresa (equipos, uniformes, cascos…) -->
       <div class="detail-section-title detail-section-title--action">
         {{ 'Asignaciones de la empresa' | t }}
-        @if (puedeGestionarRrhh()) {
-          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="openAsignar()">{{ '＋ Asignar' | t }}</button>
-        }
+        <span class="detail-section-title__acciones">
+          <!-- EF5 — la vista completa (varios artículos, talla, acta firmada) está en RRHH › Dotación -->
+          <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="['/rrhh/dotacion']" [queryParams]="{ empleado: emp.id }">{{ 'Ver en Dotación' | t }}</a>
+          @if (puedeGestionarRrhh()) {
+            <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="openAsignar()">{{ '＋ Asignar' | t }}</button>
+          }
+        </span>
       </div>
       @if (asigLoading()) {
         <app-skeleton variant="list" [rows]="2" />

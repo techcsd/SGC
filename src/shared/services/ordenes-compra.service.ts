@@ -80,6 +80,38 @@ export class OrdenesCompraService {
     return this.getById(ordenId as string);
   }
 
+  /**
+   * EF3 — edita una OC en borrador no publicada en Odoo (RPC atómica: cabecera + renglones; el servidor recalcula totales).
+   * Los renglones con `id` se actualizan, los sin `id` se agregan y los que no vienen se eliminan.
+   */
+  async actualizar(
+    id: string,
+    orden: {
+      proveedor_id: string;
+      proyecto_id: string | null;
+      fecha: string;
+      fecha_entrega_esperada: string | null;
+      notas: string | null;
+      destino: 'proyecto' | 'oficina';
+      aplica_impuesto: boolean;
+    },
+    items: { id?: string | null; articulo_id: string | null; descripcion: string; cantidad: number; precio_unitario: number }[],
+  ): Promise<OrdenCompra> {
+    const { error } = await this.supabase.client.rpc('oc_actualizar', {
+      p_orden_id: id,
+      p_proveedor_id: orden.proveedor_id,
+      p_proyecto_id: orden.proyecto_id,
+      p_fecha: orden.fecha,
+      p_fecha_entrega_esperada: orden.fecha_entrega_esperada,
+      p_notas: orden.notas,
+      p_destino: orden.destino,
+      p_aplica_impuesto: orden.aplica_impuesto,
+      p_items: items,
+    });
+    if (error) throw new Error(error.message);
+    return this.getById(id);
+  }
+
   /** Transition validity (borrador -> aprobada|cancelada, aprobada -> recibida|cancelada) is enforced server-side.
    *  CT3c — pasar a "recibida" con reconciliación incompleta exige `motivo` (solo admin; el servidor lo valida igual). */
   async updateEstado(id: string, estado: OrdenEstado, motivo?: string | null): Promise<void> {

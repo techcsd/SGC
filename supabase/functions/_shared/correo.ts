@@ -3,6 +3,10 @@
 // inválida). Un error de contenido (422 destinatario inválido, etc.) NO conmuta: reenviar no lo arregla.
 // Llaves solo en Vault: Resend vía sgc.get_resend_api_key(), el resto vía sgc.get_correo_api_key(proveedor).
 // Si no hay llave del secundario, se comporta exactamente como antes (solo Resend).
+// EF9/EF10 — además esta capa única: (a) descarta destinatarios que no son buzón real (.local, qa_, test.),
+// (b) aplica un PRESUPUESTO DIARIO por clase (crítico siempre sale; accionable hasta el 70 % del tope;
+// informativo hasta el 50 %) contando CADA destinatario (To y BCC cuentan como en Resend), y (c) registra el uso
+// en sgc.correo_uso para la tarjeta «Correos hoy» y el aviso al 80 %. Todo fail-open: si no se puede medir, el correo sale.
 import { ajustarCorreoResend } from "./entorno.ts";
 import { clasificarErrorResend } from "./resend-cuota.ts";
 
@@ -18,6 +22,9 @@ export interface Correo {
   attachments?: AdjuntoCorreo[];
 }
 export type ClaseError = "cuota" | "transitorio" | "llave" | "contenido";
+/** crítico = incidente/pago/infraestructura (siempre sale) · accionable = alguien debe hacer algo · informativo = solo enterarse. */
+export type ClaseCorreo = "critico" | "accionable" | "informativo";
+export interface OpcionesCorreo { remitenteBrevo?: string; clase?: ClaseCorreo; tipo?: string }
 export interface ResultadoCorreo {
   ok: boolean;
   proveedor?: ProveedorCorreo; // proveedor que lo entregó (ok) o el último que falló
@@ -44,6 +51,29 @@ export function clasificarRespuesta(
   if (status === 0 || status === 429 || status >= 500) return { clase: "transitorio" };
   if (status === 401 || status === 403) return { clase: "llave" };
   return { clase: "contenido" };
+}
+
+/** ¿Existe como buzón? Espejo de sgc.es_correo_entregable (sin los usuarios es_prueba, que solo conoce la BD). */
+export function esCorreoEntregable(email: string | null | undefined): boolean {
+  const e = (email ?? "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e)) return false;
+  if (/\.local$/.test(e)) return false;
+  if (/^(qa|test)[_.]/.test(e)) return false;
+  if (/@(example|test|invalid)\./.test(e)) return false;
+  return true;
+}
+
+const UMBRAL_CLASE: Record<ClaseCorreo, number> = { critico: Number.POSITIVE_INFINITY, accionable: 0.7, informativo: 0.5 };
+/** ¿Cabe este envío en el presupuesto del día? El crítico siempre cabe. */
+export function decidirPresupuesto(clase: ClaseCorreo, usados: number, n: number, tope: number): boolean {
+  if (clase === "critico") return true;
+  return usados + n <= Math.floor(tope * UMBRAL_CLASE[clase]);
+}
+
+/** Inicio del día de República Dominicana (UTC-4, sin horario de verano) como instante UTC. */
+export function inicioDiaRD(ahora = new Date()): Date {
+  const local = new Date(ahora.getTime() - 4 * 3600_000);
+  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 4));
 }
 
 /** Separa «Nombre <correo@x>» en {name,email}. */
@@ -117,13 +147,38 @@ async function avisarTecnologia(sb: SB, titulo: string, mensaje: string): Promis
   } catch { /* nunca bloquea */ }
 }
 
+/** Uso del día y tope. null = no se pudo medir (el envío sigue: fail-open). */
+async function usoDelDia(sb: SB): Promise<{ usados: number; tope: number } | null> {
+  try {
+    const { data: p } = await sb.from("parametros").select("valor").eq("clave", "correo_tope_diario").maybeSingle();
+    const tope = Number(p?.valor) > 0 ? Number(p.valor) : 80;
+    const { data, error } = await sb.from("correo_uso").select("destinatarios").gte("created_at", inicioDiaRD().toISOString());
+    if (error || !Array.isArray(data)) return null;
+    return { usados: (data as { destinatarios: number }[]).reduce((s, r) => s + (r.destinatarios ?? 0), 0), tope };
+  } catch { return null; }
+}
+
 /**
  * Envía un correo por la cadena de proveedores. `remitenteBrevo` (opcional) es el remitente verificado en Brevo
- * (por defecto env BREVO_FROM_EMAIL, o el mismo `from`).
+ * (por defecto env BREVO_FROM_EMAIL, o el mismo `from`). `clase` (por defecto «accionable») decide el presupuesto diario;
+ * `tipo` etiqueta el uso en sgc.correo_uso.
  */
-export async function enviarCorreo(sb: SB, correo: Correo, opts: { remitenteBrevo?: string } = {}): Promise<ResultadoCorreo> {
+export async function enviarCorreo(sb: SB, correo: Correo, opts: OpcionesCorreo = {}): Promise<ResultadoCorreo> {
   const c = ajustarCorreoResend({ ...correo }) as Correo; // dev: redirige destinatarios
   const res: ResultadoCorreo = { ok: false, intentos: [] };
+  // EF9 — red de seguridad: la BD ya filtra, pero esta es la única puerta de salida.
+  c.to = (c.to ?? []).filter(esCorreoEntregable);
+  if (c.bcc) c.bcc = c.bcc.filter(esCorreoEntregable);
+  const clase: ClaseCorreo = opts.clase ?? "accionable";
+  const n = c.to.length + (c.bcc?.length ?? 0);
+  if (n === 0) { res.clase = "contenido"; res.texto = "sin_destinatarios_entregables"; return res; }
+  // EF10 — presupuesto del día. Pasado el tope por clase, se trata como cuota diaria: el correo queda «en espera»
+  // (correos_en_espera) y sale al día siguiente; la notificación dentro de la app no se toca.
+  const uso = await usoDelDia(sb);
+  if (uso && !decidirPresupuesto(clase, uso.usados, n, uso.tope)) {
+    res.clase = "cuota"; res.cuota = "cuota_diaria"; res.texto = `tope_diario_interno:${clase}`;
+    return res;
+  }
   const proveedores = await orden(sb);
   let intentoAlguno = false;
   for (const p of proveedores) {
@@ -137,6 +192,7 @@ export async function enviarCorreo(sb: SB, correo: Correo, opts: { remitenteBrev
     if (r.status >= 200 && r.status < 300) {
       res.intentos.push({ proveedor: p, ok: true });
       res.ok = true; res.proveedor = p;
+      await registrarUso(sb, p, opts.tipo, clase, n, uso);
       if (p !== proveedores[0]) await avisarTecnologia(sb, "Correo: respaldo activo", `Los correos están saliendo por ${p} porque ${proveedores[0]} no está disponible.`);
       return res;
     }
@@ -151,14 +207,25 @@ export async function enviarCorreo(sb: SB, correo: Correo, opts: { remitenteBrev
   return res;
 }
 
+/** Registra el envío (cada destinatario cuenta) y avisa a Tecnología la primera vez que el día pasa del 80 % del tope. */
+async function registrarUso(sb: SB, proveedor: ProveedorCorreo, tipo: string | undefined, clase: ClaseCorreo, n: number, uso: { usados: number; tope: number } | null): Promise<void> {
+  try {
+    await sb.from("correo_uso").insert({ proveedor, tipo: tipo ?? null, clase, destinatarios: n });
+    if (uso && uso.usados < uso.tope * 0.8 && uso.usados + n >= uso.tope * 0.8) {
+      await avisarTecnologia(sb, "Correo: 80 % del tope diario", `Hoy ya se usaron ${uso.usados + n} de ${uso.tope} correos. Los informativos y accionables se pausan antes del tope; los críticos siguen saliendo.`);
+    }
+  } catch { /* medir nunca bloquea el envío */ }
+}
+
 /**
  * Compatibilidad para edges que antes hacían fetch directo a Resend: acepta el mismo cuerpo
  * ({from,to,bcc,subject,html,text,attachments}) y devuelve algo con la forma {ok,status,text()} del Response.
  */
 export async function enviarCompat(
-  sb: SB, body: { from: string; to: string | string[]; bcc?: string | string[]; subject: string; html?: string; text?: string; attachments?: AdjuntoCorreo[] },
+  sb: SB, body: { from: string; to: string | string[]; bcc?: string | string[]; subject: string; html?: string; text?: string; attachments?: AdjuntoCorreo[]; clase?: ClaseCorreo; tipo?: string },
 ): Promise<{ ok: boolean; status: number; proveedor?: ProveedorCorreo; text: () => Promise<string> }> {
   const arr = (v?: string | string[]) => (v === undefined ? undefined : Array.isArray(v) ? v : [v]);
-  const r = await enviarCorreo(sb, { ...body, to: arr(body.to)!, bcc: arr(body.bcc) });
+  const { clase, tipo, ...resto } = body;
+  const r = await enviarCorreo(sb, { ...resto, to: arr(resto.to)!, bcc: arr(resto.bcc) }, { clase, tipo });
   return { ok: r.ok, status: r.ok ? 200 : (r.status ?? 502), proveedor: r.proveedor, text: () => Promise.resolve(r.texto ?? "") };
 }

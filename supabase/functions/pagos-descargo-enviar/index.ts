@@ -126,7 +126,7 @@ Deno.serve(async (req: Request) => {
       `<p>Adjunto el reporte de pagos con descargo firmado de <strong>${obra}</strong> (semana del ${desde} al ${hasta}).</p>` +
       `<p>Descargos firmados: <strong>${firmadas}</strong> de ${lineasPdf.length}. El detalle, persona por persona, va en el PDF.</p>`;
 
-    const res = await enviarCompat(supabase, {
+    const res = await enviarCompat(supabase, { clase: "critico", tipo: "pagos_descargo",
         from: fromEmail, to, subject, html,
         attachments: [{ filename: `pagos-descargo-${pago.semana_desde}.pdf`, content: toBase64(pdfBytes) }],
       });

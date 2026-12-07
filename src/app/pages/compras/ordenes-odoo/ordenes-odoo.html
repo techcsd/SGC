@@ -183,7 +183,7 @@
 
 <!-- ── Create Drawer ── -->
 <app-form-drawer
-  [title]="i18n.t('Nueva orden de compra')"
+  [title]="i18n.t(editandoId() ? 'Editar orden de compra' : 'Nueva orden de compra')"
   [open]="createDrawerOpen()"
   [wide]="true"
   (closed)="closeCreate()"
@@ -440,7 +440,7 @@
           <span class="spinner" aria-hidden="true"></span>
           {{ 'Guardando…' | t }}
         } @else {
-          {{ 'Crear orden' | t }}
+          {{ (editandoId() ? 'Guardar cambios' : 'Crear orden') | t }}
         }
       </button>
     </div>
@@ -520,6 +520,20 @@
           </div>
         }
       </div>
+
+      <!-- EF3 — editar (borrador sin publicar) · «Cancelar y rehacer» (publicada en Odoo y aún en borrador allá) · si no, el motivo -->
+      @if (puedeEditar(orden)) {
+        <div class="detail-estado">
+          <button type="button" class="sgc-btn sgc-btn--secondary" (click)="openEdit(orden)">{{ 'Editar orden' | t }}</button>
+        </div>
+      } @else if (puedeRehacer(orden)) {
+        <div class="detail-estado">
+          <button type="button" class="sgc-btn sgc-btn--secondary" [disabled]="publicando() === orden.id" (click)="cancelarYRehacer(orden)">{{ 'Cancelar y rehacer' | t }}</button>
+        </div>
+        <p class="sgc-hint">{{ 'Esta orden ya está en Odoo y no se puede editar allá desde aquí: se cancela y se abre una nueva con los mismos datos para que la corrijas.' | t }}</p>
+      } @else if (motivoNoEditable(orden)) {
+        <p class="sgc-hint">{{ motivoNoEditable(orden) }}</p>
+      }
 
       <!-- Estado actions -->
       <div class="detail-estado">

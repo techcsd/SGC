@@ -189,6 +189,8 @@ export class SolicitudesMaterialService {
       /** EB-09 — ubicación (sub-almacén de Odoo) de origen del conduce que genera; null = la del almacén. */
       ubicacion_origen_id?: string | null;
       items: { articulo_id: string | null; descripcion: string; unidad?: string | null; cantidad: number; talla?: string | null; item_id?: string | null; /** ED18 */ modo?: 'despachar' | 'comprar' }[];
+      /** EF4 — true: lo que el almacén no alcance va a compra; false: queda pendiente en la requisición. */
+      faltante_a_compra: boolean;
     },
   ): Promise<AprobacionRequisicionResultado> {
     const { data, error } = await this.supabase.client.rpc('aprobar_requisicion', {
@@ -199,6 +201,7 @@ export class SolicitudesMaterialService {
       p_responsable_id: payload.responsable_id ?? null,
       p_observaciones: payload.observaciones,
       p_items: payload.items,
+      p_faltante_a_compra: payload.faltante_a_compra,
     });
 
     if (error) throw new Error(error.message);
@@ -219,6 +222,10 @@ export class SolicitudesMaterialService {
       a_compra_total: Number(r.a_compra_total ?? 0),
       renglones_comprar: Number(r.renglones_comprar ?? 0),
       renglones_despachar: Number(r.renglones_despachar ?? 0),
+      faltante_a_compra: r.faltante_a_compra ?? true,
+      a_compra: r.a_compra ?? [],
+      pendiente: r.pendiente ?? [],
+      pendiente_total: Number(r.pendiente_total ?? 0),
     };
   }
 

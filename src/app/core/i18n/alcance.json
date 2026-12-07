@@ -499,6 +499,9 @@
     "rrhh/contratos": {
       "enforce": true
     },
+    "rrhh/dotacion": {
+      "enforce": true
+    },
     "rrhh/empleados": {
       "enforce": true
     },

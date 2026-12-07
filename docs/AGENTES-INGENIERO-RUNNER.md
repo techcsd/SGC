@@ -68,7 +68,7 @@ Todo en GitHub → Settings del repo `techcsd/SGC` (y los mismos nombres en csd-
 | `AGENTE_INGENIERO_GITHUB_TOKEN` | PAT fine-grained de una cuenta **bot** (no la tuya): *Contents RW, Pull requests RW, Issues RW (etiquetas), Metadata R*; **sin** permiso *Workflows*; limitado a los repos SGC (y csd-app) |
 | `SUPABASE_CSD_CONSTRUCTORA_TOKEN` (opcional) | Token de gestión para `apply-migration --env dev`. Ojo: los tokens de Supabase son **de cuenta, no de proyecto** → usar una cuenta/miembro con acceso **solo** al proyecto dev |
 | `SUPABASE_PROJECT_REF_DEV` (opcional) | ref del proyecto dev (`fzfrnrvndzrjwyvdpkgg`) |
-| `VERCEL_TOKEN_AGENTES` (opcional) | Token de Vercel limitado al proyecto, solo lectura de despliegues |
+| `VERCEL_TOKEN_AGENTES` (opcional) | Token de Vercel para verificar que el deployment esté listo. **Ojo:** los tokens de Vercel son de **equipo** (acotados al team, no al proyecto) y **no existe uno de solo lectura**: tratarlo como credencial con acceso a todo el team; sin él el workflow solo verifica el health |
 
 **Secrets de `agentes-prod`**: `AGENTE_PROMOCION_GITHUB_TOKEN` (mismo tipo de PAT bot, puede mergear a `main`), `SUPABASE_URL_DEV` y `SUPABASE_SERVICE_ROLE_KEY_DEV` (**los mismos de dev**; las RPC `ing_*` están en dev y un Environment no hereda secrets de otro), `SUPABASE_CSD_CONSTRUCTORA_TOKEN` + `SUPABASE_PROJECT_REF_PROD` (migraciones aditivas a prod; si no se cargan, las tareas con migración se detienen en dev), `VERCEL_TOKEN_AGENTES`, `ERRORES_CONTEO_TOKEN` (si aplica).
 
