@@ -1,3 +1,4 @@
+import { OdooStockRefrescoService } from './odoo-stock-refresco.service';
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from '../../app/core/services/supabase.service';
 import {
@@ -29,6 +30,7 @@ const SELECT_QUERY =
 export class SolicitudesMaterialService {
   private supabase = inject(SupabaseService);
   private notificaciones = inject(NotificacionesService);
+  private refrescoStock = inject(OdooStockRefrescoService);
 
   /**
    * BF6 — directorio de usuarios (nombre + roles) para resolver el solicitante de
@@ -193,6 +195,8 @@ export class SolicitudesMaterialService {
       faltante_a_compra: boolean;
     },
   ): Promise<AprobacionRequisicionResultado> {
+    // EG7 — Odoo manda: se refresca la cantidad real de estos artículos antes de validar (best-effort, no bloquea).
+    await this.refrescoStock.refrescar(payload.bodega_id, payload.items.filter((i) => i.modo !== 'comprar').map((i) => i.articulo_id));
     const { data, error } = await this.supabase.client.rpc('aprobar_requisicion', {
       p_solicitud_id: id,
       p_bodega_id: payload.bodega_id,

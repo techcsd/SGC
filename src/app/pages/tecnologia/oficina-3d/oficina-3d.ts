@@ -23,6 +23,8 @@ import { presentarError } from '../../../../shared/utils/friendly-error.util';
 import { ING_ESTADO_LABEL } from '../../../../shared/utils/ingeniero.util';
 import { ErrorState } from '../../../../shared/ui/error-state/error-state';
 import { Icon } from '../../../../shared/ui/icon/icon';
+import { PreguntaAgentes } from '../../../../shared/components/pregunta-agentes/pregunta-agentes';
+import { ResumenDiaAgentes } from '../../../../shared/components/resumen-dia-agentes/resumen-dia-agentes';
 import { Oficina3dService } from './oficina-3d.service';
 import { arrancaEn3D, detectarCapacidad } from './oficina-3d.capacidad';
 import type { EscenaHandle, TextosEscena } from './oficina-3d.escena';
@@ -53,11 +55,12 @@ const TAREA_TERMINAL = ['rechazada', 'revertida', 'en_prod'];
  */
 @Component({
   selector: 'app-oficina-3d',
-  imports: [TranslatePipe, ErrorState, Icon, RouterLink],
+  imports: [TranslatePipe, ErrorState, Icon, RouterLink, ResumenDiaAgentes, PreguntaAgentes],
   templateUrl: './oficina-3d.html',
   styleUrl: './oficina-3d.scss',
   encapsulation: ViewEncapsulation.None, // las etiquetas flotantes de three.js se crean fuera de la plantilla
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'alTeclado($event)' },
 })
 export class Oficina3d implements OnInit, OnDestroy {
   protected svc = inject(Oficina3dService);
@@ -87,7 +90,22 @@ export class Oficina3d implements OnInit, OnDestroy {
   readonly etiquetaTarea = (estado: string): string => this.i18n.t((ING_ESTADO_LABEL as Record<string, string>)[estado] ?? estado);
 
   readonly capacidad = detectarCapacidad();
-  modo = signal<ModoVista>(arrancaEn3D(this.capacidad) ? '3d' : 'lista');
+  /** EG10 — la vista elegida (3D o lista) se recuerda por persona y oficina. */
+  private claveVista = () => `oficina_vista:${this.user.profile()?.id ?? 'anon'}:${this.ambito}`;
+  private vistaGuardada(): ModoVista | null {
+    try {
+      const v = localStorage.getItem(this.claveVista());
+      return v === '3d' || v === 'lista' ? v : null;
+    } catch { return null; }
+  }
+  modo = signal<ModoVista>(
+    (() => {
+      const guardada = this.vistaGuardada();
+      if (guardada === 'lista') return 'lista';
+      if (guardada === '3d' && this.capacidad.webgl) return '3d';
+      return arrancaEn3D(this.capacidad) ? '3d' : 'lista';
+    })(),
+  );
   noche = signal(false);
   sombras = signal(true);
   particulas = signal(true);
@@ -152,6 +170,9 @@ export class Oficina3d implements OnInit, OnDestroy {
   });
   /** Hallazgos de hoy de los agentes de esta oficina (lista de respaldo). */
   hallazgosHoyAmbito = computed(() => this.svc.hallazgosHoy().filter((h) => this.ids().has(h.agente_id)));
+  /** EG9 — hallazgos abiertos de los agentes de esta oficina, para el Resumen del día. */
+  hallazgosAbiertosAmbito = computed(() => this.svc.hallazgosAbiertos().filter((h) => this.ids().has(h.agente_id)));
+  usuarioId = computed(() => this.user.profile()?.id ?? null);
   informeLineas = computed(() => (this.svc.informeAmbito()?.contenido_md ?? '').split('\n').map((l) => l.replace(/^#+\s*/, '').trim()).filter(Boolean));
   esperaMs = (ev: { creado_en: string } | null): number | null => (ev ? this.ahora() - Date.parse(ev.creado_en) : null);
   mesaItems = computed(() => {
@@ -375,6 +396,30 @@ export class Oficina3d implements OnInit, OnDestroy {
   alternarVista(): void {
     this.errorEscena.set(false);
     this.modo.update((m) => (m === '3d' ? 'lista' : '3d'));
+    try { localStorage.setItem(this.claveVista(), this.modo()); } catch { /* sin storage */ }
+  }
+  /** EG10 — «Reintentar 3D» cuando la escena falló y cayó a lista. */
+  reintentar3D(): void {
+    this.errorEscena.set(false);
+    this.modo.set('3d');
+  }
+  /** EG10 — «Reintentar» conexión en vivo. */
+  reintentarConexion(): void {
+    this.svc.reintentarConexion();
+  }
+  /** EG10 — ←/→ pasan de agente en el panel; Esc lo cierra. */
+  alTeclado(ev: KeyboardEvent): void {
+    const t = ev.target as HTMLElement | null;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (ev.key === 'Escape' && this.seleccion()) { this.cerrarPanel(); return; }
+    if ((ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && this.seleccion() && !this.esMesa()) {
+      const ids = this.escritorios.map((e) => e.id);
+      const i = ids.indexOf(this.seleccion() as string);
+      if (i < 0) return;
+      const sig = ids[(i + (ev.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length];
+      ev.preventDefault();
+      this.seleccionar(sig);
+    }
   }
   alternarNoche(): void {
     this.noche.update((v) => !v);

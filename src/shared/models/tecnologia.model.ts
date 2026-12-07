@@ -164,6 +164,11 @@ export interface TecCotizacion {
   /** EA1 — proveedor del directorio (null = solo texto libre en `proveedor`). */
   proveedor_id?: string | null;
   notas: string | null;
+  /** EG2 — texto que leyó la IA del documento, número, vigencia y condiciones de la oferta. */
+  detalle_texto?: string | null;
+  numero?: string | null;
+  vigencia?: string | null;
+  condiciones?: string | null;
   creado_por: string | null;
   created_at: string;
   updated_at: string;
@@ -180,6 +185,13 @@ export interface TecCotizacionFormData {
   itbis: number | null;
   total: number | null;
   notas: string | null;
+  /** EG3 — proveedor del directorio elegido en el selector (null = emparejar por nombre en el servidor). */
+  proveedor_id?: string | null;
+  /** EG2 */
+  detalle_texto?: string | null;
+  numero?: string | null;
+  vigencia?: string | null;
+  condiciones?: string | null;
 }
 
 /** AL1 — tipo administrable del inventario tecnológico (catálogo tec_equipo_tipos). */

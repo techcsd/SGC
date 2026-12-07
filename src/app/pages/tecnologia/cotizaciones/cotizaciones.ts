@@ -7,12 +7,20 @@ import { UserService } from '../../../core/services/user.service';
 import { TecnologiaService, LeerCotizacionResultado } from '../../../../shared/services/tecnologia.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { TecCotizacion, TecEquipo, TecCompraOpcion } from '../../../../shared/models/tecnologia.model';
+import { TecProveedorCategoria } from '../../../../shared/models/tec-proveedor.model';
 import { LecturaCotizacionArticulo } from '../../../../shared/models/solicitud.model';
 import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawer';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { FileUpload } from '../../../../shared/ui/file-upload/file-upload';
-import { formatTimestampDisplay } from '../../../../shared/utils/fecha.util';
+import { formatFechaDisplay } from '../../../../shared/utils/fecha.util';
+import {
+  CotizacionFormValores, ProveedorOpcion, buscarProveedorPorNombre, montosNoCuadran, valoresDesdeLectura,
+} from '../../../../shared/utils/cotizacion-lectura.util';
+import { LecturaCotizacion } from '../../../../shared/models/solicitud.model';
+import { TecProveedorForm, TecProveedorFormSalida } from '../proveedores/proveedor-form/proveedor-form';
+import { TecProveedorSelector, ProveedorElegido } from './proveedor-selector/proveedor-selector';
+import { TecCompraRealizada } from '../compras/compra-realizada/compra-realizada';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 
@@ -20,7 +28,7 @@ type Filtro = 'all' | 'sin_vincular' | 'con_compra' | 'con_equipo';
 
 @Component({
   selector: 'app-tec-cotizaciones',
-  imports: [ReactiveFormsModule, RouterLink, FormDrawer, Skeleton, Icon, FileUpload, DecimalPipe, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, FormDrawer, Skeleton, Icon, FileUpload, DecimalPipe, TranslatePipe, TecProveedorForm, TecProveedorSelector, TecCompraRealizada],
   templateUrl: './cotizaciones.html',
   styleUrl: './cotizaciones.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +42,8 @@ export class TecCotizaciones implements OnInit {
   private user = inject(UserService);
   protected i18n = inject(I18nService);
 
-  formatTimestamp = formatTimestampDisplay;
+  // EG-H1 — `fecha` es un date (YYYY-MM-DD): formatFechaDisplay, no el de timestamps (restaba un día en RD).
+  formatFecha = formatFechaDisplay;
 
   cotizaciones = signal<TecCotizacion[]>([]);
   loading = signal(true);
@@ -51,7 +60,8 @@ export class TecCotizaciones implements OnInit {
       if (f === 'con_compra' && (c.compras ?? []).length === 0) return false;
       if (f === 'con_equipo' && (c.equipos ?? []).length === 0) return false;
       if (!q) return true;
-      return c.titulo.toLowerCase().includes(q) || (c.proveedor ?? '').toLowerCase().includes(q);
+      return c.titulo.toLowerCase().includes(q) || (c.proveedor ?? '').toLowerCase().includes(q)
+        || (c.numero ?? '').toLowerCase().includes(q) || (c.detalle_texto ?? '').toLowerCase().includes(q);
     });
   });
   conteo(f: Filtro): number {
@@ -70,6 +80,13 @@ export class TecCotizaciones implements OnInit {
   leyendoArchivo = signal(false);
   archivoPendiente = signal<File | null>(null);
   lecturaIA = signal<LeerCotizacionResultado | null>(null);
+  // EG3 — proveedor elegido en el selector (id del directorio) y catálogo para emparejar.
+  proveedoresCatalogo = signal<ProveedorOpcion[]>([]);
+  proveedorIdCrear = signal<string | null>(null);
+  proveedorIdEdicion = signal<string | null>(null);
+  puedeOperarProveedores = computed(() => this.user.puedeOperarSubmodulo('tecnologia.proveedores'));
+  puedeAgregarUbicacion = computed(() => this.user.hasRole('admin') || this.user.hasModulo('proyectos') || this.puedeOperarProveedores());
+  categoriasProveedor = signal<TecProveedorCategoria[]>([]);
 
   form = new FormGroup({
     titulo: new FormControl<string>('', { nonNullable: true }),
@@ -80,6 +97,10 @@ export class TecCotizaciones implements OnInit {
     itbis: new FormControl<number | null>(null),
     total: new FormControl<number | null>(null),
     notas: new FormControl<string | null>(null),
+    numero: new FormControl<string | null>(null),
+    vigencia: new FormControl<string | null>(null),
+    condiciones: new FormControl<string | null>(null),
+    detalle_texto: new FormControl<string | null>(null),
   });
 
   // ── Detalle ──────────────────────────────────────────────────────────────
@@ -100,6 +121,10 @@ export class TecCotizaciones implements OnInit {
     itbis: new FormControl<number | null>(null),
     total: new FormControl<number | null>(null),
     notas: new FormControl<string | null>(null),
+    numero: new FormControl<string | null>(null),
+    vigencia: new FormControl<string | null>(null),
+    condiciones: new FormControl<string | null>(null),
+    detalle_texto: new FormControl<string | null>(null),
   });
 
   equiposFiltrados = computed(() => {
@@ -138,18 +163,23 @@ export class TecCotizaciones implements OnInit {
       this.loading.set(false);
     }
   }
+  /** EG4 — los tres catálogos en paralelo (antes iban en serie); ninguno bloquea la pantalla. */
   private async cargarCatalogos() {
-    try {
-      this.equiposCatalogo.set(await this.tecnologia.getEquipos());
-    } catch { /* best-effort */ }
-    try {
-      this.comprasOpciones.set(await this.tecnologia.getComprasTecOpciones());
-    } catch { /* best-effort */ }
+    const [eq, co, pr] = await Promise.allSettled([
+      this.tecnologia.getEquipos(),
+      this.tecnologia.getComprasTecOpciones(),
+      this.proveedoresSvc.buscar('', false),
+    ]);
+    if (eq.status === 'fulfilled') this.equiposCatalogo.set(eq.value);
+    if (co.status === 'fulfilled') this.comprasOpciones.set(co.value);
+    // Sin permiso de ver proveedores el selector queda como texto libre (el servidor empareja por nombre).
+    if (pr.status === 'fulfilled') this.proveedoresCatalogo.set(pr.value.map((p) => ({ id: p.id, nombre: p.nombre, nombre_comercial: p.nombre_comercial })));
   }
 
   // ── Crear ──────────────────────────────────────────────────────────────
   abrirCrear() {
-    this.form.reset({ titulo: '', proveedor: null, fecha: null, moneda: 'DOP', subtotal: null, itbis: null, total: null, notas: null });
+    this.form.reset({ titulo: '', proveedor: null, fecha: null, moneda: 'DOP', subtotal: null, itbis: null, total: null, notas: null, numero: null, vigencia: null, condiciones: null, detalle_texto: null });
+    this.proveedorIdCrear.set(null);
     this.archivoPendiente.set(null);
     this.lecturaIA.set(null);
     this.createOpen.set(true);
@@ -167,16 +197,11 @@ export class TecCotizaciones implements OnInit {
       const res = await this.tecnologia.leerCotizacion(file);
       this.lecturaIA.set(res);
       if (res.ok && res.lectura) {
-        const l = res.lectura as { titulo?: string; proveedor?: string; fecha?: string; moneda?: 'DOP' | 'USD'; subtotal?: number; itbis?: number; total?: number };
-        this.form.patchValue({
-          titulo: l.titulo || this.form.getRawValue().titulo || file.name,
-          proveedor: l.proveedor ?? this.form.getRawValue().proveedor,
-          fecha: l.fecha ?? this.form.getRawValue().fecha,
-          moneda: l.moneda ?? this.form.getRawValue().moneda,
-          subtotal: l.subtotal ?? this.form.getRawValue().subtotal,
-          itbis: l.itbis ?? this.form.getRawValue().itbis,
-          total: l.total ?? this.form.getRawValue().total,
-        });
+        const { valores, proveedor } = valoresDesdeLectura(
+          res.lectura as LecturaCotizacion, this.form.getRawValue() as CotizacionFormValores, file.name, this.proveedoresCatalogo(),
+        );
+        this.form.patchValue(valores);
+        this.proveedorIdCrear.set(proveedor?.id ?? null);
       }
     } catch {
       // Nunca bloquea: el usuario llena a mano (DZ-07).
@@ -200,7 +225,10 @@ export class TecCotizaciones implements OnInit {
       const archivo = this.archivoPendiente();
       const lectura = this.lecturaIA();
       await this.tecnologia.crearCotizacion(
-        { titulo: v.titulo, proveedor: v.proveedor, fecha: v.fecha, moneda: v.moneda, subtotal: v.subtotal, itbis: v.itbis, total: v.total, notas: v.notas },
+        {
+          titulo: v.titulo, proveedor: v.proveedor, fecha: v.fecha, moneda: v.moneda, subtotal: v.subtotal, itbis: v.itbis, total: v.total, notas: v.notas,
+          proveedor_id: this.proveedorIdCrear(), detalle_texto: v.detalle_texto, numero: v.numero, vigencia: v.vigencia, condiciones: v.condiciones,
+        },
         archivo ? { file: archivo, lectura: lectura?.lectura ?? null, lecturaCostoUsd: lectura?.costo_usd ?? null } : undefined,
       );
       this.toast.success(this.i18n.t('Cotización guardada'));
@@ -213,13 +241,52 @@ export class TecCotizaciones implements OnInit {
     }
   }
 
-  // ── EA1 — «¿Crear proveedor “X”?» ─────────────────────────────────────────
-  // Solo quien OPERA proveedores (server: tec_proveedor_crear_desde_cotizacion). Crea o reutiliza por nombre normalizado.
+  // ── EG5 — «Registrar como compra ya hecha» desde el detalle de una cotización ──
+  registrarCompraOpen = signal(false);
+  puedeRegistrarCompra = computed(() => this.user.hasRole('admin') || this.user.puedeOperarSubmodulo('tecnologia.compras'));
+  abrirRegistrarCompra() {
+    this.registrarCompraOpen.set(true);
+  }
+  cerrarRegistrarCompra() {
+    this.registrarCompraOpen.set(false);
+  }
+  async alRegistrarCompra(compraId: string) {
+    this.registrarCompraOpen.set(false);
+    this.detailOpen.set(false);
+    void this.router.navigate(['/tecnologia/compras'], { queryParams: { id: compraId } });
+  }
+
+  // ── EG3 — proveedor: vincular el existente o crear uno nuevo ─────────────────────────────────
+  // Solo quien OPERA proveedores (server: tec_proveedor_vincular / tec_proveedor_crear_desde_cotizacion).
   creandoProveedor = signal(false);
-  puedeCrearProveedor = computed(() => {
+  /** Proveedor del directorio que YA existe con ese nombre: si hay uno, se ofrece vincular, nunca «crear». */
+  proveedorExistente = computed(() => {
     const c = this.detail();
-    return !!c && !c.proveedor_id && !!(c.proveedor ?? '').trim() && this.user.puedeOperarSubmodulo('tecnologia.proveedores');
+    if (!c || c.proveedor_id) return null;
+    return buscarProveedorPorNombre(this.proveedoresCatalogo(), c.proveedor);
   });
+  private tieneTextoProveedor = computed(() => {
+    const c = this.detail();
+    return !!c && !c.proveedor_id && !!(c.proveedor ?? '').trim();
+  });
+  puedeVincularProveedor = computed(() => this.tieneTextoProveedor() && !!this.proveedorExistente() && this.puedeOperarProveedores());
+  puedeCrearProveedor = computed(() => this.tieneTextoProveedor() && !this.proveedorExistente() && this.puedeOperarProveedores());
+
+  async vincularProveedorExistente() {
+    const c = this.detail();
+    const p = this.proveedorExistente();
+    if (!c || !p) return;
+    this.creandoProveedor.set(true);
+    try {
+      await this.proveedoresSvc.vincular(p.id, { cotizacionId: c.id });
+      this.toast.success(this.i18n.t('Proveedor vinculado'));
+      await this.refrescarDetalle(c.id);
+    } catch (e: unknown) {
+      this.toast.errorFrom(e, this.i18n.t('No se pudo vincular el proveedor'));
+    } finally {
+      this.creandoProveedor.set(false);
+    }
+  }
   async crearProveedorDesdeCotizacion() {
     const c = this.detail();
     if (!c) return;
@@ -233,6 +300,60 @@ export class TecCotizaciones implements OnInit {
       this.toast.errorFrom(e, this.i18n.t('No se pudo crear el proveedor'));
     } finally {
       this.creandoProveedor.set(false);
+    }
+  }
+
+  // Selector de proveedor (alta y edición) + «Nuevo proveedor…» con el formulario único de Proveedores.
+  elegirProveedorCrear(e: ProveedorElegido) {
+    this.form.patchValue({ proveedor: e.nombre });
+    this.proveedorIdCrear.set(e.id);
+  }
+  elegirProveedorEdicion(e: ProveedorElegido) {
+    this.editForm.patchValue({ proveedor: e.nombre });
+    this.proveedorIdEdicion.set(e.id);
+  }
+  nuevoProveedorDestino = signal<'crear' | 'editar' | null>(null);
+  nuevoProveedorNombre = signal('');
+  guardandoProveedor = signal(false);
+  async abrirNuevoProveedor(destino: 'crear' | 'editar', nombre: string) {
+    this.nuevoProveedorNombre.set(nombre);
+    this.nuevoProveedorDestino.set(destino);
+    if (this.categoriasProveedor().length === 0) {
+      try { this.categoriasProveedor.set(await this.proveedoresSvc.getCategorias()); } catch { /* el formulario funciona sin categorías */ }
+    }
+  }
+  cerrarNuevoProveedor() {
+    this.nuevoProveedorDestino.set(null);
+  }
+  async guardarNuevoProveedor(sal: TecProveedorFormSalida) {
+    const destino = this.nuevoProveedorDestino();
+    this.guardandoProveedor.set(true);
+    try {
+      const id = await this.proveedoresSvc.crearProveedorConContacto(sal.datos, sal.contacto);
+      const op: ProveedorOpcion = { id, nombre: sal.datos.nombre, nombre_comercial: sal.datos.nombre_comercial };
+      this.proveedoresCatalogo.update((l) => [...l, op]);
+      if (destino === 'editar') this.elegirProveedorEdicion({ nombre: op.nombre, id });
+      else this.elegirProveedorCrear({ nombre: op.nombre, id });
+      this.toast.success(this.i18n.t('Proveedor creado'));
+      this.nuevoProveedorDestino.set(null);
+    } catch (e: unknown) {
+      this.toast.errorFrom(e, this.i18n.t('No se pudo crear el proveedor'));
+    } finally {
+      this.guardandoProveedor.set(false);
+    }
+  }
+
+  /** «Los montos no cuadran: revisa» — subtotal + ITBIS vs total (±1). */
+  montosCrear(): boolean { return montosNoCuadran(this.form.getRawValue()) === true; }
+  montosEdicion(): boolean { return montosNoCuadran(this.editForm.getRawValue()) === true; }
+
+  async copiarTextoLeido(texto: string | null | undefined) {
+    if (!texto) return;
+    try {
+      await navigator.clipboard.writeText(texto);
+      this.toast.success(this.i18n.t('Texto copiado'));
+    } catch {
+      this.toast.error(this.i18n.t('No se pudo copiar'));
     }
   }
 
@@ -319,7 +440,9 @@ export class TecCotizaciones implements OnInit {
     this.editForm.reset({
       titulo: c.titulo, proveedor: c.proveedor, fecha: c.fecha, moneda: c.moneda,
       subtotal: c.subtotal, itbis: c.itbis, total: c.total, notas: c.notas,
+      numero: c.numero ?? null, vigencia: c.vigencia ?? null, condiciones: c.condiciones ?? null, detalle_texto: c.detalle_texto ?? null,
     });
+    this.proveedorIdEdicion.set(c.proveedor_id ?? null);
     this.editando.set(true);
   }
   cancelarEdicion() {
@@ -338,6 +461,8 @@ export class TecCotizaciones implements OnInit {
       await this.tecnologia.actualizarCotizacion(c.id, {
         titulo: v.titulo, proveedor: v.proveedor, fecha: v.fecha, moneda: v.moneda,
         subtotal: v.subtotal, itbis: v.itbis, total: v.total, notas: v.notas,
+        proveedor_id: this.proveedorIdEdicion(), detalle_texto: v.detalle_texto ?? '', numero: v.numero ?? '',
+        vigencia: v.vigencia ?? '', condiciones: v.condiciones ?? '',
       });
       this.editando.set(false);
       await this.refrescarDetalle(c.id);

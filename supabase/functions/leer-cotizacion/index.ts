@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
+import { verificarMontos } from "../_shared/cotizacion-montos.ts";
 
 // ============================================================================
 // CQ1 — Lectura automática de la COTIZACIÓN de una compra tecnológica (PDF o
@@ -15,9 +16,13 @@ import { envRequerido } from "../_shared/env.ts";
 //   Entrada (POST, JWT del usuario):
 //     { archivo: { data: '<base64>', mime: 'application/pdf'|'image/jpeg'|'image/png'|'image/webp' } }
 //   Salida:
-//     { ok, lectura: { proveedor, fecha, moneda, articulos: [{descripcion,
-//                      cantidad, unidad, precio}], itbis, total },
+//     { ok, lectura: { titulo, proveedor, numero, fecha, vigencia, moneda,
+//                      articulos: [{descripcion, cantidad, unidad, precio}],
+//                      subtotal, itbis, total, condiciones, texto_detalle,
+//                      subtotal_calculado, cuadra },
 //       confianza: { <campo>: 0..1 }, modelo, costo_usd }
+//   EG2 — además: título corto, nº de cotización, vigencia, condiciones, la transcripción
+//   ordenada del documento (`texto_detalle`) y la verificación aritmética del servidor.
 //
 //   Secrets: ANTHROPIC_API_KEY (obligatorio) · LEER_COTIZACION_MODEL (opcional).
 // ============================================================================
@@ -42,21 +47,34 @@ const SYSTEM = `Eres un extractor de datos de cotizaciones de proveedores (compr
 Lees un PDF o una foto de una cotización y devuelves SOLO un objeto JSON válido, sin texto adicional, sin markdown.
 Formato EXACTO:
 {
+  "titulo": string|null,
   "proveedor": string|null,
+  "numero": string|null,
   "fecha": "YYYY-MM-DD"|null,
+  "vigencia": string|null,
   "moneda": string|null,
   "articulos": [ { "descripcion": string, "cantidad": number|null, "unidad": string|null, "precio": number|null } ],
+  "subtotal": number|null,
   "itbis": number|null,
   "total": number|null,
+  "condiciones": string|null,
+  "texto_detalle": string|null,
   "confianza": { "<campo>": number }
 }
 Reglas:
+- "titulo": una frase corta y descriptiva de QUÉ se cotiza, con el proveedor al inicio (ej. "Endapa — 3 AP Ubiquiti + gateway + cableado"). NUNCA el nombre del archivo.
+- "numero": el número o código de la cotización tal como aparece (ej. "COT-2026-0153"). null si no hay.
+- "vigencia": validez de la oferta (ej. "15 días", "válida hasta 30/10/2026"). null si no aparece.
+- "condiciones": forma de pago, tiempo de entrega, garantía y otras condiciones, en una o dos frases. null si no aparecen.
 - "articulos" es la lista de renglones/líneas de la cotización (cada producto o servicio cotizado).
 - "precio" es el precio UNITARIO de ese renglón (no el subtotal de la línea), en la moneda de la cotización.
+- "subtotal" es el subtotal ANTES de impuestos tal como lo imprime el documento (null si no aparece).
+- Fechas en formato día/mes/año del documento: conviértelas a YYYY-MM-DD respetando ese orden (ej. 20/10/2026 → 2026-10-20).
 - Números con punto decimal, sin separador de miles, sin símbolos de moneda.
 - moneda: usa "DOP", "USD" u otro código ISO si se identifica; si no, null.
+- "texto_detalle": transcripción ORDENADA y legible del documento en texto plano: encabezado (proveedor, cliente, número, fecha), cada renglón en su línea (cantidad × descripción — precio — importe), subtotal, ITBIS, total, y las notas/condiciones. Sin inventar nada que no esté en el documento.
 - Si un campo no se ve o no aplica, ponlo en null (o [] para articulos) y su confianza en 0.
-- "confianza" es 0..1 por cada campo de NIVEL SUPERIOR que SÍ leíste (proveedor, fecha, itbis, total, articulos).
+- "confianza" es 0..1 por cada campo de NIVEL SUPERIOR que SÍ leíste (proveedor, fecha, subtotal, itbis, total, articulos).
 - NO inventes artículos ni precios. Si dudas de un renglón, igual inclúyelo pero baja la confianza de "articulos".`;
 
 async function leerParametro(svc: Any, clave: string, def: number): Promise<number> {
@@ -125,16 +143,16 @@ Deno.serve(async (req) => {
     esPdf
       ? { type: "document", source: { type: "base64", media_type: "application/pdf", data } }
       : { type: "image", source: { type: "base64", media_type: mime, data } },
-    { type: "text", text: "Lee esta cotización de un proveedor y devuelve SOLO el JSON con proveedor, fecha, moneda, artículos, itbis, total y su confianza." },
+    { type: "text", text: "Lee esta cotización de un proveedor y devuelve SOLO el JSON con título, proveedor, número, fecha, vigencia, moneda, artículos, subtotal, itbis, total, condiciones, texto_detalle y su confianza." },
   ];
 
   let anthRes: Response;
   try {
     anthRes = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      signal: AbortSignal.timeout(45_000), // DX1: sin límite, Supabase cortaba sin CORS
+      signal: AbortSignal.timeout(55_000), // DX1: sin límite, Supabase cortaba sin CORS (EG2: 55 s por la transcripción)
       headers: { "x-api-key": ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 2048, system: SYSTEM, messages: [{ role: "user", content }] }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 4096, system: SYSTEM, messages: [{ role: "user", content }] }),
     });
   } catch (_e) {
     return json({ ok: false, error: "No se pudo leer la cotización (red)." }, 502);
@@ -172,5 +190,6 @@ Deno.serve(async (req) => {
   const confianza = lectura.confianza ?? {};
   delete lectura.confianza;
   if (!Array.isArray(lectura.articulos)) lectura.articulos = [];
+  Object.assign(lectura, verificarMontos(lectura));
   return json({ ok: true, lectura, confianza, modelo: MODEL, costo_usd: costoUsd });
 });

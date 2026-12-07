@@ -64,6 +64,7 @@
         <label for="obra">{{ 'Obra *' | t }}</label>
         <select id="obra" formControlName="proyecto_id">
           <option [value]="''" disabled>{{ 'Seleccionar obra…' | t }}</option>
+          @if (cargandoCatalogos()) { <option disabled value="">{{ 'Cargando…' | t }}</option> }
           @for (o of obras(); track o.id) { <option [value]="o.id">{{ o.nombre }}</option> }
         </select>
         <!-- BO6 (§E-5) — avisa (no bloquea) si la obra es de prueba: el trabajador
@@ -78,6 +79,7 @@
         <label for="cargo">{{ 'Cargo' | t }}</label>
         <select id="cargo" formControlName="cargo_id">
           <option [value]="''">{{ 'Sin cargo' | t }}</option>
+          @if (cargandoCatalogos()) { <option disabled value="">{{ 'Cargando…' | t }}</option> }
           @for (c of cargos(); track c.id) { <option [value]="c.id">{{ c.nombre }} ({{ c.codigo }})</option> }
         </select>
       </div>

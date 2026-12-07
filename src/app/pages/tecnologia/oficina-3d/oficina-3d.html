@@ -14,8 +14,11 @@
   <div class="of3d__barra" role="toolbar" [attr.aria-label]="'Controles de la oficina' | t">
     <span class="of3d__chip" [class.of3d__chip--ok]="svc.conectado()" [class.of3d__chip--mal]="!svc.conectado()" role="status">
       <span class="of3d__punto" aria-hidden="true"></span>
-      {{ (svc.conectado() ? 'En vivo' : 'Reconectando…') | t }}
+      {{ (svc.conectado() ? 'En vivo' : 'Actualizando cada 30 s') | t }}
     </span>
+    @if (!svc.conectado()) {
+      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="reintentarConexion()">{{ 'Reintentar' | t }}</button>
+    }
     @if (svc.pausaTotal()) {
       <span class="of3d__chip of3d__chip--mal" role="status">{{ 'Pausa total activa (interruptor global)' | t }}</span>
     }
@@ -43,7 +46,9 @@
     <p class="of3d__aviso" role="note">{{ motivo }}</p>
   }
   @if (errorEscena()) {
-    <p class="of3d__aviso of3d__aviso--mal" role="alert">{{ 'No se pudo abrir la escena 3D. Te mostramos la lista, que tiene lo mismo.' | t }}</p>
+    <p class="of3d__aviso of3d__aviso--mal" role="alert">{{ 'No se pudo abrir la escena 3D. Te mostramos la lista, que tiene lo mismo.' | t }}
+      <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="reintentar3D()">{{ 'Reintentar 3D' | t }}</button>
+    </p>
   }
 
   @if (svc.error()) {
@@ -100,18 +105,18 @@
           <div><strong>{{ tablero().prod }}</strong><span>{{ embudoEtiquetas[2] | t }}</span></div>
         </section>
 
+        <!-- EG11 — preguntar a los agentes desde la oficina (Compa con contexto del ámbito y del agente elegido) -->
+        <app-pregunta-agentes [ambito]="ambito" [agente]="vistaSel()?.agente ?? null" />
+
         @if (!esSistema) {
-          <!-- ED F9 — resumen del día y hallazgos de hoy (misma información que el 3D; fuente de verdad) -->
+          <!-- ED F9 / EG9 — resumen del día legible (desde los hallazgos abiertos) y hallazgos de hoy -->
           <section class="of3d__lista" [attr.aria-label]="'Resumen del día' | t">
-            <h2 class="of3d__h2">{{ 'Resumen del día' | t }}</h2>
-            @if (svc.informeAmbito(); as inf) {
-              <p class="of3d__muted">{{ 'Informe del' | t }} {{ inf.fecha }}</p>
-              @for (linea of informeLineas().slice(1); track $index) {
-                <p class="of3d__texto">{{ linea }}</p>
-              }
-            } @else {
-              <p class="of3d__muted">{{ 'Todavía no hay informe de hoy.' | t }}</p>
-            }
+            <app-resumen-dia-agentes
+              [hallazgos]="hallazgosAbiertosAmbito()"
+              [fecha]="svc.informeAmbito()?.fecha ?? null"
+              [respaldoMd]="svc.informeAmbito()?.contenido_md ?? null"
+              [ambito]="ambito"
+              [usuarioId]="usuarioId()" />
             <h2 class="of3d__h2">{{ 'Hallazgos de hoy' | t }}</h2>
             @if (!hallazgosHoyAmbito().length) {
               <p class="of3d__muted">{{ 'Sin hallazgos hoy' | t }}</p>

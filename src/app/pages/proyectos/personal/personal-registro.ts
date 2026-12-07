@@ -148,6 +148,9 @@ export class PersonalRegistro implements OnInit {
     return FOTOS_GUIA.every((g) => !!prev[g.tipo]);
   });
 
+  /** EG4 — los selectores de obra/cargo muestran «Cargando…» hasta que llegan los catálogos. */
+  cargandoCatalogos = signal(true);
+
   async ngOnInit() {
     try {
       const [obras, cargos, plantillas, empresa] = await Promise.all([
@@ -164,6 +167,8 @@ export class PersonalRegistro implements OnInit {
       this.proyectos.getObrasPruebaIds().then((ids) => this.esPruebaIds.set(new Set(ids)));
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : 'No se pudieron cargar los datos.');
+    } finally {
+      this.cargandoCatalogos.set(false);
     }
     const preObra = this.route.snapshot.queryParamMap.get('obra');
     if (preObra) this.form.patchValue({ proyecto_id: preObra });

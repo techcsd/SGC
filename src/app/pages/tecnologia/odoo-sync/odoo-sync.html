@@ -52,6 +52,10 @@
       }
     </select>
   </div>
+  <label class="filters-bar__check">
+    <input type="checkbox" [checked]="soloAtencion()" (change)="alternarSoloAtencion()" />
+    {{ 'Solo lo que necesita atención' | t }}
+  </label>
   @if (visiblesReintentables().length) {
     <button type="button" class="sgc-btn sgc-btn--secondary" [disabled]="!idsSeleccionados().length || reintentandoLote()" (click)="reintentarSeleccionados()">
       {{ (reintentandoLote() ? 'Reencolando…' : 'Reintentar seleccionados') | t }}

@@ -25,7 +25,8 @@
 }
 
 @if (cargando()) {
-  <div class="cn-skeleton sgc-card"></div>
+  <!-- EG4 — estado de carga visible (skeleton común), no un bloque gris -->
+  <app-skeleton variant="cards" [rows]="2" />
 } @else {
 
 <div class="cn-layout">
@@ -56,6 +57,9 @@
             <label for="cn-obra">{{ 'Obra (opcional)' | t }}</label>
             <select id="cn-obra" formControlName="proyectoId">
               <option [ngValue]="null">{{ 'Oficina central / ninguna' | t }}</option>
+              @if (catalogosCargando()) {
+                <option disabled [ngValue]="'__cargando__'">{{ 'Cargando obras…' | t }}</option>
+              }
               @for (p of proyectos(); track p.id) {
                 <option [ngValue]="p.id">{{ p.nombre }}</option>
               }
@@ -154,6 +158,36 @@
         [hint]="'o búscalo · el sistema lee proveedor, artículos y precios' | t"
         (add)="onCotizacionFiles($event)"
       />
+
+      <!-- EG5 — usar una cotización que ya está en la biblioteca de Cotizaciones -->
+      <button type="button" class="cn-cotizacion__elegir" (click)="alternarBiblioteca()" [attr.aria-expanded]="bibliotecaAbierta()">
+        {{ (bibliotecaAbierta() ? 'Cerrar la biblioteca' : 'Usar una cotización ya subida') | t }}
+      </button>
+      @if (bibliotecaAbierta()) {
+        <div class="sgc-field">
+          <label for="cn-bib-buscar">{{ 'Buscar en la biblioteca de cotizaciones' | t }}</label>
+          <input id="cn-bib-buscar" type="search" [value]="bibliotecaBusqueda()" (input)="bibliotecaBusqueda.set($any($event.target).value)"
+            [placeholder]="'Título, proveedor o número' | t" />
+        </div>
+        @if (cargandoBiblioteca()) {
+          <app-skeleton variant="list" [rows]="3" />
+        } @else if (bibliotecaFiltrada().length === 0) {
+          <p class="text-muted">{{ 'No hay cotizaciones con archivo en la biblioteca.' | t }}</p>
+        } @else {
+          <ul class="cn-cotizaciones">
+            @for (b of bibliotecaFiltrada(); track b.id) {
+              <li class="cn-cotizacion">
+                <span class="cn-cotizacion__icon" aria-hidden="true"><app-icon name="file-text" [size]="18" /></span>
+                <div class="cn-cotizacion__body">
+                  <span class="cn-cotizacion__nombre">{{ b.titulo }}</span>
+                  <span class="text-muted">{{ b.proveedor || ('Sin proveedor' | t) }}@if (b.total) { · {{ b.moneda === 'USD' ? 'US$' : 'RD$' }} {{ b.total | number: '1.2-2' }} }</span>
+                </div>
+                <button type="button" class="cn-cotizacion__elegir" [disabled]="usandoBiblioteca()" (click)="usarCotizacionDeBiblioteca(b)">{{ 'Usar esta' | t }}</button>
+              </li>
+            }
+          </ul>
+        }
+      }
 
       @if (cotizaciones().length > 0) {
         <ul class="cn-cotizaciones">

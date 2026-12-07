@@ -1,5 +1,4 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TecProveedoresService, enlaceCorreo, enlaceLlamar, enlaceWhatsapp } from '../../../../shared/services/tec-proveedores.service';
 import { ToastService } from '../../../../shared/services/toast.service';
@@ -7,10 +6,10 @@ import { UserService } from '../../../core/services/user.service';
 import {
   TecProveedorBusqueda,
   TecProveedorCategoria,
-  TecProveedorFormData,
   TecProveedorPorRevisar,
 } from '../../../../shared/models/tec-proveedor.model';
 import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawer';
+import { TecProveedorForm, TecProveedorFormSalida } from './proveedor-form/proveedor-form';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
@@ -22,7 +21,7 @@ const SUBMODULO = 'tecnologia.proveedores';
 /** EA1 — lista de proveedores de tecnología con buscador único («cerradura», «puertas», un contacto…). */
 @Component({
   selector: 'app-tec-proveedores',
-  imports: [ReactiveFormsModule, FormDrawer, Skeleton, Icon, TranslatePipe],
+  imports: [FormDrawer, TecProveedorForm, Skeleton, Icon, TranslatePipe],
   templateUrl: './proveedores.html',
   styleUrl: './proveedores.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,17 +51,8 @@ export class TecProveedores implements OnInit {
   // ── Alta ────────────────────────────────────────────────────────────────
   createOpen = signal(false);
   guardando = signal(false);
-  form = new FormGroup({
-    nombre: new FormControl<string>('', { nonNullable: true }),
-    nombre_comercial: new FormControl<string | null>(null),
-    rnc: new FormControl<string | null>(null),
-    categoria_id: new FormControl<string | null>(null),
-    servicio: new FormControl<string | null>(null),
-    etiquetas: new FormControl<string>('', { nonNullable: true }),
-    ciudad: new FormControl<string | null>(null),
-    web: new FormControl<string | null>(null),
-    notas: new FormControl<string | null>(null),
-  });
+  nombreInicial = signal('');
+  puedeAgregarUbicacion = computed(() => this.user.hasRole('admin') || this.user.hasModulo('proyectos') || this.puedeOperar());
 
   enlaceLlamar = enlaceLlamar;
   enlaceWhatsapp = enlaceWhatsapp;
@@ -142,36 +132,17 @@ export class TecProveedores implements OnInit {
 
   // ── Alta de proveedor ────────────────────────────────────────────────────
   abrirCrear(nombre = '') {
-    this.form.reset({ nombre, nombre_comercial: null, rnc: null, categoria_id: null, servicio: null, etiquetas: '', ciudad: null, web: null, notas: null });
+    this.nombreInicial.set(nombre);
     this.createOpen.set(true);
   }
   cerrarCrear() {
     this.createOpen.set(false);
   }
 
-  async guardar() {
-    const v = this.form.getRawValue();
-    if (!v.nombre.trim()) {
-      this.toast.error(this.i18n.t('El nombre es obligatorio'));
-      return;
-    }
-    const payload: TecProveedorFormData = {
-      nombre: v.nombre.trim(),
-      nombre_comercial: v.nombre_comercial?.trim() || null,
-      rnc: v.rnc?.trim() || null,
-      categoria_id: v.categoria_id || null,
-      servicio: v.servicio?.trim() || null,
-      etiquetas: v.etiquetas.split(',').map((e) => e.trim()).filter(Boolean),
-      direccion: null,
-      ciudad: v.ciudad?.trim() || null,
-      web: v.web?.trim() || null,
-      notas: v.notas?.trim() || null,
-      estado: 'activo',
-      valoracion: null,
-    };
+  async guardar(s: TecProveedorFormSalida) {
     this.guardando.set(true);
     try {
-      const id = await this.svc.crearProveedor(payload);
+      const id = await this.svc.crearProveedorConContacto(s.datos, s.contacto);
       this.toast.success(this.i18n.t('Proveedor creado'));
       this.createOpen.set(false);
       this.abrir(id);

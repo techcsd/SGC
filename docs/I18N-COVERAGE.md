@@ -3,11 +3,11 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (10902/10903 literales de 206 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (10997/10998 literales de 206 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
-| tecnologia/odoo-conciliacion | scope | 55 | 54 | 1 | 98% |
+| tecnologia/odoo-conciliacion | scope | 59 | 58 | 1 | 98% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
 | admin/almacenes-duplicados | enforce | 15 | 15 | 0 | 100% |
 | admin/animaciones | enforce | 33 | 33 | 0 | 100% |
@@ -93,7 +93,7 @@
 | flota/rendimiento-vehiculos | enforce | 19 | 19 | 0 | 100% |
 | flota/reporte-semanal | enforce | 56 | 56 | 0 | 100% |
 | flota/reportes | enforce | 35 | 35 | 0 | 100% |
-| flota/responsabilidad | enforce | 62 | 62 | 0 | 100% |
+| flota/responsabilidad | enforce | 63 | 63 | 0 | 100% |
 | flota/rutas | enforce | 97 | 97 | 0 | 100% |
 | flota/rutas-activas | enforce | 37 | 37 | 0 | 100% |
 | flota/seguimiento | enforce | 23 | 23 | 0 | 100% |
@@ -104,7 +104,7 @@
 | ingenieria/pagos | enforce | 68 | 68 | 0 | 100% |
 | instalar-app | scope | 6 | 6 | 0 | 100% |
 | inventario/activos | enforce | 70 | 70 | 0 | 100% |
-| inventario/ajuste-real | enforce | 31 | 31 | 0 | 100% |
+| inventario/ajuste-real | enforce | 32 | 32 | 0 | 100% |
 | inventario/almacen-inventario | enforce | 50 | 50 | 0 | 100% |
 | inventario/apertura | enforce | 38 | 38 | 0 | 100% |
 | inventario/articulos | enforce | 96 | 96 | 0 | 100% |
@@ -164,7 +164,7 @@
 | proyectos/historial | enforce | 15 | 15 | 0 | 100% |
 | proyectos/kpi | enforce | 27 | 27 | 0 | 100% |
 | proyectos/lista | enforce | 164 | 164 | 0 | 100% |
-| proyectos/personal | enforce | 315 | 315 | 0 | 100% |
+| proyectos/personal | enforce | 319 | 319 | 0 | 100% |
 | reuniones/reunion-ficha | enforce | 50 | 50 | 0 | 100% |
 | reuniones/reuniones-lista | enforce | 56 | 56 | 0 | 100% |
 | rrhh/activos | enforce | 41 | 41 | 0 | 100% |
@@ -188,9 +188,9 @@
 | tareas/historial | enforce | 13 | 13 | 0 | 100% |
 | tareas/mis-tareas | enforce | 6 | 6 | 0 | 100% |
 | tecnologia/apis-consumo | enforce | 35 | 35 | 0 | 100% |
-| tecnologia/compras | enforce | 81 | 81 | 0 | 100% |
+| tecnologia/compras | enforce | 128 | 128 | 0 | 100% |
 | tecnologia/consultas-compa | enforce | 23 | 23 | 0 | 100% |
-| tecnologia/cotizaciones | enforce | 82 | 82 | 0 | 100% |
+| tecnologia/cotizaciones | enforce | 109 | 109 | 0 | 100% |
 | tecnologia/design-system | enforce | 130 | 130 | 0 | 100% |
 | tecnologia/dev-notes | enforce | 77 | 77 | 0 | 100% |
 | tecnologia/envios-automaticos | enforce | 29 | 29 | 0 | 100% |
@@ -202,11 +202,11 @@
 | tecnologia/monitoreo | enforce | 65 | 65 | 0 | 100% |
 | tecnologia/odoo-fuente | scope | 7 | 7 | 0 | 100% |
 | tecnologia/odoo-homologacion | scope | 68 | 68 | 0 | 100% |
-| tecnologia/odoo-sync | enforce | 37 | 37 | 0 | 100% |
-| tecnologia/oficina-3d | enforce | 50 | 50 | 0 | 100% |
+| tecnologia/odoo-sync | enforce | 38 | 38 | 0 | 100% |
+| tecnologia/oficina-3d | enforce | 49 | 49 | 0 | 100% |
 | tecnologia/oficina-agentes | enforce | 93 | 93 | 0 | 100% |
 | tecnologia/outbox-atascados | enforce | 55 | 55 | 0 | 100% |
-| tecnologia/proveedores | scope | 177 | 177 | 0 | 100% |
+| tecnologia/proveedores | scope | 188 | 188 | 0 | 100% |
 | tecnologia/qa | enforce | 77 | 77 | 0 | 100% |
 | tecnologia/reportes-errores | enforce | 59 | 59 | 0 | 100% |
 | tecnologia/resumen-operaciones | enforce | 74 | 74 | 0 | 100% |

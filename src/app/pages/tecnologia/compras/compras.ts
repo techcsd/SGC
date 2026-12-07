@@ -9,7 +9,8 @@ import { UserService } from '../../../core/services/user.service';
 import { SolicitudCompra, SolicitudCompraEstado, SolicitudCompraAdjunto } from '../../../../shared/models/solicitud.model';
 import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawer';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
-import { formatTimestampDisplay } from '../../../../shared/utils/fecha.util';
+import { formatFechaDisplay, formatTimestampDisplay } from '../../../../shared/utils/fecha.util';
+import { TecCompraRealizada } from './compra-realizada/compra-realizada';
 import { Icon } from '../../../../shared/ui/icon/icon';
 
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
@@ -28,7 +29,7 @@ const ESTADO_META: Record<SolicitudCompraEstado, { label: string; badge: string 
 
 @Component({
   selector: 'app-tec-compras',
-  imports: [ReactiveFormsModule, RouterLink, FormDrawer, Skeleton, Icon, DecimalPipe, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, FormDrawer, Skeleton, Icon, DecimalPipe, TranslatePipe, TecCompraRealizada],
   templateUrl: './compras.html',
   styleUrl: './compras.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +44,7 @@ export class TecCompras implements OnInit {
   protected i18n = inject(I18nService);
 
   formatTimestamp = formatTimestampDisplay;
+  formatFecha = formatFechaDisplay;
 
   compras = signal<SolicitudCompra[]>([]);
   loading = signal(true);
@@ -89,6 +91,22 @@ export class TecCompras implements OnInit {
   });
 
   miUsuarioId = computed(() => this.userService.profile()?.id ?? null);
+
+  // EG5 — registrar una compra que ya se hizo (solo admin / quien opera Compras tecnológicas).
+  registrarOpen = signal(false);
+  puedeRegistrarRealizada = computed(() => this.userService.hasRole('admin') || this.userService.puedeOperarSubmodulo('tecnologia.compras'));
+  abrirRegistrarRealizada() {
+    this.registrarOpen.set(true);
+  }
+  cerrarRegistrarRealizada() {
+    this.registrarOpen.set(false);
+  }
+  async alRegistrarRealizada(id: string) {
+    this.registrarOpen.set(false);
+    await this.loadAll();
+    const c = this.compras().find((x) => x.id === id);
+    if (c) await this.openDetail(c);
+  }
   // CO8 — la RPC compra_tec_decidir también permite is_admin() además del aprobador_id fijado.
   esAprobador = computed(() => {
     const d = this.detail();

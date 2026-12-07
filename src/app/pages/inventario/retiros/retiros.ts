@@ -48,7 +48,8 @@ const ESTADO_LABEL: Record<RetiroEstado, string> = {
   pendiente: 'Pendiente',
   aprobada: 'Aprobada',
   en_retiro: 'En retiro (transporte)',
-  en_cuarentena: 'En cuarentena',
+  // EG7 — estado heredado: se muestra como «Recibido en almacén» (la cuarentena se retiró).
+  en_cuarentena: 'Recibido en almacén',
   dispuesta: 'Dispuesta',
   rechazada: 'Rechazada',
   cancelada: 'Cancelada',
