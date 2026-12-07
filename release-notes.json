@@ -7269,6 +7269,31 @@
           "d": "«Pregúntale a tus agentes»: pregunta a Compa desde la oficina, con el contexto de Flota, Inventario o Sistema."
         }
       ]
+    },
+    "1.242.0": {
+      "titulo": "Revisar en Odoo, duplicados marcados al despachar y preferencias de la Oficina que te siguen entre dispositivos",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "«Revisar en Odoo» (admin): artículos duplicados, saldos negativos, almacenes de Odoo sin vincular y cuarentenas aún activas, con descarga a Excel para Chai."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Al elegir un artículo en un conduce, los que tienen existencia salen primero y los duplicados de Odoo «(copia)» se marcan como «posible duplicado»."
+        },
+        {
+          "t": "mejora",
+          "m": "Oficina de agentes",
+          "d": "El Resumen del día oculto y la vista 3D/lista ahora se recuerdan en tu cuenta y te siguen entre dispositivos."
+        },
+        {
+          "t": "mejora",
+          "m": "Oficina de agentes",
+          "d": "Si la escena 3D va lenta (menos de 30 fps) o falla, queda registrado para Tecnología."
+        }
+      ]
     }
   }
 }

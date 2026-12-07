@@ -44,7 +44,7 @@
             tabindex="-1"
           >
             <span class="opp-sugerencias__info">
-              <span>{{ p.nombre }}</span>
+              <span>{{ p.nombre }}@if (esPosibleDuplicado(p.nombre)) { <em class="text-muted"> · {{ 'posible duplicado' | t }}</em> }</span>
               @if (p.codigo) { <span class="text-muted">{{ p.codigo }}</span> }
               @if (!esInventario && $any(p).unidad_compra) { <span class="text-muted">{{ $any(p).unidad_compra }}</span> }
               @if (esInventario && p.unidad) { <span class="text-muted">{{ p.unidad }}</span> }

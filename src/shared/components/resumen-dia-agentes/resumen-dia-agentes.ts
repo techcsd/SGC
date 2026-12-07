@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TranslatePipe } from '../../i18n/translate.pipe';
+import { OficinaPrefsService } from '../../services/oficina-prefs.service';
 import { GrupoResumen, HallazgoResumen, ItemResumen, agruparResumenDia } from '../../utils/resumen-dia.util';
 
 /**
@@ -26,22 +27,20 @@ export class ResumenDiaAgentes {
   readonly ambito = input('inventario');
   readonly usuarioId = input<string | null>(null);
 
-  private ocultoManual = signal<boolean | null>(null);
-  oculto = computed(() => this.ocultoManual() ?? this.leerOculto());
+  private prefs = inject(OficinaPrefsService);
+
+  /** Se recuerda por persona (servidor) y oficina; el espejo local evita el parpadeo. */
+  oculto = computed(() => this.prefs.leer(`resumen_oculto_${this.ambito()}`) === 'true');
   grupos = computed<GrupoResumen[]>(() => agruparResumenDia(this.hallazgos()));
   expandidos = signal<Set<string>>(new Set());
   lineasRespaldo = computed(() => (this.respaldoMd() ?? '').split('\n').map((l) => l.replace(/^#+\s*/, '').trim()).filter(Boolean).slice(1));
 
-  private clave = () => `oficina_resumen_oculto:${this.usuarioId() ?? 'anon'}:${this.ambito()}`;
-
-  private leerOculto(): boolean {
-    try { return localStorage.getItem(this.clave()) === '1'; } catch { return false; }
+  constructor() {
+    void this.prefs.cargar();
   }
 
   alternar() {
-    const nuevo = !this.oculto();
-    this.ocultoManual.set(nuevo);
-    try { localStorage.setItem(this.clave(), nuevo ? '1' : '0'); } catch { /* sin storage: solo esta sesión */ }
+    void this.prefs.guardar(`resumen_oculto_${this.ambito()}`, this.oculto() ? 'false' : 'true');
   }
 
   claveItem(g: GrupoResumen, i: ItemResumen, idx: number): string {
