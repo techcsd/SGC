@@ -1,0 +1,109 @@
+<div class="page-header">
+  <div class="page-header__left">
+    <h1 class="page-title">{{ 'Grupos de almacenes' | t }}</h1>
+    <span class="page-count">{{ grupos().length }}</span>
+  </div>
+  @if (esAdmin()) {
+    <button type="button" class="sgc-btn sgc-btn--primary" (click)="abrirNuevo()">{{ 'Nuevo grupo' | t }}</button>
+  }
+</div>
+
+<p>{{ 'Un grupo junta varios almacenes de Odoo que operan como uno (por ejemplo el Almacén Central). Puedes ver el stock total del grupo o el de cada almacén por separado. Cada almacén sigue conectado a Odoo por su cuenta; aquí no se cambia nada en Odoo.' | t }}</p>
+
+@if (error()) {
+  <app-error-state [error]="error()" pantalla="los grupos de almacenes" (retry)="cargar()" />
+} @else if (loading()) {
+  <app-skeleton variant="cards" [rows]="2" />
+} @else if (!grupos().length) {
+  <p class="text-muted">{{ 'Todavía no hay grupos de almacenes.' | t }}</p>
+} @else {
+  @for (g of grupos(); track g.id) {
+    <section class="sgc-card">
+      <h2>{{ g.nombre }}</h2>
+      @if (g.descripcion) { <p class="text-muted">{{ g.descripcion }}</p> }
+      <ul>
+        @for (m of g.miembros; track m) { <li>{{ nombreBodega(m) }}</li> }
+      </ul>
+      <div>
+        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="verStock(g)" [attr.aria-expanded]="abierto() === g.id">
+          {{ (abierto() === g.id ? 'Ocultar stock' : 'Ver stock') | t }}
+        </button>
+        @if (esAdmin()) {
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirEditar(g)">{{ 'Editar' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="archivar(g)">{{ 'Quitar grupo' | t }}</button>
+        }
+      </div>
+
+      @if (abierto() === g.id) {
+        @if (cargandoStock()) {
+          <app-skeleton variant="table" [rows]="4" />
+        } @else if (stock(); as s) {
+          <div>
+            <button type="button" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="vista() === 'total'" [class.sgc-btn--secondary]="vista() !== 'total'" (click)="vista.set('total')">{{ 'Total del grupo' | t }}</button>
+            <button type="button" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="vista() === 'desglose'" [class.sgc-btn--secondary]="vista() !== 'desglose'" (click)="vista.set('desglose')">{{ 'Por almacén' | t }}</button>
+          </div>
+          <div class="sgc-field">
+            <label for="gr-buscar">{{ 'Buscar artículo' | t }}</label>
+            <input id="gr-buscar" type="search" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" [placeholder]="'Nombre o código' | t" />
+          </div>
+          <p class="text-muted">{{ filasVisibles().length }} {{ 'artículos con existencia' | t }}</p>
+          <div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>{{ 'Artículo' | t }}</th>
+                  @if (vista() === 'total') {
+                    <th class="text-right">{{ 'Total del grupo' | t }}</th>
+                  } @else {
+                    @for (b of s.bodegas; track b.id) { <th class="text-right">{{ b.codigo || b.nombre }}</th> }
+                    <th class="text-right">{{ 'Total' | t }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of filasVisibles(); track f.articulo_id) {
+                  <tr>
+                    <td>{{ f.nombre }} <span class="text-muted">{{ f.codigo }}</span></td>
+                    @if (vista() === 'desglose') {
+                      @for (b of s.bodegas; track b.id) { <td class="text-right tnum">{{ cantidad(f, b.id) | number:'1.0-2' }}</td> }
+                    }
+                    <td class="text-right tnum"><strong>{{ f.total | number:'1.0-2' }}</strong></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </section>
+  }
+}
+
+<app-form-drawer [title]="(editandoId() ? 'Editar grupo' : 'Nuevo grupo') | t" [open]="drawer()" (closed)="drawer.set(false)">
+  @if (drawer()) {
+    <form (submit)="$event.preventDefault(); guardar()">
+      <div class="sgc-field">
+        <label for="gr-nombre">{{ 'Nombre del grupo' | t }} *</label>
+        <input id="gr-nombre" type="text" [value]="nombre()" (input)="nombre.set($any($event.target).value)" />
+      </div>
+      <div class="sgc-field">
+        <label for="gr-desc">{{ 'Descripción (opcional)' | t }}</label>
+        <input id="gr-desc" type="text" [value]="descripcion()" (input)="descripcion.set($any($event.target).value)" />
+      </div>
+      <fieldset>
+        <legend>{{ 'Almacenes del grupo' | t }}</legend>
+        @for (b of bodegas(); track b.id) {
+          <label>
+            <input type="checkbox" [checked]="seleccion().has(b.id)" [disabled]="!!enOtroGrupo(b.id)" (change)="alternar(b.id, $any($event.target).checked)" />
+            {{ b.nombre }}
+            @if (enOtroGrupo(b.id); as otro) { <span class="text-muted"> · {{ 'ya está en' | t }} {{ otro }}</span> }
+          </label>
+        }
+      </fieldset>
+      <div class="prov-actions">
+        <button type="button" class="sgc-btn sgc-btn--secondary" (click)="drawer.set(false)">{{ 'Cancelar' | t }}</button>
+        <button type="submit" class="sgc-btn sgc-btn--primary" [disabled]="guardando() || !nombre().trim()">{{ (guardando() ? 'Guardando…' : 'Guardar') | t }}</button>
+      </div>
+    </form>
+  }
+</app-form-drawer>

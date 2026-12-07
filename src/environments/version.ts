@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.242.0';
-export const APP_VERSION_TITULO: string | null = "Revisar en Odoo, duplicados marcados al despachar y preferencias de la Oficina que te siguen entre dispositivos";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Inventario","d":"«Revisar en Odoo» (admin): artículos duplicados, saldos negativos, almacenes de Odoo sin vincular y cuarentenas aún activas, con descarga a Excel para Chai."},{"t":"mejora","m":"Inventario","d":"Al elegir un artículo en un conduce, los que tienen existencia salen primero y los duplicados de Odoo «(copia)» se marcan como «posible duplicado»."},{"t":"mejora","m":"Oficina de agentes","d":"El Resumen del día oculto y la vista 3D/lista ahora se recuerdan en tu cuenta y te siguen entre dispositivos."},{"t":"mejora","m":"Oficina de agentes","d":"Si la escena 3D va lenta (menos de 30 fps) o falla, queda registrado para Tecnología."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/eced3b5";
+export const APP_VERSION = '1.243.0';
+export const APP_VERSION_TITULO: string | null = "Grupos de almacenes: el Almacén Central como uno solo o por almacén";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Inventario","d":"Grupos de almacenes: junta varios almacenes de Odoo que operan como uno (el Almacén Central = Almacén principal + Las Américas + Reparaciones/Mantenimiento) y mira su stock total o el de cada almacén por separado. Solo en SGC: no cambia nada en Odoo."},{"t":"nuevo","m":"Inventario","d":"Se traen a SGC los 8 almacenes de Odoo que faltaban (CSJ, IMPRS, CITY2, DELMA, RM, COSMO, MCC, OF VC), vinculados y con su stock sincronizado."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/2e0083a";
