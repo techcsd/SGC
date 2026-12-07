@@ -1,4 +1,4 @@
-import { resumenModos, validarAprobacion, textoResumen, RenglonModo } from './requisicion-modo.util';
+import { resumenModos, validarAprobacion, textoResumen, planAprobacion, validarPlan, RenglonModo } from './requisicion-modo.util';
 
 const r = (cantidad: number, modo?: 'despachar' | 'comprar', articulo_id: string | null = null): RenglonModo => ({ cantidad, modo, articulo_id });
 
@@ -40,5 +40,48 @@ describe('requisicion-modo.util (ED18)', () => {
   it('el mismo artículo repetido solo bloquea entre renglones a despachar', () => {
     expect(validarAprobacion([r(1, 'despachar', 'a'), r(1, 'despachar', 'a')], 'bod')).toContain('mismo artículo');
     expect(validarAprobacion([r(1, 'despachar', 'a'), r(1, 'comprar', 'a')], 'bod')).toBeNull();
+  });
+});
+
+describe('requisicion-modo.util (EF4 — faltante a compra explícito)', () => {
+  const rg = (cantidad: number, modo: 'despachar' | 'comprar', articulo_id: string | null, descripcion = 'X'): RenglonModo => ({ cantidad, modo, articulo_id, descripcion });
+
+  it('solo almacén con stock suficiente: nada va a compra', () => {
+    const p = planAprobacion([rg(5, 'despachar', 'a')], { a: 10 }, false);
+    expect(p.despacha).toEqual([{ descripcion: 'X', cantidad: 5 }]);
+    expect(p.aCompra).toEqual([]);
+    expect(p.pendiente).toEqual([]);
+  });
+
+  it('stock parcial sin faltante a compra: lo que falta queda pendiente', () => {
+    const p = planAprobacion([rg(10, 'despachar', 'a')], { a: 6 }, false);
+    expect(p.despacha[0].cantidad).toBe(6);
+    expect(p.aCompra).toEqual([]);
+    expect(p.pendiente[0].cantidad).toBe(4);
+  });
+
+  it('stock parcial con faltante a compra: el resto va a compra', () => {
+    const p = planAprobacion([rg(10, 'despachar', 'a')], { a: 6 }, true);
+    expect(p.aCompra[0].cantidad).toBe(4);
+    expect(p.pendiente).toEqual([]);
+  });
+
+  it('«Comprar» siempre va completo a compra, aunque haya stock', () => {
+    const p = planAprobacion([rg(3, 'comprar', 'a')], { a: 99 }, false);
+    expect(p.despacha).toEqual([]);
+    expect(p.aCompra[0].cantidad).toBe(3);
+  });
+
+  it('renglón libre en «Del almacén» sin faltante a compra se bloquea con mensaje accionable', () => {
+    const items = [rg(2, 'despachar', null, 'Cinta especial')];
+    expect(validarAprobacion(items, 'bod', false)).toContain('no está en el catálogo');
+    expect(validarAprobacion(items, 'bod', false)).toContain('Cinta especial');
+    expect(validarAprobacion(items, 'bod', true)).toBeNull();
+  });
+
+  it('sin nada que despachar ni comprar: error claro', () => {
+    const p = planAprobacion([rg(2, 'despachar', 'a')], { a: 0 }, false);
+    expect(validarPlan(p)).toContain('No hay nada que despachar ni comprar');
+    expect(validarPlan(planAprobacion([rg(2, 'comprar', 'a')], {}, false))).toBeNull();
   });
 });

@@ -273,7 +273,7 @@ Deno.serve(async (req: Request) => {
         `Ver/aprobar: ${appUrl}/incentivos?anio=${anio}&semana=${semana}`,
       ].join("\n");
 
-      const res = await enviarCompat(supabase, {
+      const res = await enviarCompat(supabase, { clase: "critico", tipo: "incentivo_semanal",
           from: fromEmail, to,
           subject: (destinatarioPrueba ? "[PRUEBA] " : "") +
             `Incentivo semanal de choferes — Semana ${semana}/${anio}` + (esReenvio ? ` (v${version} — reemplaza)` : ""),

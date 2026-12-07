@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
       (descripcion ? `<p><strong>Detalle:</strong> ${descripcion}</p>` : "") +
       `<p>Ingresa a SGC → Soporte para responderlo.</p>`;
 
-    const res = await enviarCompat(supabase, { from: fromEmail, to, subject, html });
+    const res = await enviarCompat(supabase, { clase: "accionable", tipo: "soporte", from: fromEmail, to, subject, html });
     if (!res.ok) {
       const text = await res.text();
       return json({ error: `Resend error: ${text}` }, 502);

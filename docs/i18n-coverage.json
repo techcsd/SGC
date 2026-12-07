@@ -486,8 +486,8 @@
     },
     {
       "pantalla": "compras/ordenes",
-      "total": 114,
-      "cubiertos": 114,
+      "total": 115,
+      "cubiertos": 115,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -496,8 +496,8 @@
     },
     {
       "pantalla": "compras/ordenes-odoo",
-      "total": 121,
-      "cubiertos": 121,
+      "total": 126,
+      "cubiertos": 126,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1226,8 +1226,8 @@
     },
     {
       "pantalla": "inventario/requisiciones",
-      "total": 159,
-      "cubiertos": 159,
+      "total": 170,
+      "cubiertos": 170,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1665,9 +1665,19 @@
       "faltantes": []
     },
     {
+      "pantalla": "rrhh/dotacion",
+      "total": 87,
+      "cubiertos": 87,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": true,
+      "faltantes": []
+    },
+    {
       "pantalla": "rrhh/empleados",
-      "total": 134,
-      "cubiertos": 134,
+      "total": 135,
+      "cubiertos": 135,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1856,8 +1866,8 @@
     },
     {
       "pantalla": "tecnologia/envios-automaticos",
-      "total": 27,
-      "cubiertos": 27,
+      "total": 29,
+      "cubiertos": 29,
       "sin": 0,
       "pct": 100,
       "enScope": true,

@@ -97,7 +97,7 @@ Deno.serve(async (req: Request) => {
         `Ver: ${appUrl}/incentivos`,
       ].join("\n");
 
-      const res = await enviarCompat(supabase, { from: fromEmail, to, subject: `Actividad diaria de choferes — ${fmtDate(fecha)}`, html, text: texto });
+      const res = await enviarCompat(supabase, { clase: "informativo", tipo: "incentivo_diario", from: fromEmail, to, subject: `Actividad diaria de choferes — ${fmtDate(fecha)}`, html, text: texto });
       if (!res.ok) { ok = false; errMsg = await res.text(); }
     } else {
       ok = false;

@@ -1,0 +1,231 @@
+<section class="page">
+  <header class="page__head">
+    <div>
+      <h1 class="page__title">{{ 'Dotación' | t }}</h1>
+      <p class="page__sub">{{ 'Registro de todo lo que la empresa entrega a cada empleado: cascos, uniformes, herramientas y equipos. Cada entrega tiene su acta con firma.' | t }}</p>
+    </div>
+  </header>
+
+  <div class="dt-tabs" role="tablist">
+    <button type="button" role="tab" class="dt-tab" [class.dt-tab--on]="pestana() === 'empleado'" [attr.aria-selected]="pestana() === 'empleado'" (click)="pestana.set('empleado')">{{ 'Por empleado' | t }}</button>
+    <button type="button" role="tab" class="dt-tab" [class.dt-tab--on]="pestana() === 'todo'" [attr.aria-selected]="pestana() === 'todo'" (click)="pestana.set('todo')">{{ 'Todo lo entregado' | t }}</button>
+    <button type="button" role="tab" class="dt-tab" [class.dt-tab--on]="pestana() === 'pendiente'" [attr.aria-selected]="pestana() === 'pendiente'" (click)="pestana.set('pendiente')">
+      {{ 'Pendiente de devolver' | t }}@if (pendientes().length) { <span class="sgc-badge sgc-badge--warning">{{ pendientes().length }}</span> }
+    </button>
+  </div>
+
+  @if (cargando()) {
+    <p class="text-muted">{{ 'Cargando…' | t }}</p>
+  } @else {
+    @switch (pestana()) {
+      @case ('empleado') {
+        <!-- Por empleado -->
+        <div class="dt-pick">
+          <label class="dt-field"><span>{{ 'Buscar empleado' | t }}</span>
+            <input type="search" [value]="busquedaEmpleado()" (input)="busquedaEmpleado.set($any($event.target).value)" placeholder="{{ 'Nombre o cédula' | t }}" />
+          </label>
+          <label class="dt-field"><span>{{ 'Empleado' | t }}</span>
+            <select [value]="empleadoId()" (change)="elegirEmpleado($any($event.target).value)">
+              <option [value]="''">{{ 'Elige un empleado…' | t }}</option>
+              @for (e of empleadosFiltrados(); track e.id) {
+                <option [value]="e.id">{{ e.nombre }} {{ e.apellido }}{{ e.activo ? '' : ' (' + i18n.t('inactivo') + ')' }}</option>
+              }
+            </select>
+          </label>
+          @if (empleadoActual()) {
+            <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="abrirForm()">{{ 'Registrar entrega' | t }}</button>
+          }
+        </div>
+
+        @if (!empleadoActual()) {
+          <p class="text-muted">{{ 'Elige un empleado para ver lo que tiene asignado y registrarle una entrega.' | t }}</p>
+        } @else {
+          @if (mostrarForm()) {
+            <form class="dt-form" (submit)="$event.preventDefault(); guardarEntrega()">
+              <h2 class="dt-h">{{ 'Nueva entrega' | t }}</h2>
+              <div class="dt-form__top">
+                <label class="dt-field"><span>{{ 'Fecha' | t }}</span>
+                  <input type="date" [value]="fFecha()" (input)="fFecha.set($any($event.target).value)" />
+                </label>
+                <label class="dt-field"><span>{{ 'Quién recibe (firma)' | t }}</span>
+                  <input type="text" [value]="fRecibe()" (input)="fRecibe.set($any($event.target).value)" />
+                </label>
+                <label class="dt-field dt-field--wide"><span>{{ 'Notas (opcional)' | t }}</span>
+                  <input type="text" [value]="fNotas()" (input)="fNotas.set($any($event.target).value)" />
+                </label>
+              </div>
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead><tr><th>{{ 'Artículo' | t }}</th><th>{{ 'Categoría' | t }}</th><th>{{ 'Cantidad' | t }}</th><th>{{ 'Talla' | t }}</th><th></th></tr></thead>
+                  <tbody>
+                    @for (r of renglones(); track $index) {
+                      <tr>
+                        <td><input type="text" [value]="r.item" (input)="setRenglon($index, 'item', $any($event.target).value)" placeholder="{{ 'Ej: Camisa azul' | t }}" /></td>
+                        <td>
+                          <select [value]="r.categoria" (change)="setRenglon($index, 'categoria', $any($event.target).value)">
+                            @for (c of categorias; track c) { <option [value]="c">{{ c | t }}</option> }
+                          </select>
+                        </td>
+                        <td><input type="number" min="1" step="1" [value]="r.cantidad" (input)="setRenglon($index, 'cantidad', $any($event.target).value)" /></td>
+                        <td><input type="text" [value]="r.talla" (input)="setRenglon($index, 'talla', $any($event.target).value)" placeholder="{{ 'S / M / L / 42' | t }}" /></td>
+                        <td><button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="renglones().length === 1" (click)="quitarRenglon($index)">{{ 'Quitar' | t }}</button></td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+              <div class="dt-form__acciones">
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="agregarRenglon()">{{ '+ Agregar artículo' | t }}</button>
+                <button type="submit" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="guardando()">{{ (guardando() ? 'Guardando…' : 'Guardar e imprimir acta') | t }}</button>
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="mostrarForm.set(false)">{{ 'Cancelar' | t }}</button>
+              </div>
+            </form>
+          }
+
+          <h2 class="dt-h">{{ 'Lo que tiene ahora' | t }}</h2>
+          @if (!vigente().length) {
+            <p class="text-muted">{{ 'No tiene artículos asignados.' | t }}</p>
+          } @else {
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>{{ 'Artículo' | t }}</th><th>{{ 'Categoría' | t }}</th><th>{{ 'Cantidad' | t }}</th><th>{{ 'Talla' | t }}</th><th>{{ 'Entregado' | t }}</th><th></th></tr></thead>
+                <tbody>
+                  @for (f of vigente(); track f.id) {
+                    <tr>
+                      <td>{{ f.item_nombre }}</td><td class="text-muted">{{ f.categoria || '—' }}</td><td>{{ f.cantidad }}</td><td>{{ f.talla || '—' }}</td>
+                      <td>{{ formatFecha(f.asignado_en) }}</td>
+                      <td>
+                        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cambiarEstado(f, 'devuelto')">{{ 'Devuelto' | t }}</button>
+                        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cambiarEstado(f, 'perdido')">{{ 'Perdido' | t }}</button>
+                        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cambiarEstado(f, 'dañado')">{{ 'Dañado' | t }}</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          <h2 class="dt-h">{{ 'Entregas (actas)' | t }}</h2>
+          @if (!actas().length) {
+            <p class="text-muted">{{ 'Todavía no hay entregas registradas con acta.' | t }}</p>
+          } @else {
+            <ul class="dt-actas">
+              @for (a of actas(); track a.id) {
+                <li class="dt-acta">
+                  <div class="dt-acta__info">
+                    <strong>{{ formatFecha(a.fecha) }}</strong>
+                    <span class="text-muted">{{ lineasDe(a).length }} {{ 'artículo(s)' | t }}@if (a.entregado?.nombre) { · {{ 'entregó' | t }} {{ a.entregado?.nombre }} }</span>
+                  </div>
+                  <div class="dt-acta__acciones">
+                    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="imprimirActa(a)">{{ 'Imprimir acta' | t }}</button>
+                    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="descargarActa(a)">{{ 'Descargar PDF' | t }}</button>
+                    @if (a.archivo_firmado) {
+                      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verFirmada(a)">{{ 'Ver acta firmada' | t }}</button>
+                    }
+                    <label class="sgc-btn sgc-btn--ghost sgc-btn--sm dt-subir">
+                      {{ (a.archivo_firmado ? 'Reemplazar firmada' : 'Subir acta firmada') | t }}
+                      <input type="file" accept="image/*,application/pdf" hidden (change)="subirFirmada(a, $event)" />
+                    </label>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+
+          @if (historial().length) {
+            <h2 class="dt-h">{{ 'Historial' | t }}</h2>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead><tr><th>{{ 'Artículo' | t }}</th><th>{{ 'Cantidad' | t }}</th><th>{{ 'Talla' | t }}</th><th>{{ 'Estado' | t }}</th><th>{{ 'Entregado' | t }}</th><th>{{ 'Cerrado' | t }}</th></tr></thead>
+                <tbody>
+                  @for (f of historial(); track f.id) {
+                    <tr><td>{{ f.item_nombre }}</td><td>{{ f.cantidad }}</td><td>{{ f.talla || '—' }}</td><td>{{ f.estado | t }}</td>
+                      <td>{{ formatFecha(f.asignado_en) }}</td><td>{{ f.devuelto_en ? formatFecha(f.devuelto_en) : '—' }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        }
+      }
+
+      @case ('todo') {
+        <!-- Todo lo entregado -->
+        <div class="dt-filtros">
+          <label class="dt-field"><span>{{ 'Empleado o cédula' | t }}</span>
+            <input type="search" [value]="filtros().texto" (input)="setFiltro('texto', $any($event.target).value)" />
+          </label>
+          <label class="dt-field"><span>{{ 'Artículo' | t }}</span>
+            <input type="search" [value]="filtros().item" (input)="setFiltro('item', $any($event.target).value)" />
+          </label>
+          <label class="dt-field"><span>{{ 'Talla' | t }}</span>
+            <select [value]="filtros().talla" (change)="setFiltro('talla', $any($event.target).value)">
+              <option [value]="''">{{ 'Todas' | t }}</option>
+              @for (t of tallasDisponibles(); track t) { <option [value]="t">{{ t }}</option> }
+            </select>
+          </label>
+          <label class="dt-field"><span>{{ 'Categoría' | t }}</span>
+            <select [value]="filtros().categoria" (change)="setFiltro('categoria', $any($event.target).value)">
+              <option [value]="''">{{ 'Todas' | t }}</option>
+              @for (c of categorias; track c) { <option [value]="c">{{ c | t }}</option> }
+            </select>
+          </label>
+          <label class="dt-field"><span>{{ 'Estado' | t }}</span>
+            <select [value]="filtros().estado" (change)="setFiltro('estado', $any($event.target).value)">
+              <option [value]="''">{{ 'Todos' | t }}</option>
+              <option value="asignado">{{ 'asignado' | t }}</option>
+              <option value="devuelto">{{ 'devuelto' | t }}</option>
+              <option value="perdido">{{ 'perdido' | t }}</option>
+              <option value="dañado">{{ 'dañado' | t }}</option>
+            </select>
+          </label>
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="limpiarFiltros()">{{ 'Limpiar' | t }}</button>
+          <app-export-excel filenameBase="dotacion" [rows]="filtradas()" [allRows]="filas()" [columns]="exportCols" />
+        </div>
+        @if (!filtradas().length) {
+          <p class="text-muted">{{ 'No hay entregas con esos filtros.' | t }}</p>
+        } @else {
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>{{ 'Empleado' | t }}</th><th>{{ 'Artículo' | t }}</th><th>{{ 'Categoría' | t }}</th><th>{{ 'Cantidad' | t }}</th><th>{{ 'Talla' | t }}</th><th>{{ 'Estado' | t }}</th><th>{{ 'Entregado' | t }}</th></tr></thead>
+              <tbody>
+                @for (f of filtradas(); track f.id) {
+                  <tr>
+                    <td>{{ nombreEmpleado(f) }}</td><td>{{ f.item_nombre }}</td><td class="text-muted">{{ f.categoria || '—' }}</td>
+                    <td>{{ f.cantidad }}</td><td>{{ f.talla || '—' }}</td><td>{{ f.estado | t }}</td><td>{{ formatFecha(f.asignado_en) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+
+      @case ('pendiente') {
+        <!-- Pendiente de devolver -->
+        <p class="text-muted">{{ 'Artículos que siguen a nombre de empleados que ya no están activos: hay que recuperarlos.' | t }}</p>
+        @if (!pendientes().length) {
+          <p class="text-muted">{{ 'No hay nada pendiente de devolver.' | t }}</p>
+        } @else {
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th>{{ 'Empleado' | t }}</th><th>{{ 'Artículo' | t }}</th><th>{{ 'Cantidad' | t }}</th><th>{{ 'Talla' | t }}</th><th>{{ 'Entregado' | t }}</th><th></th></tr></thead>
+              <tbody>
+                @for (f of pendientes(); track f.id) {
+                  <tr class="dt-atencion">
+                    <td>{{ nombreEmpleado(f) }}</td><td>{{ f.item_nombre }}</td><td>{{ f.cantidad }}</td><td>{{ f.talla || '—' }}</td><td>{{ formatFecha(f.asignado_en) }}</td>
+                    <td>
+                      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cambiarEstado(f, 'devuelto')">{{ 'Devuelto' | t }}</button>
+                      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cambiarEstado(f, 'perdido')">{{ 'Perdido' | t }}</button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    }
+  }
+</section>

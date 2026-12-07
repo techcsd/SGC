@@ -86,6 +86,13 @@ export const rrhhRoutes: Routes = [
     title: 'Proveedores — RRHH',
   },
   {
+    // EF5 — registro de dotación (entregas a empleados, actas, Excel).
+    path: 'dotacion',
+    canActivate: [submoduloGuard('rrhh.dotacion')],
+    loadComponent: () => import('./dotacion/dotacion').then((m) => m.RrhhDotacion),
+    title: 'Dotación — RRHH',
+  },
+  {
     path: 'activos',
     canActivate: [submoduloGuard('rrhh.activos')],
     loadComponent: () => import('./activos/activos').then((m) => m.RrhhActivos),

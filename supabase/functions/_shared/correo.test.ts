@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { _reiniciarCortacircuitos, clasificarRespuesta, enviarCorreo, parsearRemitente } from "./correo.ts";
+import { _reiniciarCortacircuitos, clasificarRespuesta, decidirPresupuesto, enviarCorreo, esCorreoEntregable, inicioDiaRD, parsearRemitente } from "./correo.ts";
 
 // sb falso: llaves de ambos proveedores y orden por defecto.
 function sbFalso(llaves: Record<string, string | null> = { resend: "rk", brevo: "bk" }) {
@@ -107,4 +107,54 @@ Deno.test("adjunto íntegro en Brevo", async () => {
   await enviarCorreo(sbFalso(), { ...correo, attachments: [{ filename: "r.pdf", content: "QUJD" }] });
   globalThis.fetch = orig;
   assertEquals(JSON.parse(cuerpo).attachment, [{ name: "r.pdf", content: "QUJD" }]);
+});
+
+Deno.test("EF9: solo buzones reales", () => {
+  assertEquals(esCorreoEntregable("ana@constructorasd.com"), true);
+  assertEquals(esCorreoEntregable("qa_admin@constructorasd.com"), false);
+  assertEquals(esCorreoEntregable("chofer@csd.local"), false);
+  assertEquals(esCorreoEntregable("test.user@gmail.com"), false);
+  assertEquals(esCorreoEntregable("no-es-correo"), false);
+  assertEquals(esCorreoEntregable(null), false);
+});
+
+Deno.test("EF10: presupuesto diario por clase (tope 80)", () => {
+  assertEquals(decidirPresupuesto("critico", 500, 20, 80), true); // el crítico siempre sale
+  assertEquals(decidirPresupuesto("accionable", 50, 6, 80), true); // 56 = 70 %
+  assertEquals(decidirPresupuesto("accionable", 51, 6, 80), false);
+  assertEquals(decidirPresupuesto("informativo", 36, 4, 80), true); // 40 = 50 %
+  assertEquals(decidirPresupuesto("informativo", 37, 4, 80), false);
+});
+
+Deno.test("EF10: el día se cuenta en hora de República Dominicana", () => {
+  // 2026-12-04 02:00 UTC = 3-dic 22:00 en RD → el día empieza el 3-dic 04:00 UTC
+  assertEquals(inicioDiaRD(new Date("2026-12-04T02:00:00Z")).toISOString(), "2026-12-03T04:00:00.000Z");
+  assertEquals(inicioDiaRD(new Date("2026-12-04T15:00:00Z")).toISOString(), "2026-12-04T04:00:00.000Z");
+});
+
+Deno.test("EF10: pasado el tope, informativo se pospone (cuota diaria) y no llega a ningún proveedor", async () => {
+  _reiniciarCortacircuitos();
+  const m = mockFetch(() => ({ status: 200 }));
+  const sb = {
+    rpc: () => Promise.resolve({ data: "k" }),
+    from: (t: string) => t === "parametros"
+      ? { select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { valor: "80" } }) }) }) }
+      : { select: () => ({ gte: () => Promise.resolve({ data: [{ destinatarios: 40 }], error: null }) }), insert: () => Promise.resolve({ error: null }) },
+  };
+  const r = await enviarCorreo(sb, { ...correo, to: ["a@b.com", "c@d.com"] }, { clase: "informativo", tipo: "x" });
+  m.restaurar();
+  assertEquals(r.ok, false);
+  assertEquals(r.clase, "cuota");
+  assertEquals(r.cuota, "cuota_diaria");
+  assertEquals(m.llamadas.length, 0);
+});
+
+Deno.test("EF9: la capa única descarta destinatarios no entregables", async () => {
+  _reiniciarCortacircuitos();
+  const m = mockFetch(() => ({ status: 200 }));
+  const r = await enviarCorreo(sbFalso(), { ...correo, to: ["qa_x@constructorasd.com", "u@csd.local"] });
+  m.restaurar();
+  assertEquals(r.ok, false);
+  assertEquals(r.texto, "sin_destinatarios_entregables");
+  assertEquals(m.llamadas.length, 0);
 });

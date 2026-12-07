@@ -176,7 +176,7 @@ async function procesarGrupoRecap(sb: Any, grupo: { jid: string; nombre: string 
 }
 
 async function enviarCorreoConPdf(sb: Any, to: string[], subject: string, html: string, pdf: Uint8Array, filename: string) {
-  const res = await enviarCompat(sb, {
+  const res = await enviarCompat(sb, { clase: "informativo", tipo: "wa_recap",
     from: NOTIFICATIONS_FROM_EMAIL, to, subject, html,
     attachments: [{ filename, content: toBase64(pdf) }],
   });

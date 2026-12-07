@@ -49,6 +49,8 @@ const ESTADO_TRANSICIONES: Record<OrdenEstado, OrdenEstado[]> = {
 };
 
 interface ItemRow {
+  /** EF3 — id del renglón existente al editar una OC (los nuevos no lo traen). */
+  id?: string;
   /** T8 — artículo del catálogo (habilita la reconciliación recibido-vs-ordenado). */
   articulo_id: string | null;
   /** Renglón en modo "Otro (texto libre)". */
@@ -446,7 +448,53 @@ export class Ordenes implements OnInit {
   }
 
   // ── Create drawer ────────────────────────────────────────
+  /** EF3 — null = creando; con id = editando esa OC (borrador sin publicar en Odoo). */
+  editandoId = signal<string | null>(null);
+  /** EF3 — se puede editar solo un borrador que aún no vive en Odoo. */
+  puedeEditar = (o: OrdenCompra) => o.estado === 'borrador' && !o.odoo_id;
+  /** EF3 — por qué NO se puede editar (se muestra en el detalle). */
+  motivoNoEditable(o: OrdenCompra): string {
+    if (o.odoo_id) return this.i18n.t('Esta orden ya está publicada en Odoo y no se puede editar aquí.');
+    if (o.estado !== 'borrador') return this.i18n.t('No se puede editar una orden ya {estado}: solo las órdenes en borrador.', { estado: this.estadoLabel(o.estado).toLowerCase() });
+    return '';
+  }
+
+  openEdit(orden: OrdenCompra) {
+    if (!this.puedeEditar(orden)) return;
+    this.saveError.set('');
+    this.solicitudEnAtencion.set(null);
+    this.solicitudQr.set(null);
+    this.editandoId.set(orden.id);
+    this.form.reset({
+      proveedor_id: orden.proveedor_id,
+      proyecto_id: orden.proyecto_id ?? null,
+      fecha: orden.fecha,
+      fecha_entrega_esperada: orden.fecha_entrega_esperada ?? null,
+      notas: orden.notas ?? null,
+    });
+    this.destino.set(orden.destino === 'oficina' ? 'oficina' : 'proyecto');
+    this.aplicaImpuesto.set(orden.aplica_impuesto ?? true);
+    this.esPruebaOrden.set(false);
+    this.showNuevoProveedor.set(false);
+    this.cuentasAnaliticas.set([]);
+    this.cuentaAnaliticaElegida.set(null);
+    this.formItems.set(
+      (orden.items ?? []).map((i) => ({
+        id: i.id,
+        articulo_id: i.articulo_id ?? null,
+        esOtro: !i.articulo_id,
+        descripcion: i.descripcion,
+        cantidad: Number(i.cantidad),
+        precio_unitario: Number(i.precio_unitario),
+        odoo_product: null,
+      })),
+    );
+    this.detailDrawerOpen.set(false);
+    this.createDrawerOpen.set(true);
+  }
+
   openCreate() {
+    this.editandoId.set(null);
     this.saveError.set('');
     this.solicitudEnAtencion.set(null);
     this.form.reset();
@@ -497,6 +545,7 @@ export class Ordenes implements OnInit {
 
   /** Opens the create drawer pre-filled from a pending solicitud de compra. */
   atenderSolicitud(s: SolicitudCompra) {
+    this.editandoId.set(null);
     this.saveError.set('');
     this.solicitudEnAtencion.set(s);
     this.solicitudQr.set(null);
@@ -545,6 +594,7 @@ export class Ordenes implements OnInit {
   }
 
   closeCreate() {
+    this.editandoId.set(null);
     this.createDrawerOpen.set(false);
   }
 
@@ -699,7 +749,7 @@ export class Ordenes implements OnInit {
 
     // BH8 — una OC directa (sin solicitud de procedencia) salta el control de la
     // requisición; se permite (compras de oficina), pero deja traza: motivo obligatorio.
-    if (!this.solicitudEnAtencion() && !(this.form.value.notas ?? '').trim()) {
+    if (!this.editandoId() && !this.solicitudEnAtencion() && !(this.form.value.notas ?? '').trim()) {
       this.saveError.set(this.i18n.t('Esta es una orden directa (sin solicitud previa): indica el motivo en «Notas» para dejar traza.'));
       return;
     }
@@ -719,6 +769,36 @@ export class Ordenes implements OnInit {
       precio_unitario: item.precio_unitario,
       total: item.cantidad * item.precio_unitario,
     }));
+
+    // EF3 — modo edición: una sola llamada atómica; el servidor recalcula totales y valida el estado.
+    const editId = this.editandoId();
+    if (editId) {
+      try {
+        const actualizada = await this.ordenesService.actualizar(
+          editId,
+          {
+            proveedor_id: fv.proveedor_id!,
+            proyecto_id: this.destino() === 'oficina' ? null : (fv.proyecto_id ?? null),
+            fecha: fv.fecha!,
+            fecha_entrega_esperada: fv.fecha_entrega_esperada ?? null,
+            notas: fv.notas ?? null,
+            destino: this.destino(),
+            aplica_impuesto: this.aplicaImpuesto(),
+          },
+          validItems.map((i) => ({ id: i.id ?? null, articulo_id: i.articulo_id, descripcion: i.descripcion, cantidad: i.cantidad, precio_unitario: i.precio_unitario })),
+        );
+        await this.vincularProductosOdooTrasCrear(validItems.filter((i) => !i.id), actualizada);
+        this.ordenes.update((list) => list.map((o) => (o.id === editId ? actualizada : o)));
+        this.toast.success(this.i18n.t('Orden actualizada'), actualizada.numero);
+        this.editandoId.set(null);
+        this.createDrawerOpen.set(false);
+      } catch (e: unknown) {
+        this.saveError.set(e instanceof Error ? e.message : this.i18n.t('Error al guardar.'));
+      } finally {
+        this.saving.set(false);
+      }
+      return;
+    }
 
     try {
       const creadoPor = this.userService.profile()?.id ?? null;
