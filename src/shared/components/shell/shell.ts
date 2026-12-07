@@ -1,3 +1,5 @@
+import { Skeleton } from '../skeleton/skeleton';
+import { NavProgressService } from '../../services/nav-progress.service';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -50,7 +52,7 @@ export type { NavItem, NavSubItem };
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgOptimizedImage, NgTemplateOutlet, OnboardingWeb, Novedades, ConfirmDialog, LanguageOnboarding, PolicyGate, Celebracion, Momento, PracticaBanda, Lightbox, TranslatePipe, EstadoPulseDirective, BuscadorMaestro, CompaFlotante],
+  imports: [Skeleton, RouterOutlet, RouterLink, RouterLinkActive, NgOptimizedImage, NgTemplateOutlet, OnboardingWeb, Novedades, ConfirmDialog, LanguageOnboarding, PolicyGate, Celebracion, Momento, PracticaBanda, Lightbox, TranslatePipe, EstadoPulseDirective, BuscadorMaestro, CompaFlotante],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -78,6 +80,8 @@ export class Shell implements OnInit {
   private destroyRef = inject(DestroyRef);
   private practica = inject(PracticaService); // F6 (DG5) — insignia de "Demo"
   private i18n = inject(I18nService);
+  // EG4 — indicador de navegación lenta (skeleton común sobre el contenido).
+  protected navegando = inject(NavProgressService).navegando;
   private preferencias = inject(PreferenciasService); // DG — Compa flotante (preferencia por persona)
   private cabeceraAnimada = inject(CabeceraAnimadaService); // EC5 — animación junto al título de cada pantalla
   /** CQ2 — modo inmersivo (oculta sidebar + header), activado por pantallas como Dev notes. */
@@ -193,7 +197,7 @@ export class Shell implements OnInit {
         { label: 'Confirmaciones de entrega', route: '/inventario/confirmaciones', submodulo: 'inventario.salidas' },
         { label: 'Pendientes de cierre', route: '/inventario/pendientes-cierre', submodulo: 'inventario.salidas' },
         { label: 'Material no catalogado', route: '/inventario/material-no-catalogado', modulo: 'inventario', badgeKey: 'inventario.material_no_catalogado' },
-        { label: 'Faltantes y corte con Odoo', route: '/inventario/ajustes-odoo', modulo: 'inventario' }, // DS-17/28/29
+        { label: 'Faltantes y corte con Odoo', route: '/inventario/ajustes-odoo', modulo: 'inventario', soloAdmin: true }, // DS-17/28/29 · EG7: herramienta del arranque con Odoo → solo admin (Herramientas de Odoo)
         { label: 'Conduces por implementar', route: '/inventario/conduces-por-implementar', modulo: 'inventario', badgeKey: 'inventario.conduces_por_implementar' },
         { label: 'Conteos y ajustes', route: '/inventario/conteos', submodulo: 'inventario.conteos' },
         { label: 'Apertura de inventario', route: '/inventario/apertura', soloAdmin: true },
@@ -760,7 +764,8 @@ export class Shell implements OnInit {
       if (event instanceof NavigationEnd) {
         // DG — Compa flotante: "en <módulo>" + ocultar en /asistente leen de aquí.
         this.rutaActual.set(event.urlAfterRedirects.split('?')[0]);
-        this.notificaciones.refresh();
+        // EG4 — cada 60 s como máximo (las mutaciones y el Realtime refrescan al instante por su cuenta).
+        void this.notificaciones.refrescarSiVencido();
         // W12 — registrar actividad web (throttled en cliente y servidor).
         this.actividad.ping();
         // Close the bell dropdown + mobile drawer when navigating away.

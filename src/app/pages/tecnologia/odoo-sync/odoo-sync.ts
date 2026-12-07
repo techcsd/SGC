@@ -18,7 +18,7 @@ import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { FechaPipe } from '../../../../shared/i18n/fecha.pipe';
 const REINTENTABLES: OdooEventoEstado[] = ['error', 'incierto', 'bloqueado'];
-const ESTADOS_ORDEN: OdooEventoEstado[] = ['pendiente', 'procesando', 'completado', 'reintento', 'error', 'incierto', 'bloqueado', 'cancelado'];
+const ESTADOS_ORDEN: OdooEventoEstado[] = ['no_publica', 'pendiente', 'procesando', 'completado', 'reintento', 'error', 'incierto', 'bloqueado', 'cancelado'];
 
 /**
  * CY16 [HU-INV-14] — "qué documento ERP corresponde a cada operación SGC y
@@ -58,6 +58,9 @@ export class TecOdooSync implements OnInit {
 
   filtroTipo = signal<OdooAgregadoTipo | null>(null);
   filtroEstado = signal<OdooEventoEstado | null>(null);
+  // EG8 — por defecto solo lo que necesita atención (error, incierto, bloqueado, reintento, pendiente real).
+  soloAtencion = signal(true);
+  private readonly ESTADOS_ATENCION: OdooEventoEstado[] = ['pendiente', 'procesando', 'reintento', 'error', 'incierto', 'bloqueado'];
 
   tiposPresentes = computed(() => [...new Set(this.filas().map((f) => f.agregado_tipo))].sort());
   estadosPresentes = computed(() => [...new Set(this.filas().map((f) => f.estado))].sort());
@@ -65,7 +68,9 @@ export class TecOdooSync implements OnInit {
   filasVisibles = computed(() => {
     const tipo = this.filtroTipo();
     const estado = this.filtroEstado();
-    return this.filas().filter((f) => (!tipo || f.agregado_tipo === tipo) && (!estado || f.estado === estado));
+    const atencion = this.soloAtencion() && !estado;
+    return this.filas().filter((f) =>
+      (!tipo || f.agregado_tipo === tipo) && (!estado || f.estado === estado) && (!atencion || this.ESTADOS_ATENCION.includes(f.estado)));
   });
 
   totalPorEstado = computed(() => {
@@ -95,6 +100,10 @@ export class TecOdooSync implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  alternarSoloAtencion() {
+    this.soloAtencion.update((v) => !v);
   }
 
   setFiltroTipo(v: string) {

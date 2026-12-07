@@ -9,7 +9,7 @@ export interface SalidaConciliable {
   lineas: Array<{ odooProductId: number; cantidad: number; cantidadRecibida: number | null }>;
 }
 export interface PickingOdoo { id: number; origin: string; state: string; writeDate: string; writeUid: number | null; moves: Array<{ productId: number; cantidad: number }> }
-export type TipoDiscrepancia = "sin_picking_a" | "picking_a_no_validado" | "cantidad_distinta" | "sin_picking_b" | "picking_b_no_validado" | "picking_huerfano" | "transito_vencido" | "fuera_de_canal" | "saldo_distinto";
+export type TipoDiscrepancia = "sin_picking_a" | "picking_a_no_validado" | "picking_a_cancelado" | "cantidad_distinta" | "sin_picking_b" | "picking_b_no_validado" | "picking_huerfano" | "transito_vencido" | "fuera_de_canal" | "saldo_distinto";
 export interface Discrepancia { tipo: TipoDiscrepancia; salidaId?: string; pickingId?: number; detalle: string; clave?: string }
 
 export const HORAS_TRANSITO_MAX = 72;
@@ -60,8 +60,11 @@ export function conciliarSalidas(salidas: SalidaConciliable[], pickings: Picking
     conocidas.add(`${PREFIJO_ORIGIN}${s.id}-A`); conocidas.add(`${PREFIJO_ORIGIN}${s.id}-B`);
     const A = porOrigin.get(`${PREFIJO_ORIGIN}${s.id}-A`); const B = porOrigin.get(`${PREFIJO_ORIGIN}${s.id}-B`);
     if (!A) { out.push({ tipo: "sin_picking_a", salidaId: s.id, detalle: "La salida no tiene el traslado A en Odoo." }); continue; }
-    if (A.state !== "done") out.push({ tipo: "picking_a_no_validado", salidaId: s.id, pickingId: A.id, detalle: `A está en estado ${A.state}.` });
-    else if (!iguales(suma(s.lineas.map((l) => ({ productId: l.odooProductId, cantidad: l.cantidad }))), suma(A.moves))) {
+    // EG8 — un conduce ANULADO con A cancelado es lo correcto (ya se salta arriba). Un conduce ACTIVO con A cancelado
+    // es otra cosa: hay que volver a publicar o anular el conduce (no es «sin validar»).
+    if (A.state === "cancel") out.push({ tipo: "picking_a_cancelado", salidaId: s.id, pickingId: A.id, detalle: "A cancelado en Odoo: hay que volver a publicar o anular el conduce." });
+    else if (A.state !== "done") out.push({ tipo: "picking_a_no_validado", salidaId: s.id, pickingId: A.id, detalle: `A está en estado ${A.state}.` });
+    else if (A.state === "done" && !iguales(suma(s.lineas.map((l) => ({ productId: l.odooProductId, cantidad: l.cantidad }))), suma(A.moves))) {
       out.push({ tipo: "cantidad_distinta", salidaId: s.id, pickingId: A.id, detalle: "Las cantidades de A no coinciden con el conduce." });
     }
     const entregada = s.estado === "entregado" || s.estado === "entregado_incompleto";

@@ -13,7 +13,7 @@
   @if (error()) { <div class="ret-error">{{ error() }}</div> }
 
     <div class="ret-filtros">
-      @for (e of ['todos','pendiente','aprobada','en_retiro','en_cuarentena','dispuesta','rechazada','cancelada']; track e) {
+      @for (e of ['todos','pendiente','aprobada','en_retiro','dispuesta','rechazada','cancelada']; track e) {
         <button class="ret-chip" [class.active]="filtroEstado() === e" (click)="setFiltro($any(e))">
           {{ e === 'todos' ? ('Todas' | t) : (estadoLabel(e) | t) }}
         </button>

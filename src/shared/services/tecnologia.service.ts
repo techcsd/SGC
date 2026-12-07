@@ -597,6 +597,38 @@ export class TecnologiaService {
     return data as string;
   }
 
+  /** EG5 — registra una compra tecnológica YA HECHA desde una cotización: estado `comprada`, marca
+   *  `registro_posterior`, equipos al Inventario tecnológico (solo los renglones marcados equipo). */
+  async registrarCompraRealizada(p: {
+    cotizacionId: string;
+    titulo: string | null;
+    fechaCompra: string;
+    items: { descripcion: string; cantidad: number; unidad: string | null; precio_unitario: number | null; es_equipo: boolean; tipo: string | null }[];
+    proyectoId?: string | null;
+    notas?: string | null;
+  }): Promise<string> {
+    const { data, error } = await this.supabase.client.rpc('compra_tec_registrar_realizada', {
+      p_cotizacion_id: p.cotizacionId,
+      p_titulo: p.titulo,
+      p_fecha_compra: p.fechaCompra,
+      p_items: p.items,
+      p_proyecto_id: p.proyectoId ?? null,
+      p_notas: p.notas ?? null,
+    });
+    if (error) throw new Error(error.message);
+    return data as string;
+  }
+
+  /** EG5 — adjunta a una compra (borrador) una cotización ya subida a la biblioteca, sin duplicarla. */
+  async adjuntarCotizacionDeBiblioteca(compraId: string, cotizacionId: string): Promise<string> {
+    const { data, error } = await this.supabase.client.rpc('compra_tec_adjuntar_desde_biblioteca', {
+      p_id: compraId,
+      p_cotizacion_id: cotizacionId,
+    });
+    if (error) throw new Error(error.message);
+    return data as string;
+  }
+
   /** CQ1 — lee una cotización (PDF/foto) con IA; NUNCA bloquea el flujo: si falla,
    *  el llamador deja al usuario llenar a mano. Convierte el File a base64 aquí
    *  para que la página no repita ese código. */
@@ -742,6 +774,11 @@ export class TecnologiaService {
       p_lectura: archivo?.lectura ?? null,
       p_lectura_costo_usd: archivo?.lecturaCostoUsd ?? null,
       p_notas: payload.notas,
+      p_proveedor_id: payload.proveedor_id ?? null,
+      p_detalle_texto: payload.detalle_texto ?? null,
+      p_numero: payload.numero ?? null,
+      p_vigencia: payload.vigencia ?? null,
+      p_condiciones: payload.condiciones ?? null,
     });
     if (error) throw new Error(error.message);
     const id = data as string;
@@ -772,6 +809,11 @@ export class TecnologiaService {
       p_itbis: payload.itbis,
       p_total: payload.total,
       p_notas: payload.notas,
+      p_proveedor_id: payload.proveedor_id ?? null,
+      p_detalle_texto: payload.detalle_texto ?? null,
+      p_numero: payload.numero ?? null,
+      p_vigencia: payload.vigencia ?? null,
+      p_condiciones: payload.condiciones ?? null,
     });
     if (error) throw new Error(error.message);
   }

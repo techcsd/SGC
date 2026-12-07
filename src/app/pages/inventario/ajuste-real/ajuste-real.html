@@ -23,6 +23,7 @@
         <span>{{ 'Almacén' | t }} <b>*</b></span>
         <select [value]="selBodega() ?? ''" (change)="onBodega($any($event.target).value)">
           <option value="">{{ 'Selecciona el almacén…' | t }}</option>
+          @if (cargandoBodegas()) { <option disabled value="">{{ 'Cargando almacenes…' | t }}</option> }
           @for (b of bodegasVisibles(); track b.id) { <option [value]="b.id">{{ b.nombre }}</option> }
         </select>
       </label>

@@ -370,6 +370,10 @@
           <button type="button" class="prueba-banner__btn" (click)="ocultarPrueba()">Ocultar</button>
         </div>
       }
+      <!-- EG4 — cambio de pantalla lento: indicador visible (skeleton común) en vez de una pantalla quieta -->
+      @if (navegando()) {
+        <app-skeleton variant="table" [rows]="1" />
+      }
       <router-outlet />
     </main>
 

@@ -15,6 +15,8 @@ import {
   TecProveedorTrabajo,
 } from '../../../../../shared/models/tec-proveedor.model';
 import { FormDrawer } from '../../../../../shared/components/form-drawer/form-drawer';
+import { TecProveedorForm, TecProveedorFormSalida } from '../proveedor-form/proveedor-form';
+import { UbicacionRdService } from '../../../../../shared/services/ubicacion-rd.service';
 import { Skeleton } from '../../../../../shared/components/skeleton/skeleton';
 import { Icon } from '../../../../../shared/ui/icon/icon';
 import { FileUpload } from '../../../../../shared/ui/file-upload/file-upload';
@@ -31,7 +33,7 @@ const SUBMODULO = 'tecnologia.proveedores';
 /** EA1 — ficha del proveedor: Resumen · Contactos · Trabajos · Facturas · Cotizaciones/compras · Notas. */
 @Component({
   selector: 'app-tec-proveedor-ficha',
-  imports: [ReactiveFormsModule, RouterLink, FormDrawer, Skeleton, Icon, FileUpload, DecimalPipe, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, FormDrawer, TecProveedorForm, Skeleton, Icon, FileUpload, DecimalPipe, TranslatePipe],
   templateUrl: './proveedor-ficha.html',
   styleUrl: '../proveedores.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +44,7 @@ export class TecProveedorFicha implements OnInit {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private user = inject(UserService);
+  private ubicacionRd = inject(UbicacionRdService);
   protected i18n = inject(I18nService);
 
   formatFecha = formatTimestampDisplay;
@@ -50,6 +53,8 @@ export class TecProveedorFicha implements OnInit {
   enlaceCorreo = enlaceCorreo;
 
   puedeOperar = computed(() => this.user.puedeOperarSubmodulo(SUBMODULO));
+  puedeAgregarUbicacion = computed(() => this.user.hasRole('admin') || this.user.hasModulo('proyectos') || this.puedeOperar());
+  ubicacionTexto = signal('');
 
   readonly tabs: { key: Tab; label: string }[] = [
     { key: 'resumen', label: 'Resumen' },
@@ -85,19 +90,6 @@ export class TecProveedorFicha implements OnInit {
   guardando = signal(false);
   archivoPendiente = signal<File | null>(null);
 
-  formProveedor = new FormGroup({
-    nombre: new FormControl<string>('', { nonNullable: true }),
-    nombre_comercial: new FormControl<string | null>(null),
-    rnc: new FormControl<string | null>(null),
-    categoria_id: new FormControl<string | null>(null),
-    servicio: new FormControl<string | null>(null),
-    etiquetas: new FormControl<string>('', { nonNullable: true }),
-    direccion: new FormControl<string | null>(null),
-    ciudad: new FormControl<string | null>(null),
-    web: new FormControl<string | null>(null),
-    estado: new FormControl<'activo' | 'inactivo'>('activo', { nonNullable: true }),
-    valoracion: new FormControl<number | null>(null),
-  });
   formContacto = new FormGroup({
     nombre: new FormControl<string>('', { nonNullable: true }),
     cargo: new FormControl<string | null>(null),
@@ -151,6 +143,7 @@ export class TecProveedorFicha implements OnInit {
         return;
       }
       this.proveedor.set(p);
+      void this.resolverUbicacion(p);
       this.notasForm.setValue(p.notas ?? '');
       const [co, tr, fa, cot, com] = await Promise.all([
         this.svc.getContactos(p.id),
@@ -169,6 +162,25 @@ export class TecProveedorFicha implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** EG1 — «Sector, Municipio, Provincia» desde los ids (si no hay ids se muestra el texto `ciudad`). */
+  private async resolverUbicacion(p: TecProveedor) {
+    this.ubicacionTexto.set('');
+    if (!p.provincia_id) return;
+    try {
+      const [prs, mus, ses] = await Promise.all([
+        this.ubicacionRd.getProvincias(),
+        p.municipio_id ? this.ubicacionRd.getMunicipios(p.provincia_id) : Promise.resolve([]),
+        p.sector_id && p.municipio_id ? this.ubicacionRd.getSectores(p.municipio_id) : Promise.resolve([]),
+      ]);
+      const partes = [
+        ses.find((x) => x.id === p.sector_id)?.nombre,
+        mus.find((x) => x.id === p.municipio_id)?.nombre,
+        prs.find((x) => x.id === p.provincia_id)?.nombre,
+      ].filter(Boolean);
+      this.ubicacionTexto.set(partes.join(', '));
+    } catch { /* se muestra el texto `ciudad` */ }
   }
 
   volver() {
@@ -193,13 +205,7 @@ export class TecProveedorFicha implements OnInit {
 
   // ── Abrir drawers ─────────────────────────────────────────────────────────
   editarProveedor() {
-    const p = this.proveedor();
-    if (!p) return;
-    this.formProveedor.reset({
-      nombre: p.nombre, nombre_comercial: p.nombre_comercial, rnc: p.rnc, categoria_id: p.categoria_id,
-      servicio: p.servicio, etiquetas: p.etiquetas.join(', '), direccion: p.direccion, ciudad: p.ciudad,
-      web: p.web, estado: p.estado, valoracion: p.valoracion,
-    });
+    if (!this.proveedor()) return;
     this.drawer.set('proveedor');
   }
   nuevoContacto(c?: TecProveedorContacto) {
@@ -254,31 +260,10 @@ export class TecProveedorFicha implements OnInit {
     }
   }
 
-  async guardarProveedor() {
+  async guardarProveedor(sal: TecProveedorFormSalida) {
     const p = this.proveedor();
-    const v = this.formProveedor.getRawValue();
-    if (!p || !v.nombre.trim()) {
-      this.toast.error(this.i18n.t('El nombre es obligatorio'));
-      return;
-    }
-    const val = v.valoracion;
-    if (val !== null && (val < 1 || val > 5)) {
-      this.toast.error(this.i18n.t('La valoración va de 1 a 5'));
-      return;
-    }
-    await this.ejecutar('guardar el proveedor', () => this.svc.actualizarProveedor(p.id, {
-      nombre: v.nombre.trim(),
-      nombre_comercial: v.nombre_comercial?.trim() || null,
-      rnc: v.rnc?.trim() || null,
-      categoria_id: v.categoria_id || null,
-      servicio: v.servicio?.trim() || null,
-      etiquetas: v.etiquetas.split(',').map((e) => e.trim()).filter(Boolean),
-      direccion: v.direccion?.trim() || null,
-      ciudad: v.ciudad?.trim() || null,
-      web: v.web?.trim() || null,
-      estado: v.estado,
-      valoracion: val,
-    }), 'Proveedor actualizado');
+    if (!p) return;
+    await this.ejecutar('guardar el proveedor', () => this.svc.actualizarProveedor(p.id, sal.datos), 'Proveedor actualizado');
   }
 
   async guardarNotas() {

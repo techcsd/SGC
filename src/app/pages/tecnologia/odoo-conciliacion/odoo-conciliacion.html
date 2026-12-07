@@ -149,6 +149,7 @@
             <span class="badge badge--warning">{{ i18n.t('{n} atrasado(s)', { n: c.atrasados }) }}</span>
           }
           <span class="oc-pend__sgc">{{ i18n.t('SGC lo conoce: {n}', { n: c.conocidos_sgc }) }}</span>
+          <span class="text-muted">{{ 'Se valida en Odoo (Chai / almacén).' | t }}</span>
         </div>
       }
     </div>
@@ -181,7 +182,14 @@
             <tr>
               <td>{{ etiqueta(d.tipo) }}</td>
               <td>{{ d.salida_folio ?? '—' }}</td>
-              <td>{{ d.detalle }}</td>
+              <td>
+                {{ d.detalle }}
+                @if (guia(d.tipo); as g) {
+                  <div class="text-muted">{{ 'Qué hacer' | t }}: {{ g.hacer }} · {{ 'Quién' | t }}: {{ g.quien }}
+                    @if (g.ruta) { · <a [routerLink]="g.ruta">{{ 'Ir' | t }}</a> }
+                  </div>
+                }
+              </td>
               <td>{{ d.primera_vez | fecha: 'dd/MM/yyyy HH:mm' }}</td>
               <td>
                 @if (d.resuelta_en) {

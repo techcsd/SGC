@@ -19,7 +19,25 @@ export class NotificacionesService {
   private _pendingBySubmodulo = signal<Record<string, number>>({});
   pendingBySubmodulo = this._pendingBySubmodulo.asReadonly();
 
+  /** EG4 — cuándo corrió el último refresh completo (~20 consultas). */
+  private ultimoRefreshAt = 0;
+  private refrescandoSiVencido: Promise<void> | null = null;
+
+  /**
+   * EG4 — red de seguridad de la navegación: antes CADA cambio de pantalla lanzaba el refresh completo
+   * (≈20 consultas, incl. `badges_modulos_app` 200–350 ms). Ahora solo si pasaron `ms` desde el último;
+   * las mutaciones y el Realtime siguen llamando a `refresh()` (siempre fresco) para que el badge
+   * se actualice al instante.
+   */
+  refrescarSiVencido(ms = 60_000): Promise<void> {
+    if (this.refrescandoSiVencido) return this.refrescandoSiVencido;
+    if (Date.now() - this.ultimoRefreshAt < ms) return Promise.resolve();
+    this.refrescandoSiVencido = this.refresh().finally(() => { this.refrescandoSiVencido = null; });
+    return this.refrescandoSiVencido;
+  }
+
   async refresh(): Promise<void> {
+    this.ultimoRefreshAt = Date.now();
     const isAdmin = this.userService.hasRole('admin');
     const checks: Promise<void>[] = [];
 

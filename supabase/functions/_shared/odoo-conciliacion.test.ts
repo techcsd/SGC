@@ -104,3 +104,11 @@ Deno.test("EB-10: leerQuantsArbol pide child_of (no igualdad) y leerArbolUbicaci
   const u = await leerArbolUbicaciones(c as any, 8);
   if (u[0].padre_odoo_location_id !== null || u[1].padre_odoo_location_id !== 8) throw new Error("padres: " + JSON.stringify(u));
 });
+
+Deno.test("EG8: A cancelado en un conduce activo es «picking_a_cancelado», no «no validado»", () => {
+  assertEquals(tipos(conciliarSalidas([salida()], [pick("SGC-TRAS-s1-A", { state: "cancel" })], ahora)), ["picking_a_cancelado"]);
+});
+
+Deno.test("EG8: conduce anulado con A cancelado no genera hallazgo", () => {
+  assertEquals(tipos(conciliarSalidas([salida({ estado: "anulado" })], [pick("SGC-TRAS-s1-A", { state: "cancel" })], ahora)), []);
+});

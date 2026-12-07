@@ -20,7 +20,8 @@ import { pickColumns } from '../utils/pick-columns.util';
 /** BN3 (regla 10) — columnas reales de cada tabla (sql/2026-11-24-ea1-tec-proveedores.sql). */
 const PROVEEDOR_COLS = new Set<string>([
   'nombre', 'nombre_comercial', 'rnc', 'categoria_id', 'servicio', 'etiquetas', 'direccion',
-  'ciudad', 'web', 'notas', 'estado', 'valoracion', 'creado_por',
+  'ciudad', 'provincia_id', 'municipio_id', 'sector_id', 'telefono', 'whatsapp', 'correo',
+  'web', 'notas', 'estado', 'valoracion', 'creado_por',
 ]);
 const CONTACTO_COLS = new Set<string>([
   'proveedor_id', 'nombre', 'cargo', 'telefono', 'whatsapp', 'correo', 'principal', 'notas',
@@ -91,6 +92,20 @@ export class TecProveedoresService {
       .single();
     if (error) throw new Error(error.message);
     return (data as { id: string }).id;
+  }
+
+  /** EG6 — alta con contacto principal opcional (nombre + teléfono) en una sola transacción. */
+  async crearProveedorConContacto(
+    payload: TecProveedorFormData,
+    contacto: { nombre: string; telefono: string | null } | null,
+  ): Promise<string> {
+    const { data, error } = await this.supabase.client.rpc('tec_proveedor_crear', {
+      p_datos: payload,
+      p_contacto_nombre: contacto?.nombre ?? null,
+      p_contacto_telefono: contacto?.telefono ?? null,
+    });
+    if (error) throw new Error(error.message);
+    return data as string;
   }
 
   async actualizarProveedor(id: string, payload: Partial<TecProveedorFormData>): Promise<void> {
@@ -238,6 +253,16 @@ export class TecProveedoresService {
     });
     if (error) throw new Error(error.message);
     return data as string;
+  }
+
+  /** EG3 — «Vincular con “X”»: enlaza un proveedor existente a la cotización (sin crear nada). */
+  async vincular(proveedorId: string, vinculo: { cotizacionId?: string; solicitudCompraId?: string }): Promise<void> {
+    const { error } = await this.supabase.client.rpc('tec_proveedor_vincular', {
+      p_proveedor_id: proveedorId,
+      p_cotizacion_id: vinculo.cotizacionId ?? null,
+      p_solicitud_compra_id: vinculo.solicitudCompraId ?? null,
+    });
+    if (error) throw new Error(error.message);
   }
 
   async desvincular(vinculo: { cotizacionId?: string; solicitudCompraId?: string }): Promise<void> {

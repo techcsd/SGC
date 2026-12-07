@@ -203,3 +203,6 @@ momento, no antes.
 - **QR en el conduce.** Token firmado con vencimiento que abre la pantalla de recibir/firmar; no contiene datos personales.
 - ✅ Política de Privacidad actualizada (18-nov-2026, §5: Odoo, nombre en el historial y PDF firmado). ✅ Resumen en inglés actualizado (21-nov-2026, mismo alcance). El frontmatter sigue en `borrador` / `2026-10-30` (pendiente de revisión legal; no se sube versión). 🔴 Pendiente humano: reflejarlo en los formularios de Seguridad de datos (Google Play) y Privacidad de la app (App Store).
 - **PDF firmado del conduce como adjunto en Odoo (ADR 19):** cuando se encienda la fase de expansión, el PDF del conduce (con firmas) se adjunta como `ir.attachment` al traslado en Odoo. Política de Privacidad ya lo menciona; formularios de tienda pendientes.
+
+## EG2 (07-dic-2026) — texto transcrito de cotizaciones
+`tec_cotizaciones.detalle_texto` guarda la transcripción que la IA (Anthropic, ya declarado) hace del PDF/foto de la cotización de un proveedor (nombres de empresa, precios, condiciones). Sin tercero nuevo. Revisar la Política de Privacidad y los formularios de tienda por el nuevo dato guardado.
