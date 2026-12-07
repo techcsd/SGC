@@ -373,6 +373,9 @@
     "inventario/retiros": {
       "enforce": true
     },
+    "inventario/revision-odoo": {
+      "enforce": false
+    },
     "inventario/salidas": {
       "enforce": true
     },
@@ -619,7 +622,7 @@
     "verificar": {
       "enforce": true
     },
-    "inventario/revision-odoo": {
+    "inventario/grupos-almacen": {
       "enforce": false
     }
   }

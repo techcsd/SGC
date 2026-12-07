@@ -1245,6 +1245,16 @@
       "faltantes": []
     },
     {
+      "pantalla": "inventario/revision-odoo",
+      "total": 15,
+      "cubiertos": 15,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
       "pantalla": "inventario/salidas",
       "total": 140,
       "cubiertos": 140,
@@ -2065,9 +2075,9 @@
       "faltantes": []
     },
     {
-      "pantalla": "inventario/revision-odoo",
-      "total": 15,
-      "cubiertos": 15,
+      "pantalla": "inventario/grupos-almacen",
+      "total": 25,
+      "cubiertos": 25,
       "sin": 0,
       "pct": 100,
       "enScope": false,

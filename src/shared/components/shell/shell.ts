@@ -205,6 +205,7 @@ export class Shell implements OnInit {
         { label: 'Reposición', route: '/inventario/reposicion', submodulo: 'inventario.articulos' },
         { label: 'Stock en Odoo', route: '/inventario/stock-odoo', modulo: 'inventario' },
         { label: 'Almacenes', route: '/inventario/bodegas', submodulo: 'inventario.articulos' },
+        { label: 'Grupos de almacenes', route: '/inventario/grupos-almacen', modulo: 'inventario' }, // EG7 (B)
         { label: 'Reportes', route: '/inventario/reportes', submodulo: 'inventario.salidas' },
         // ED F9 — oficina de agentes de Inventario (Vigía de Almacén, Conciliador de Odoo, Resumen).
         { label: 'Oficina de agentes', route: '/inventario/oficina', inventarioElevado: true },

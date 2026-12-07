@@ -1,5 +1,10 @@
 # HANDOFF — SGC
 
+## 🟡 08-dic-2026 — Grupos de almacenes (opción B): web 1.243.0 **EN DEV hasta el OK a prod** (rama `feature/eg-grupos`)
+- Migración `sql/2026-12-08-eg11-grupos-almacen.sql` (en dev y ledger dev): `bodega_grupos`, `bodega_grupo_miembros` (un almacén en un solo grupo), RPC `bodega_grupo_guardar/archivar` (admin) y `bodega_grupo_stock` (total + desglose). Siembra «Almacén Central» = WH + ALMA + RM si existen los tres. Pantalla **Inventario › Grupos de almacenes** (lectura: módulo inventario; edita: admin). No cambia Odoo ni el stock de cada almacén. **No** hay despacho «desde el grupo» (se sigue despachando desde un almacén concreto: elegir de cuál sacar es decisión de operación).
+- Nota guardada para Xaviel (rendimiento): reducir las ~40 peticiones por pantalla, solo si alguien nota lentitud real.
+
+
 ## 🟢 07-dic-2026 (noche) — Cierre de la ronda EG: web **1.241.0 y 1.242.0 EN PROD** (rama `feature/eg-cierre`)
 - **En prod:** 1.241.0 (PR #418, migraciones eg1…eg8, edges `leer-cotizacion`/`odoo-stock-refrescar`/`odoo-conciliar`/`assistant`/`mcp`/`claude-borrador`, 19 históricos justificados, versión registrada en `app_versiones`). 1.242.0 cierra lo que quedó fuera: migraciones `eg9` (`inventario_duplicados_odoo`) y `eg10` (`oficina_prefs`, `mi_oficina_prefs`, `set_mi_oficina_pref`), edge `odoo-revision`, pantalla **Inventario › Revisar en Odoo** (admin), orden por existencia y «posible duplicado» en el selector de productos de Odoo, preferencias de la Oficina en servidor (ya no localStorage) y telemetría de fps/errores de la escena 3D (`app_error_reports`, solo <30 fps o fallo).
 - **Corrección a lo reportado antes:** el clic en todo el escritorio **ya existía** (el escritorio completo es «pickable»); no hacía falta tocarlo.
