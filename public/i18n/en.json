@@ -9751,5 +9751,21 @@
   "Sin saldos negativos.": "No negative balances.",
   "Almacenes de Odoo sin bodega en SGC": "Odoo warehouses without a warehouse in SGC",
   "Cuarentenas todavía activas en Odoo": "Quarantines still active in Odoo",
-  "La cuarentena ya no se usa en SGC: Chai puede archivar estas ubicaciones en Odoo.": "Quarantine is no longer used in SGC: Chai can archive these locations in Odoo."
+  "La cuarentena ya no se usa en SGC: Chai puede archivar estas ubicaciones en Odoo.": "Quarantine is no longer used in SGC: Chai can archive these locations in Odoo.",
+  "Almacenes del grupo": "Group warehouses",
+  "Grupos de almacenes": "Warehouse groups",
+  "Nombre o código": "Name or code",
+  "Por almacén": "By warehouse",
+  "Quitar grupo": "Remove group",
+  "Todavía no hay grupos de almacenes.": "There are no warehouse groups yet.",
+  "Total del grupo": "Group total",
+  "Un grupo junta varios almacenes de Odoo que operan como uno (por ejemplo el Almacén Central). Puedes ver el stock total del grupo o el de cada almacén por separado. Cada almacén sigue conectado a Odoo por su cuenta; aquí no se cambia nada en Odoo.": "A group joins several Odoo warehouses that work as one (for example the Central Warehouse). You can see the group's total stock or each warehouse separately. Each warehouse stays connected to Odoo on its own; nothing is changed in Odoo here.",
+  "artículos con existencia": "items in stock",
+  "ya está en": "already in",
+  "Editar grupo": "Edit group",
+  "Grupo guardado": "Group saved",
+  "Grupo quitado": "Group removed",
+  "No se pudo quitar el grupo": "The group could not be removed",
+  "Ocultar stock": "Hide stock",
+  "Ver stock": "See stock"
 }

@@ -1,0 +1,1 @@
+drop function if exists sgc.bodega_grupo_stock(uuid); drop function if exists sgc.bodega_grupo_archivar(uuid); drop function if exists sgc.bodega_grupo_guardar(uuid, text, text, uuid[]); drop table if exists sgc.bodega_grupo_miembros; drop table if exists sgc.bodega_grupos;

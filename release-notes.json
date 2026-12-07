@@ -7294,6 +7294,21 @@
           "d": "Si la escena 3D va lenta (menos de 30 fps) o falla, queda registrado para Tecnología."
         }
       ]
+    },
+    "1.243.0": {
+      "titulo": "Grupos de almacenes: el Almacén Central como uno solo o por almacén",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Grupos de almacenes: junta varios almacenes de Odoo que operan como uno (el Almacén Central = Almacén principal + Las Américas + Reparaciones/Mantenimiento) y mira su stock total o el de cada almacén por separado. Solo en SGC: no cambia nada en Odoo."
+        },
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Se traen a SGC los 8 almacenes de Odoo que faltaban (CSJ, IMPRS, CITY2, DELMA, RM, COSMO, MCC, OF VC), vinculados y con su stock sincronizado."
+        }
+      ]
     }
   }
 }

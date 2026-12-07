@@ -110,6 +110,12 @@ export const inventarioRoutes: Routes = [
     title: 'Revisar en Odoo — Inventario',
   },
   {
+    // EG7 (opción B) — Grupos de almacenes (total y por almacén). Lectura: módulo inventario (RLS); edición: admin (RPC).
+    path: 'grupos-almacen',
+    loadComponent: () => import('./grupos-almacen/grupos-almacen').then((m) => m.GruposAlmacen),
+    title: 'Grupos de almacenes — Inventario',
+  },
+  {
     // AU4 — bandeja de material no catalogado (admin/inventario; gate real server-side).
     path: 'material-no-catalogado',
     loadComponent: () =>

@@ -9750,5 +9750,21 @@
   "Sin saldos negativos.": "Pa gen balans negatif.",
   "Almacenes de Odoo sin bodega en SGC": "Depo Odoo ki pa gen depo nan SGC",
   "Cuarentenas todavía activas en Odoo": "Karantèn ki toujou aktif nan Odoo",
-  "La cuarentena ya no se usa en SGC: Chai puede archivar estas ubicaciones en Odoo.": "Karantèn pa itilize ankò nan SGC: Chai ka achive kote sa yo nan Odoo."
+  "La cuarentena ya no se usa en SGC: Chai puede archivar estas ubicaciones en Odoo.": "Karantèn pa itilize ankò nan SGC: Chai ka achive kote sa yo nan Odoo.",
+  "Almacenes del grupo": "Depo nan gwoup la",
+  "Grupos de almacenes": "Gwoup depo",
+  "Nombre o código": "Non oswa kòd",
+  "Por almacén": "Pa depo",
+  "Quitar grupo": "Retire gwoup la",
+  "Todavía no hay grupos de almacenes.": "Poko gen gwoup depo.",
+  "Total del grupo": "Total gwoup la",
+  "Un grupo junta varios almacenes de Odoo que operan como uno (por ejemplo el Almacén Central). Puedes ver el stock total del grupo o el de cada almacén por separado. Cada almacén sigue conectado a Odoo por su cuenta; aquí no se cambia nada en Odoo.": "Yon gwoup rasanble plizyè depo Odoo ki travay kòm youn (pa egzanp Depo Santral la). Ou ka wè total stòk gwoup la oswa chak depo apa. Chak depo rete konekte ak Odoo poukont li; pa gen anyen ki chanje nan Odoo isit la.",
+  "artículos con existencia": "atik ki gen stòk",
+  "ya está en": "deja nan",
+  "Editar grupo": "Modifye gwoup la",
+  "Grupo guardado": "Gwoup anrejistre",
+  "Grupo quitado": "Gwoup retire",
+  "No se pudo quitar el grupo": "Pa t ka retire gwoup la",
+  "Ocultar stock": "Kache stòk la",
+  "Ver stock": "Wè stòk la"
 }
