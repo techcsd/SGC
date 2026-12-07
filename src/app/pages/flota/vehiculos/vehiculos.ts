@@ -1,3 +1,4 @@
+import { conConcurrencia } from '../../../../shared/utils/cola-concurrente.util';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -360,16 +361,17 @@ export class FlotaVehiculos implements OnInit {
 
   /** Resuelve la foto de PORTADA (fallback 1ª) de cada vehículo a URL firmada. */
   private resolverFotosLista(vehiculos: Vehiculo[]) {
-    for (const v of vehiculos) {
-      const first = v.foto_portada ?? v.fotos?.[0];
-      if (!first) continue;
+    // EG4 — antes se lanzaban N firmas a la vez (~430 ms c/u en dev). Ahora máx. 6 en paralelo y en el
+    // orden del listado, así las primeras tarjetas (las visibles) aparecen primero.
+    const conFoto = vehiculos.filter((v) => !!(v.foto_portada ?? v.fotos?.[0]));
+    void conConcurrencia(conFoto, 6, async (v) => {
+      const first = (v.foto_portada ?? v.fotos?.[0]) as string;
       // Y6 — la card se renderiza a ≥280 CSS px (grid minmax(280px,1fr)); a DPR 2
       // necesita ~800px. Antes pedía 320 → borroso (regresión W9). Sin upscaling
       // porque la original de cámara siempre supera 800px.
-      this.vehiculosService.getFotoUrl(first, { width: 800, quality: 75 }).then((url) => {
-        if (url) this.listaFotos.update((m) => ({ ...m, [v.id]: url }));
-      });
-    }
+      const url = await this.vehiculosService.getFotoUrl(first, { width: 800, quality: 75 });
+      if (url) this.listaFotos.update((m) => ({ ...m, [v.id]: url }));
+    });
   }
 
   fotoDe(v: Vehiculo): string | null {

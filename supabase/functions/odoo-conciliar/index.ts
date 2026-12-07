@@ -214,7 +214,7 @@ Deno.serve(edgeSeguro({ nombre: "odoo-conciliar", headersExtra: "x-sync-secret" 
     // Reglas de reabastecimiento (best-effort: no tumba la conciliacion).
     let reglas: Record<string, unknown> = {};
     try { reglas = await sincronizarReglas(admin, odoo, instancia); } catch (e) { reglas = { error: e instanceof Error ? e.message.slice(0, 200) : "error" }; console.error("[odoo-conciliar] reglas", reglas); }
-    const alcance = ["sin_picking_a", "picking_a_no_validado", "cantidad_distinta", "sin_picking_b", "picking_b_no_validado", "picking_huerfano", "transito_vencido", "saldo_distinto"];
+    const alcance = ["sin_picking_a", "picking_a_no_validado", "picking_a_cancelado", "cantidad_distinta", "sin_picking_b", "picking_b_no_validado", "picking_huerfano", "transito_vencido", "saldo_distinto"];
     const { data: r, error: eReg } = await registrar("diaria", ds, alcance, { salidas: salidas.length, pickings: pickings.length, saldos_comparados: saldosComparados, por_tipo: contarPorTipo(ds), reabastecimiento: reglas });
     if (eReg) throw new Error(eReg.message);
     await admin.rpc("odoo_slo_evaluar"); // DS-28: alerta si la expansión está encendida y el SLO de publicación no se cumple

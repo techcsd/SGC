@@ -48,6 +48,7 @@
         <span>{{ 'Importar a la obra' | t }} <b>*</b></span>
         <select class="sgc-select" [value]="obraSeleccionada() ?? ''" (change)="onObraChange($any($event.target).value)">
           <option value="">{{ 'Selecciona la obra…' | t }}</option>
+          @if (cargandoCatalogos()) { <option disabled value="">{{ 'Cargando…' | t }}</option> }
           @for (o of obras(); track o.id) { <option [value]="o.id">{{ o.nombre }}</option> }
         </select>
       </label>
@@ -88,6 +89,7 @@
               <td>
                 <select class="pi-cargo sgc-select" [value]="f.cargo_id ?? ''" (change)="setCargo($index, $any($event.target).value)">
                   <option value="">{{ 'Sin cargo' | t }}</option>
+                  @if (cargandoCatalogos()) { <option disabled value="">{{ 'Cargando…' | t }}</option> }
                   @for (c of cargos(); track c.id) { <option [value]="c.id">{{ c.nombre }}</option> }
                 </select>
                 @if (f.cargo_origen !== '—') { <small class="pi-cargo-src" [class.pi-cargo-src--warn]="!f.cargo_id">{{ 'del archivo:' | t }} {{ f.cargo_origen }}</small> }

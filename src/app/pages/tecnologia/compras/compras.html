@@ -4,10 +4,18 @@
     <h1 class="page-title">{{ 'Compras tecnológicas' | t }}</h1>
     <span class="page-count">{{ solicitudesLabel() }}</span>
   </div>
-  <a class="sgc-btn sgc-btn--primary" routerLink="/tecnologia/compras/nueva">
-    <app-icon name="plus" [size]="16" />
-    {{ 'Nueva compra' | t }}
-  </a>
+  <div class="page-header__actions">
+    @if (puedeRegistrarRealizada()) {
+      <button type="button" class="sgc-btn sgc-btn--secondary" (click)="abrirRegistrarRealizada()">
+        <app-icon name="check-circle" [size]="16" />
+        {{ 'Registrar compra ya hecha' | t }}
+      </button>
+    }
+    <a class="sgc-btn sgc-btn--primary" routerLink="/tecnologia/compras/nueva">
+      <app-icon name="plus" [size]="16" />
+      {{ 'Nueva compra' | t }}
+    </a>
+  </div>
 </div>
 
 <div class="compras-intro sgc-card">
@@ -66,6 +74,9 @@
         <div class="compra-card__body">
           <span class="compra-card__notas">{{ (c.titulo || c.notas || ((c.items ?? [])[0]?.descripcion ?? 'Sin descripción')) | t }}</span>
           <span class="compra-card__meta text-muted">{{ formatTimestamp(c.created_at) }} · {{ renglonesLabel(c) }}</span>
+          @if (c.registro_posterior) {
+            <span class="sgc-badge sgc-badge--info">{{ 'Registrada después de comprar' | t }}</span>
+          }
           @if (totalDe(c) > 0) {
             <span class="compra-card__total">RD$ {{ totalDe(c) | number:'1.2-2' }}</span>
           }
@@ -85,6 +96,10 @@
       @if (c.titulo) { <h2 class="compra-detail__titulo">{{ c.titulo }}</h2> }
       <div class="compra-detail__meta">
         <span class="sgc-badge" [class]="'sgc-badge--' + getEstadoBadge(c.estado)">{{ getEstadoLabel(c.estado) | t }}</span>
+        @if (c.registro_posterior) {
+          <span class="sgc-badge sgc-badge--info">{{ 'Registrada después de comprar' | t }}</span>
+          @if (c.fecha_compra) { <span class="text-muted">{{ 'Comprada el' | t }} {{ formatFecha(c.fecha_compra) }}</span> }
+        }
         @if (c.urgencia === 'urgente') { <span class="sgc-badge sgc-badge--danger">{{ 'Urgente' | t }}</span> }
         <span class="text-muted">{{ formatTimestamp(c.created_at) }}</span>
         @if (puedeEditar(c)) {
@@ -250,5 +265,12 @@
         }
       </div>
     </div>
+  }
+</app-form-drawer>
+
+<!-- ── Drawer: registrar compra ya hecha (EG5) ── -->
+<app-form-drawer [title]="'Registrar compra ya hecha' | t" [open]="registrarOpen()" (closed)="cerrarRegistrarRealizada()">
+  @if (registrarOpen()) {
+    <app-tec-compra-realizada (registrada)="alRegistrarRealizada($event)" (cancelar)="cerrarRegistrarRealizada()" />
   }
 </app-form-drawer>

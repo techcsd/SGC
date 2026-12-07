@@ -29,6 +29,7 @@ export class PersonalCarnet {
   qr = signal<string>('');
 
   constructor() {
+    // estados-carga: ignorar — este effect solo dibuja el QR en el cliente, no carga datos.
     effect(() => {
       const url = this.verifyUrl();
       if (url) {

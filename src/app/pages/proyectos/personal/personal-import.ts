@@ -155,6 +155,9 @@ export class PersonalImport implements OnInit {
   errCount = computed(() => this.filas().filter((f) => f.estado === 'error').length);
   dupCount = computed(() => this.filas().filter((f) => f.yaExiste).length);
 
+  /** EG4 — los selectores de obra/cargo muestran «Cargando…» hasta que llegan los catálogos. */
+  cargandoCatalogos = signal(true);
+
   async ngOnInit() {
     // DX9 — cada catálogo carga por separado: antes un Promise.all dejaba AMBOS vacíos si uno fallaba
     // (todo «Sin cargo», sin obra) y el error se perdía. Ahora un catálogo vacío/roto avisa en rojo.
@@ -164,6 +167,7 @@ export class PersonalImport implements OnInit {
     else fallos.push('cargos');
     if (ro.status === 'fulfilled' && ro.value.length) this.obras.set(ro.value);
     else fallos.push('obras');
+    this.cargandoCatalogos.set(false);
     if (fallos.length) {
       this.error.set(this.i18n.t('No pude leer el catálogo de cargos/obras; avisa a Tecnología.') + ' (' + fallos.join(', ') + ')');
       const motivo = [rc, ro].find((r): r is PromiseRejectedResult => r.status === 'rejected')?.reason;

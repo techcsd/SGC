@@ -1,0 +1,58 @@
+<!-- EG9 — Resumen del día: tarjetas por grupo, repetidos agrupados, tiempos en días, botón Ocultar -->
+<section [attr.aria-label]="'Resumen del día' | t">
+  <div>
+    <h2>{{ 'Resumen del día' | t }}@if (fecha()) { <span class="text-muted"> · {{ fecha() }}</span> }</h2>
+    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [attr.aria-expanded]="!oculto()" (click)="alternar()">
+      {{ (oculto() ? 'Mostrar resumen' : 'Ocultar resumen') | t }}
+    </button>
+  </div>
+
+  @if (!oculto()) {
+    @if (grupos().length === 0) {
+      @if (lineasRespaldo().length) {
+        @for (l of lineasRespaldo(); track $index) { <p>{{ l }}</p> }
+      } @else {
+        <p class="text-muted">{{ 'Todo en orden: no hay pendientes abiertos de los agentes.' | t }}</p>
+      }
+    } @else {
+      @for (g of grupos(); track g.clave) {
+        <div class="sgc-card">
+          <h3>
+            {{ g.titulo | t }}
+            <span class="sgc-badge sgc-badge--neutral">{{ g.total }}</span>
+            @if (g.urgentes) { <span class="sgc-badge sgc-badge--danger">{{ g.urgentes }} {{ 'urgente(s)' | t }}</span> }
+          </h3>
+          <ul>
+            @for (it of g.items; track $index; let idx = $index) {
+              <li>
+                <span class="sgc-badge" [class.sgc-badge--danger]="it.urgente" [class.sgc-badge--warning]="!it.urgente">
+                  {{ (it.urgente ? 'Urgente' : 'Para revisar') | t }}
+                </span>
+                <strong>{{ it.titulo }}</strong>
+                @if (it.detalle) { <span class="text-muted"> — {{ it.detalle }}</span> }
+                @if (it.cantidad > 1) {
+                  <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="alternarExpandido(claveItem(g, it, idx))">
+                    {{ (estaExpandido(claveItem(g, it, idx)) ? 'Ocultar la lista' : 'Ver los') | t }}
+                    @if (!estaExpandido(claveItem(g, it, idx))) { {{ it.cantidad }} }
+                  </button>
+                } @else if (it.ruta) {
+                  <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="ir(it.ruta)">{{ 'Ir' | t }}</button>
+                }
+                @if (it.cantidad > 1 && estaExpandido(claveItem(g, it, idx))) {
+                  <ul>
+                    @for (m of it.miembros; track m.id) {
+                      <li>
+                        {{ m.titulo }}
+                        @if (m.ruta) { <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="ir(m.ruta)">{{ 'Ir' | t }}</button> }
+                      </li>
+                    }
+                  </ul>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    }
+  }
+</section>

@@ -4,8 +4,8 @@
   "filas": [
     {
       "pantalla": "tecnologia/odoo-conciliacion",
-      "total": 55,
-      "cubiertos": 54,
+      "total": 59,
+      "cubiertos": 58,
       "sin": 1,
       "pct": 98,
       "enScope": true,
@@ -866,8 +866,8 @@
     },
     {
       "pantalla": "flota/responsabilidad",
-      "total": 62,
-      "cubiertos": 62,
+      "total": 63,
+      "cubiertos": 63,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -976,8 +976,8 @@
     },
     {
       "pantalla": "inventario/ajuste-real",
-      "total": 31,
-      "cubiertos": 31,
+      "total": 32,
+      "cubiertos": 32,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1576,8 +1576,8 @@
     },
     {
       "pantalla": "proyectos/personal",
-      "total": 315,
-      "cubiertos": 315,
+      "total": 319,
+      "cubiertos": 319,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1816,8 +1816,8 @@
     },
     {
       "pantalla": "tecnologia/compras",
-      "total": 81,
-      "cubiertos": 81,
+      "total": 128,
+      "cubiertos": 128,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1836,8 +1836,8 @@
     },
     {
       "pantalla": "tecnologia/cotizaciones",
-      "total": 82,
-      "cubiertos": 82,
+      "total": 109,
+      "cubiertos": 109,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1956,8 +1956,8 @@
     },
     {
       "pantalla": "tecnologia/odoo-sync",
-      "total": 37,
-      "cubiertos": 37,
+      "total": 38,
+      "cubiertos": 38,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1966,8 +1966,8 @@
     },
     {
       "pantalla": "tecnologia/oficina-3d",
-      "total": 50,
-      "cubiertos": 50,
+      "total": 49,
+      "cubiertos": 49,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1996,8 +1996,8 @@
     },
     {
       "pantalla": "tecnologia/proveedores",
-      "total": 177,
-      "cubiertos": 177,
+      "total": 188,
+      "cubiertos": 188,
       "sin": 0,
       "pct": 100,
       "enScope": true,

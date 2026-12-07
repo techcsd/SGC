@@ -76,6 +76,13 @@ export interface CompaCompartida {
  * function `assistant` (Claude + tool use), que ejecuta las herramientas con
  * el JWT del usuario (RLS aplica sola). Aquí solo invocamos y leemos historial.
  */
+/** EG11 — contexto de pantalla opcional (Oficina 3D): la edge lo usa para priorizar herramientas del ámbito. */
+export interface AsistenteContexto {
+  pantalla: 'oficina-3d';
+  ambito: 'flota' | 'inventario' | 'sistema';
+  agente?: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AsistenteService {
   private supabase = inject(SupabaseService);
@@ -112,8 +119,8 @@ export class AsistenteService {
   }
 
   /** Envía un mensaje y devuelve la respuesta del asistente (+ conversación + propuesta). */
-  async enviar(mensaje: string, conversacionId: string | null): Promise<AsistenteRespuesta> {
-    return this.invocar({ mensaje, conversacion_id: conversacionId });
+  async enviar(mensaje: string, conversacionId: string | null, contexto?: AsistenteContexto): Promise<AsistenteRespuesta> {
+    return this.invocar({ mensaje, conversacion_id: conversacionId, ...(contexto ? { contexto } : {}) });
   }
 
   /** AW4 v2 — ejecuta una acción previamente PREPARADA, tras la confirmación del usuario. */

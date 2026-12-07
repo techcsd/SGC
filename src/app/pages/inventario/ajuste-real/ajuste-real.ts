@@ -57,11 +57,16 @@ export class AjusteReal implements OnInit {
   sinMatch = computed(() => this.filas().filter((f) => f.estado === 'warning').length);
   conCambio = computed(() => this.filas().filter((f) => f.estado === 'ok' && f.real !== f.actual).length);
 
+  /** EG4 — el selector de almacén muestra «Cargando…» mientras llega el catálogo. */
+  cargandoBodegas = signal(true);
+
   async ngOnInit() {
     try {
       this.bodegas.set((await this.bodegasSvc.getAll()).filter((b) => b.activo));
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'No se pudo cargar los almacenes.');
+    } finally {
+      this.cargandoBodegas.set(false);
     }
   }
 

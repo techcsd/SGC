@@ -9,6 +9,8 @@ import { ToastService } from '../../../../../shared/services/toast.service';
 import { UserService } from '../../../../core/services/user.service';
 import { SolicitudCompra, SolicitudCompraAdjunto, LecturaCotizacion } from '../../../../../shared/models/solicitud.model';
 import { Icon } from '../../../../../shared/ui/icon/icon';
+import { Skeleton } from '../../../../../shared/components/skeleton/skeleton';
+import { TecCotizacion } from '../../../../../shared/models/tecnologia.model';
 import { ButtonDirective } from '../../../../../shared/ui/button/button.directive';
 import { FileUpload } from '../../../../../shared/ui/file-upload/file-upload';
 import { humanizeError } from '../../../../../shared/utils/friendly-error.util';
@@ -53,7 +55,7 @@ type CotizacionVista =
 
 @Component({
   selector: 'app-tec-compras-nueva',
-  imports: [ReactiveFormsModule, RouterLink, Icon, ButtonDirective, FileUpload, DecimalPipe, TranslatePipe],
+  imports: [ReactiveFormsModule, RouterLink, Icon, Skeleton, ButtonDirective, FileUpload, DecimalPipe, TranslatePipe],
   templateUrl: './compras-nueva.html',
   styleUrl: './compras-nueva.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -156,8 +158,19 @@ export class ComprasNueva implements OnInit {
 
   miUsuarioId = computed(() => this.userService.profile()?.id ?? null);
 
+  /** EG4 — los selects de obra/unidad cargan en segundo plano; el formulario ya está visible. */
+  catalogosCargando = signal(true);
+
   async ngOnInit() {
     void this.tecnologia.getAprobadorCompraTecNombre().then((n) => this.aprobadorNombre.set(n));
+    void this.cargarCatalogos();
+
+    const id = this.route.snapshot.paramMap.get('id');
+    if (id) await this.cargarParaEditar(id);
+    this.cargando.set(false);
+  }
+
+  private async cargarCatalogos() {
     try {
       const [proyectos, unidades] = await Promise.all([
         this.proyectosService.getDirectorio('admin').catch(() => []),
@@ -165,11 +178,9 @@ export class ComprasNueva implements OnInit {
       ]);
       this.proyectos.set(proyectos.map((p) => ({ id: p.id, nombre: p.nombre })));
       if (unidades.length) this.unidadesCatalogo.set(unidades.map((u) => ({ codigo: u.codigo, nombre: u.nombre })));
-    } catch { /* selects caen a los fallbacks */ }
-
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id) await this.cargarParaEditar(id);
-    this.cargando.set(false);
+    } catch { /* selects caen a los fallbacks */ } finally {
+      this.catalogosCargando.set(false);
+    }
   }
 
   private async cargarParaEditar(id: string) {
@@ -335,6 +346,62 @@ export class ComprasNueva implements OnInit {
       } catch (e: unknown) {
         this.toast.error(this.i18n.t('No se pudo marcar como elegida'), humanizeError(e).mensaje);
       }
+    }
+  }
+
+  // ── EG5 — «Usar una cotización ya subida» (biblioteca de Cotizaciones) ───────────────────────
+  bibliotecaAbierta = signal(false);
+  cargandoBiblioteca = signal(false);
+  usandoBiblioteca = signal(false);
+  biblioteca = signal<TecCotizacion[]>([]);
+  bibliotecaBusqueda = signal('');
+  bibliotecaFiltrada = computed(() => {
+    const q = this.bibliotecaBusqueda().trim().toLowerCase();
+    return this.biblioteca()
+      .filter((c) => c.estado !== 'descartada' && !!c.archivo_path)
+      .filter((c) => !q || c.titulo.toLowerCase().includes(q) || (c.proveedor ?? '').toLowerCase().includes(q) || (c.numero ?? '').toLowerCase().includes(q))
+      .slice(0, 30);
+  });
+
+  async alternarBiblioteca() {
+    const abrir = !this.bibliotecaAbierta();
+    this.bibliotecaAbierta.set(abrir);
+    if (!abrir || this.biblioteca().length > 0) return;
+    this.cargandoBiblioteca.set(true);
+    try {
+      this.biblioteca.set(await this.tecnologia.getCotizaciones());
+    } catch (e: unknown) {
+      this.error.set(humanizeError(e).mensaje);
+    } finally {
+      this.cargandoBiblioteca.set(false);
+    }
+  }
+
+  /** Adjunta la cotización de la biblioteca (mismo archivo) y precarga artículos, precios y monto. */
+  async usarCotizacionDeBiblioteca(c: TecCotizacion) {
+    if (this.usandoBiblioteca()) return;
+    this.usandoBiblioteca.set(true);
+    this.error.set('');
+    try {
+      const arts = (c.lectura as { articulos?: LecturaCotizacion['articulos'] } | null)?.articulos ?? [];
+      const sinArticulos = !this.items().some((i) => i.descripcion.trim());
+      if (sinArticulos && arts.length) {
+        this.usarLecturaParaArticulos({ articulos: arts } as LecturaCotizacion, c.archivo_nombre ?? c.titulo);
+      }
+      if (!this.form.getRawValue().titulo) this.form.patchValue({ titulo: c.titulo });
+      const id = await this.persistir();
+      if (!id) return;
+      const adjId = await this.tecnologia.adjuntarCotizacionDeBiblioteca(id, c.id);
+      await this.tecnologia.elegirCotizacion(adjId);
+      const act = await this.tecnologia.getCompraTecById(id);
+      if (act) this.cotizacionesExistentes.set(act.adjuntos ?? []);
+      this.elegidaKey.set(adjId);
+      this.bibliotecaAbierta.set(false);
+      this.toast.success(this.i18n.t('Cotización vinculada'), this.i18n.t('Se usaron los mismos artículos y precios.'));
+    } catch (e: unknown) {
+      this.error.set(humanizeError(e).mensaje);
+    } finally {
+      this.usandoBiblioteca.set(false);
     }
   }
 

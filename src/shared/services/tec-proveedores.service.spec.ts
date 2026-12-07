@@ -57,13 +57,30 @@ describe('TecProveedoresService', () => {
     };
     const id = await servicio(client).crearProveedor({
       nombre: 'X', nombre_comercial: null, rnc: null, categoria_id: null, servicio: null, etiquetas: [],
-      direccion: null, ciudad: null, web: null, notas: null, estado: 'activo', valoracion: null,
+      direccion: null, ciudad: null, provincia_id: null, municipio_id: null, sector_id: null,
+      telefono: null, whatsapp: null, correo: null, web: null, notas: null, estado: 'activo', valoracion: null,
       ...({ uiOnly: true } as object),
     });
     expect(id).toBe('nuevo');
     const row = insert.mock.calls[0][0] as Record<string, unknown>;
     expect(row['uiOnly']).toBeUndefined();
     expect(row['creado_por']).toBe('u1');
+  });
+
+  it('crearProveedorConContacto llama a la RPC con datos + contacto principal (EG6)', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'nuevo-id', error: null });
+    const id = await servicio({ rpc }).crearProveedorConContacto(
+      {
+        nombre: 'Endapa', nombre_comercial: null, rnc: null, categoria_id: null, servicio: null, etiquetas: [],
+        direccion: 'Av. 27 de Febrero', ciudad: null, provincia_id: 1, municipio_id: 2, sector_id: null,
+        telefono: '809-555-0100', whatsapp: null, correo: null, web: null, notas: null, estado: 'activo', valoracion: null,
+      },
+      { nombre: 'Juan', telefono: '809-555-0101' },
+    );
+    expect(id).toBe('nuevo-id');
+    expect(rpc).toHaveBeenCalledWith('tec_proveedor_crear', expect.objectContaining({
+      p_contacto_nombre: 'Juan', p_contacto_telefono: '809-555-0101',
+    }));
   });
 
   it('guardarContacto principal baja el principal anterior antes de guardar', async () => {

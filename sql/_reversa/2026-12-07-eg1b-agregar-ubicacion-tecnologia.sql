@@ -1,0 +1,1 @@
+-- Reversa EG1b: volver a ejecutar las dos funciones de sql/2026-08-21-au4-locacion-cascada.sql (agregar_municipio / agregar_sector).

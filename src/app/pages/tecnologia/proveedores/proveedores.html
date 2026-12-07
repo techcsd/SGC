@@ -167,63 +167,15 @@
   </div>
 }
 
-<!-- Drawer: nuevo proveedor -->
+<!-- Drawer: nuevo proveedor (formulario único EG6) -->
 <app-form-drawer [title]="'Nuevo proveedor' | t" [open]="createOpen()" (closed)="cerrarCrear()">
-  <form [formGroup]="form" (ngSubmit)="guardar()">
-    <div class="sgc-field">
-      <label for="np-nombre">{{ 'Nombre' | t }} *</label>
-      <input id="np-nombre" type="text" formControlName="nombre" />
-    </div>
-    <div class="form-row">
-      <div class="sgc-field">
-        <label for="np-comercial">{{ 'Nombre comercial' | t }}</label>
-        <input id="np-comercial" type="text" formControlName="nombre_comercial" />
-      </div>
-      <div class="sgc-field">
-        <label for="np-rnc">{{ 'RNC' | t }}</label>
-        <input id="np-rnc" type="text" formControlName="rnc" />
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="sgc-field">
-        <label for="np-cat">{{ 'Categoría' | t }}</label>
-        <select id="np-cat" formControlName="categoria_id">
-          <option [ngValue]="null">{{ 'Sin categoría' | t }}</option>
-          @for (c of categorias(); track c.id) {
-            <option [ngValue]="c.id">{{ c.nombre | t }}</option>
-          }
-        </select>
-      </div>
-      <div class="sgc-field">
-        <label for="np-ciudad">{{ 'Ciudad' | t }}</label>
-        <input id="np-ciudad" type="text" formControlName="ciudad" />
-      </div>
-    </div>
-    <div class="sgc-field">
-      <label for="np-servicio">{{ 'Qué hace / servicio' | t }}</label>
-      <input id="np-servicio" type="text" formControlName="servicio" [placeholder]="'Ej.: cerraduras inteligentes y control de acceso' | t" />
-    </div>
-    <div class="sgc-field">
-      <label for="np-etiquetas">{{ 'Etiquetas (separadas por coma)' | t }}</label>
-      <input id="np-etiquetas" type="text" formControlName="etiquetas" [placeholder]="'puertas, cerradura, biometría' | t" />
-    </div>
-    <div class="sgc-field">
-      <label for="np-web">{{ 'Sitio web' | t }}</label>
-      <input id="np-web" type="url" formControlName="web" />
-    </div>
-    <div class="sgc-field">
-      <label for="np-notas">{{ 'Notas' | t }}</label>
-      <textarea id="np-notas" formControlName="notas" rows="3"></textarea>
-    </div>
-    <div class="drawer-actions">
-      <button type="button" class="sgc-btn sgc-btn--secondary" (click)="cerrarCrear()">{{ 'Cancelar' | t }}</button>
-      <button type="submit" class="sgc-btn sgc-btn--primary" [disabled]="guardando()">
-        @if (guardando()) {
-          <span class="spinner" aria-hidden="true"></span> {{ 'Guardando…' | t }}
-        } @else {
-          {{ 'Guardar' | t }}
-        }
-      </button>
-    </div>
-  </form>
+  @if (createOpen()) {
+    <app-tec-proveedor-form
+      [nombreInicial]="nombreInicial()"
+      [categorias]="categorias()"
+      [guardando]="guardando()"
+      [puedeAgregarUbicacion]="puedeAgregarUbicacion()"
+      (guardar)="guardar($event)"
+      (cancelar)="cerrarCrear()" />
+  }
 </app-form-drawer>

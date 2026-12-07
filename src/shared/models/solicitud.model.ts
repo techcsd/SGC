@@ -163,6 +163,18 @@ export interface LecturaCotizacion {
   articulos: LecturaCotizacionArticulo[];
   itbis: number | null;
   total: number | null;
+  // EG2 — campos nuevos de la lectura (opcionales: lecturas viejas no los traen).
+  titulo?: string | null;
+  numero?: string | null;
+  vigencia?: string | null;
+  subtotal?: number | null;
+  condiciones?: string | null;
+  /** Transcripción ordenada del documento (se guarda en `tec_cotizaciones.detalle_texto`). */
+  texto_detalle?: string | null;
+  /** Suma de renglones calculada por el servidor. */
+  subtotal_calculado?: number | null;
+  /** false = subtotal + ITBIS no cuadra con el total (±1). */
+  cuadra?: boolean | null;
 }
 
 export interface SolicitudCompraAdjunto {
@@ -221,6 +233,9 @@ export interface SolicitudCompra {
   subtotal?: number | null;
   itbis?: number | null;
   total?: number | null;
+  /** EG5 — la compra ya estaba hecha cuando se registró («Registrada después de comprar»). */
+  registro_posterior?: boolean | null;
+  fecha_compra?: string | null;
 }
 
 export interface SolicitudCompraFormData {

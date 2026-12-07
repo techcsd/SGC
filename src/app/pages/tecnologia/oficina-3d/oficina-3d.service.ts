@@ -22,6 +22,8 @@ export interface HallazgoAbierto extends HallazgoMin {
   titulo: string;
   detalle: string | null;
   ruta: string | null;
+  /** EG9 — tabla/fuente que originó el hallazgo (agrupa el Resumen del día). */
+  origen?: string | null;
 }
 
 /** Un borrador preparado (Claude/Compa) que la persona confirma con un clic en /borrador/:id. */
@@ -126,6 +128,15 @@ export class Oficina3dService {
     }
   }
 
+  /** EG10 — «Reintentar»: cierra el canal caído y vuelve a abrirlo ya (sin esperar el siguiente intento automático). */
+  reintentarConexion(): void {
+    if (this.timerReconexion) { clearTimeout(this.timerReconexion); this.timerReconexion = null; }
+    this.cerrarCanal();
+    this.intentos = 0;
+    this.suscribir();
+    void this.cargarTodo().catch(() => undefined);
+  }
+
   detener(): void {
     this.detenido = true;
     if (this.timerReconexion) clearTimeout(this.timerReconexion);
@@ -162,7 +173,7 @@ export class Oficina3dService {
       ids.length
         ? this.supabase.client
             .from('agente_hallazgos')
-            .select('id, agente_id, severidad, titulo, detalle, estado, ruta, creado_en')
+            .select('id, agente_id, severidad, titulo, detalle, estado, ruta, origen, creado_en')
             .in('agente_id', ids)
             .in('estado', ['abierto', 'en_progreso'])
             .order('creado_en', { ascending: false })

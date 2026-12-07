@@ -13,6 +13,7 @@ import { presentarError } from '../../../../shared/utils/friendly-error.util';
 const ETIQUETAS: Record<string, string> = {
   sin_picking_a: 'Falta el traslado A en Odoo',
   picking_a_no_validado: 'Traslado A sin validar',
+  picking_a_cancelado: 'A cancelado en Odoo',
   cantidad_distinta: 'Cantidades distintas',
   sin_picking_b: 'Falta el traslado B en Odoo',
   picking_b_no_validado: 'Traslado B sin validar',
@@ -20,6 +21,20 @@ const ETIQUETAS: Record<string, string> = {
   transito_vencido: 'Material en tránsito vencido',
   fuera_de_canal: 'Movimiento fuera de SGC',
   saldo_distinto: 'Saldo distinto',
+};
+
+/** EG8 — qué hacer y quién, por tipo de hallazgo (lenguaje de operación, no de sistema). */
+const GUIA: Record<string, { hacer: string; quien: string; ruta?: string }> = {
+  sin_picking_a: { hacer: 'Volver a publicar el conduce a Odoo.', quien: 'Tecnología / SGC', ruta: '/tecnologia/odoo-sync' },
+  picking_a_no_validado: { hacer: 'Validar el traslado en Odoo.', quien: 'Almacén (Odoo)' },
+  picking_a_cancelado: { hacer: 'Volver a publicar el conduce o anularlo en SGC.', quien: 'SGC (Inventario)', ruta: '/inventario/salidas' },
+  cantidad_distinta: { hacer: 'Revisar cantidades del conduce contra el traslado de Odoo.', quien: 'Inventario / Chai (Odoo)', ruta: '/inventario/salidas' },
+  sin_picking_b: { hacer: 'Confirmar la recepción o publicar el traslado B.', quien: 'SGC (Inventario)', ruta: '/inventario/salidas' },
+  picking_b_no_validado: { hacer: 'Validar el traslado de recepción en Odoo.', quien: 'Almacén (Odoo)' },
+  picking_huerfano: { hacer: 'Revisar en Odoo: movimiento sin conduce de SGC.', quien: 'Chai (Odoo)' },
+  transito_vencido: { hacer: 'Confirmar la entrega del material en tránsito.', quien: 'SGC (Inventario)', ruta: '/inventario/salidas' },
+  fuera_de_canal: { hacer: 'Revisar el movimiento hecho solo en Odoo.', quien: 'Chai (Odoo)' },
+  saldo_distinto: { hacer: 'Actualizar desde Odoo y revisar el saldo del artículo.', quien: 'Inventario / Chai (Odoo)', ruta: '/inventario/stock-odoo' },
 };
 
 const TIPOS_PENDIENTE: Record<string, string> = { recepcion: 'Recepciones', entrega: 'Órdenes de entrega', interno: 'Traslados internos', otro: 'Otros' };
@@ -72,6 +87,11 @@ export class TecOdooConciliacion implements OnInit {
 
   etiqueta(tipo: string): string {
     return this.i18n.t(ETIQUETAS[tipo] ?? tipo);
+  }
+
+  guia(tipo: string): { hacer: string; quien: string; ruta?: string } | null {
+    const g = GUIA[tipo];
+    return g ? { hacer: this.i18n.t(g.hacer), quien: this.i18n.t(g.quien), ruta: g.ruta } : null;
   }
 
   etiquetaTipo(tipo: string): string {
