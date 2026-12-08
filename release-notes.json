@@ -7169,6 +7169,146 @@
           "d": "Transferencias pendientes ya no muestra «No hay transferencias» cuando hubo un error; la alerta de combustible mide el registro de echadas."
         }
       ]
+    },
+    "1.239.1": {
+      "titulo": "Días de ausencia se recalculan al cambiar las fechas y correo de respaldo con Brevo",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "RRHH",
+          "d": "En Ausencias, los días laborables de la solicitud ahora se recalculan al cambiar la fecha de inicio o de fin; antes el número se quedaba fijo."
+        },
+        {
+          "t": "mejora",
+          "m": "Correo",
+          "d": "Los avisos por correo tienen un segundo proveedor de respaldo (Brevo): si el principal falla o se queda sin cuota, el correo sale igual."
+        }
+      ]
+    },
+    "1.240.0": {
+      "titulo": "Requisiciones sin compras por sorpresa, editar y imprimir, módulo de Dotación y menos correos",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Requisiciones",
+          "d": "Al aprobar una requisición, lo que el almacén no alcanza a cubrir ya no se manda a Compras solo: ahora decides con la casilla «Enviar a compra lo que no alcance» y ves, antes de confirmar, qué se despacha, qué va a compra y qué queda pendiente."
+        },
+        {
+          "t": "nuevo",
+          "m": "Requisiciones",
+          "d": "Botones «Imprimir» y «Descargar PDF» en el detalle de la requisición, con espacio para las firmas de quien solicita, aprueba y recibe."
+        },
+        {
+          "t": "nuevo",
+          "m": "Compras",
+          "d": "Las órdenes de compra en borrador ahora se pueden editar (proveedor, obra, fechas, notas y renglones). Si la orden ya está en Odoo, aparece «Cancelar y rehacer»."
+        },
+        {
+          "t": "nuevo",
+          "m": "RRHH",
+          "d": "Nuevo módulo RRHH › Dotación: registra todo lo que se entrega a cada empleado (varios artículos, cantidad y talla), imprime el acta de entrega para firmar, ve todo lo entregado con filtros y Excel, y revisa lo que falta recuperar de empleados que ya no están."
+        },
+        {
+          "t": "mejora",
+          "m": "Correo",
+          "d": "Los correos llegan solo a quien necesita actuar (la requisición nueva avisa a almacén, logística y compras), se dejan de enviar a cuentas de prueba y hay un tope diario con una tarjeta «Correos hoy» en Tecnología. El aviso de nueva versión ya no se manda por correo a todos."
+        }
+      ]
+    },
+    "1.241.0": {
+      "titulo": "Proveedores con teléfono y ubicación en listas, cotizaciones que se leen mejor, compras ya hechas al inventario y Odoo sin trabas",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Proveedores",
+          "d": "Un solo formulario para crear y editar: teléfono, WhatsApp, correo, Provincia → Municipio → Sector en listas, dirección y contacto principal desde el alta."
+        },
+        {
+          "t": "mejora",
+          "m": "Cotizaciones",
+          "d": "La lectura con IA ahora trae título corto, número, vigencia, condiciones y subtotal; guarda el texto que leyó (se ve y se copia en el detalle) y avisa si los montos no cuadran."
+        },
+        {
+          "t": "arreglo",
+          "m": "Cotizaciones",
+          "d": "El proveedor se elige de una lista (ya no sugiere «crear» uno que existe) y la fecha de la cotización ya no sale un día antes."
+        },
+        {
+          "t": "nuevo",
+          "m": "Compras tecnológicas",
+          "d": "«Registrar compra ya hecha»: elige una cotización ya subida (o sube una), usa los mismos artículos y precios y los equipos entran al Inventario tecnológico. También puedes usar una cotización ya subida en una compra nueva."
+        },
+        {
+          "t": "mejora",
+          "m": "Rendimiento",
+          "d": "Indicador cuando un módulo tarda en abrir, precarga de los módulos que puedes ver y estados de carga visibles en todas las pantallas."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Odoo manda: al aprobar una requisición se refresca la cantidad real de Odoo antes de validar, la cuarentena sale de la plataforma y las herramientas del arranque con Odoo pasan a admin."
+        },
+        {
+          "t": "mejora",
+          "m": "Sincronización y Conciliación con Odoo",
+          "d": "Lo que no se publica ya no cuenta como pendiente, «A cancelado en Odoo» se separa de «sin validar», cada hallazgo dice qué hacer y quién, y «último intento correcto» ya se muestra."
+        },
+        {
+          "t": "mejora",
+          "m": "Resumen del día",
+          "d": "Tarjetas por grupo, repetidos agrupados, tiempos en días y botón para ocultarlo."
+        },
+        {
+          "t": "mejora",
+          "m": "Oficina 3D",
+          "d": "Etiquetas sin encimarse, teclas ←/→ y Esc, estado de conexión honesto con «Reintentar», vista recordada y «Reintentar 3D»."
+        },
+        {
+          "t": "nuevo",
+          "m": "Oficina 3D",
+          "d": "«Pregúntale a tus agentes»: pregunta a Compa desde la oficina, con el contexto de Flota, Inventario o Sistema."
+        }
+      ]
+    },
+    "1.242.0": {
+      "titulo": "Revisar en Odoo, duplicados marcados al despachar y preferencias de la Oficina que te siguen entre dispositivos",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "«Revisar en Odoo» (admin): artículos duplicados, saldos negativos, almacenes de Odoo sin vincular y cuarentenas aún activas, con descarga a Excel para Chai."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Al elegir un artículo en un conduce, los que tienen existencia salen primero y los duplicados de Odoo «(copia)» se marcan como «posible duplicado»."
+        },
+        {
+          "t": "mejora",
+          "m": "Oficina de agentes",
+          "d": "El Resumen del día oculto y la vista 3D/lista ahora se recuerdan en tu cuenta y te siguen entre dispositivos."
+        },
+        {
+          "t": "mejora",
+          "m": "Oficina de agentes",
+          "d": "Si la escena 3D va lenta (menos de 30 fps) o falla, queda registrado para Tecnología."
+        }
+      ]
+    },
+    "1.243.0": {
+      "titulo": "Grupos de almacenes: el Almacén Central como uno solo o por almacén",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Grupos de almacenes: junta varios almacenes de Odoo que operan como uno (el Almacén Central = Almacén principal + Las Américas + Reparaciones/Mantenimiento) y mira su stock total o el de cada almacén por separado. Solo en SGC: no cambia nada en Odoo."
+        },
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Se traen a SGC los 8 almacenes de Odoo que faltaban (CSJ, IMPRS, CITY2, DELMA, RM, COSMO, MCC, OF VC), vinculados y con su stock sincronizado."
+        }
+      ]
     }
   }
 }

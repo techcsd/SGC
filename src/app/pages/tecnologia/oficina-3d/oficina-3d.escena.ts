@@ -3,6 +3,7 @@
 // El aspecto (colores, posiciones, luces) vive en oficina-3d.theme.ts; aquí solo la construcción y el bucle.
 // Reescritura del mock aprobado (oficina3d-mock.main.js): mismo look y comportamiento, con datos reales.
 
+import { desplazarEtiquetas } from './oficina-3d.etiquetas';
 import type * as THREE_NS from 'three';
 import { Disposer, liberarArbol } from './oficina-3d.disposer';
 import type { DatosTablero, EscritorioVista, EstadoEscritorio } from './oficina-3d.reductor';
@@ -45,6 +46,8 @@ export interface OpcionesEscena {
   escritorios?: readonly DefEscritorio[];
   onSeleccion: (id: string | null) => void;
   onCalidad: (q: NivelCalidad) => void;
+  /** EG10 — fps medios medidos tras 20 s de escena (una sola vez), para la telemetría. */
+  onFps?: (fps: number, calidad: NivelCalidad) => void;
   onContextoPerdido: () => void;
 }
 
@@ -961,11 +964,42 @@ export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
     if (!oculto) reloj.getDelta();
   });
 
+  // EG10 — etiquetas sin choques: cada pocos cuadros se miden en pantalla y las que se encima bajan.
+  let cuentaEtiq = 0;
+  // EG10 — medición de fps (una vez, a los 20 s de escena visible)
+  let fpsInicio = -1;
+  let fpsFrames = 0;
+  let fpsEnviado = false;
+  const ajustarEtiquetas = () => {
+    const divs: [string, HTMLElement][] = [...nodos.values()].map((n) => [n.id, n.div] as [string, HTMLElement]);
+    divs.push(['mesa', mdiv]);
+    for (const [, d] of divs) d.style.marginTop = '0px';
+    const cajas = divs
+      .map(([id, d]) => {
+        const r = d.getBoundingClientRect();
+        return { id, x: r.left, y: r.top, w: r.width, h: r.height };
+      })
+      .filter((c) => c.w > 0 && c.h > 0);
+    const dy = desplazarEtiquetas(cajas);
+    for (const [id, d] of divs) {
+      const v = dy.get(id) ?? 0;
+      if (v) d.style.marginTop = `${v}px`;
+    }
+  };
+
   const bucle = () => {
     raf = requestAnimationFrame(bucle);
     if (oculto) return;
     const dt = Math.min(reloj.getDelta(), 0.1);
     const t = reloj.elapsedTime;
+    if (!fpsEnviado) {
+      if (fpsInicio < 0) fpsInicio = t;
+      fpsFrames++;
+      if (t - fpsInicio >= 20) {
+        fpsEnviado = true;
+        op.onFps?.(fpsFrames / (t - fpsInicio), estado.calidad);
+      }
+    }
     if (auto) {
       acc += dt;
       frames++;
@@ -1061,6 +1095,7 @@ export async function crearEscena(op: OpcionesEscena): Promise<EscenaHandle> {
     if (bloom.enabled) composer.render();
     else renderer.render(scene, camera);
     labelR.render(scene, camera);
+    if (++cuentaEtiq % 8 === 0) ajustarEtiquetas();
   };
 
   // arranque

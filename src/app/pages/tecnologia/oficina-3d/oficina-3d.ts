@@ -15,6 +15,8 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserService } from '../../../core/services/user.service';
+import { OficinaPrefsService } from '../../../../shared/services/oficina-prefs.service';
+import { SupabaseService } from '../../../core/services/supabase.service';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { ToastService } from '../../../../shared/services/toast.service';
@@ -23,6 +25,8 @@ import { presentarError } from '../../../../shared/utils/friendly-error.util';
 import { ING_ESTADO_LABEL } from '../../../../shared/utils/ingeniero.util';
 import { ErrorState } from '../../../../shared/ui/error-state/error-state';
 import { Icon } from '../../../../shared/ui/icon/icon';
+import { PreguntaAgentes } from '../../../../shared/components/pregunta-agentes/pregunta-agentes';
+import { ResumenDiaAgentes } from '../../../../shared/components/resumen-dia-agentes/resumen-dia-agentes';
 import { Oficina3dService } from './oficina-3d.service';
 import { arrancaEn3D, detectarCapacidad } from './oficina-3d.capacidad';
 import type { EscenaHandle, TextosEscena } from './oficina-3d.escena';
@@ -53,11 +57,12 @@ const TAREA_TERMINAL = ['rechazada', 'revertida', 'en_prod'];
  */
 @Component({
   selector: 'app-oficina-3d',
-  imports: [TranslatePipe, ErrorState, Icon, RouterLink],
+  imports: [TranslatePipe, ErrorState, Icon, RouterLink, ResumenDiaAgentes, PreguntaAgentes],
   templateUrl: './oficina-3d.html',
   styleUrl: './oficina-3d.scss',
   encapsulation: ViewEncapsulation.None, // las etiquetas flotantes de three.js se crean fuera de la plantilla
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'alTeclado($event)' },
 })
 export class Oficina3d implements OnInit, OnDestroy {
   protected svc = inject(Oficina3dService);
@@ -65,6 +70,7 @@ export class Oficina3d implements OnInit, OnDestroy {
   private toast = inject(ToastService);
   private zone = inject(NgZone);
   private user = inject(UserService);
+  private supabase = inject(SupabaseService);
 
   /** ED F9 — ámbito de esta oficina (de la ruta). Por defecto, la de Tecnología. */
   readonly ambito: AmbitoOficina = (inject(ActivatedRoute).snapshot.data['ambito'] as AmbitoOficina | undefined) ?? 'sistema';
@@ -87,7 +93,20 @@ export class Oficina3d implements OnInit, OnDestroy {
   readonly etiquetaTarea = (estado: string): string => this.i18n.t((ING_ESTADO_LABEL as Record<string, string>)[estado] ?? estado);
 
   readonly capacidad = detectarCapacidad();
-  modo = signal<ModoVista>(arrancaEn3D(this.capacidad) ? '3d' : 'lista');
+  /** EG10 — la vista elegida (3D o lista) se recuerda por persona y oficina (servidor + espejo local). */
+  private prefs = inject(OficinaPrefsService);
+  private vistaGuardada(): ModoVista | null {
+    const v = this.prefs.leer(`vista_${this.ambito}`);
+    return v === '3d' || v === 'lista' ? v : null;
+  }
+  modo = signal<ModoVista>(
+    (() => {
+      const guardada = this.vistaGuardada();
+      if (guardada === 'lista') return 'lista';
+      if (guardada === '3d' && this.capacidad.webgl) return '3d';
+      return arrancaEn3D(this.capacidad) ? '3d' : 'lista';
+    })(),
+  );
   noche = signal(false);
   sombras = signal(true);
   particulas = signal(true);
@@ -152,6 +171,9 @@ export class Oficina3d implements OnInit, OnDestroy {
   });
   /** Hallazgos de hoy de los agentes de esta oficina (lista de respaldo). */
   hallazgosHoyAmbito = computed(() => this.svc.hallazgosHoy().filter((h) => this.ids().has(h.agente_id)));
+  /** EG9 — hallazgos abiertos de los agentes de esta oficina, para el Resumen del día. */
+  hallazgosAbiertosAmbito = computed(() => this.svc.hallazgosAbiertos().filter((h) => this.ids().has(h.agente_id)));
+  usuarioId = computed(() => this.user.profile()?.id ?? null);
   informeLineas = computed(() => (this.svc.informeAmbito()?.contenido_md ?? '').split('\n').map((l) => l.replace(/^#+\s*/, '').trim()).filter(Boolean));
   esperaMs = (ev: { creado_en: string } | null): number | null => (ev ? this.ahora() - Date.parse(ev.creado_en) : null);
   mesaItems = computed(() => {
@@ -310,6 +332,11 @@ export class Oficina3d implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     void this.svc.iniciar(this.ambito);
+    // EG10 — la vista guardada en el servidor manda sobre el espejo local (sigue entre dispositivos).
+    void this.prefs.cargar().then(() => {
+      const g = this.vistaGuardada();
+      if (g && g !== this.modo() && (g === 'lista' || this.capacidad.webgl)) this.modo.set(g);
+    });
     this.timerAhora = setInterval(() => this.ahora.set(Date.now()), 30_000);
   }
 
@@ -341,6 +368,7 @@ export class Oficina3d implements OnInit, OnDestroy {
           escritorios: this.escritorios,
           onSeleccion: (id) => this.zone.run(() => this.seleccion.set(id)),
           onCalidad: (q) => this.zone.run(() => this.calidadActual.set(q)),
+          onFps: (fps, q) => this.zone.run(() => this.reportarTelemetria(`oficina3d_fps: ${fps.toFixed(1)} fps (calidad ${q}, ámbito ${this.ambito})`, fps < 30)),
           onContextoPerdido: () => this.zone.run(() => this.alFallar3D()),
         });
       });
@@ -365,7 +393,17 @@ export class Oficina3d implements OnInit, OnDestroy {
     e.dispose();
   }
 
+  /** EG10 — telemetría de la escena en la tabla de errores existente: solo fps bajos (<30) y fallos de escena (sin ruido). */
+  private reportarTelemetria(mensaje: string, enviar: boolean): void {
+    if (!enviar) return;
+    void this.supabase.client.rpc('report_app_error', {
+      p_error_type: 'other', p_message: mensaje.slice(0, 500), p_stack: null, p_context: { url: location.pathname, ambito: this.ambito },
+      p_device_brand: null, p_device_model: 'Navegador', p_os_version: navigator.userAgent.slice(0, 60), p_app_version: null, p_platform: 'web', p_source: 'web',
+    }).then(() => undefined, () => undefined);
+  }
+
   private alFallar3D(): void {
+    this.reportarTelemetria(`oficina3d_escena_error: la escena 3D falló y se mostró la lista (ámbito ${this.ambito})`, true);
     this.desmontar();
     this.errorEscena.set(true);
     this.modo.set('lista');
@@ -375,6 +413,30 @@ export class Oficina3d implements OnInit, OnDestroy {
   alternarVista(): void {
     this.errorEscena.set(false);
     this.modo.update((m) => (m === '3d' ? 'lista' : '3d'));
+    void this.prefs.guardar(`vista_${this.ambito}`, this.modo());
+  }
+  /** EG10 — «Reintentar 3D» cuando la escena falló y cayó a lista. */
+  reintentar3D(): void {
+    this.errorEscena.set(false);
+    this.modo.set('3d');
+  }
+  /** EG10 — «Reintentar» conexión en vivo. */
+  reintentarConexion(): void {
+    this.svc.reintentarConexion();
+  }
+  /** EG10 — ←/→ pasan de agente en el panel; Esc lo cierra. */
+  alTeclado(ev: KeyboardEvent): void {
+    const t = ev.target as HTMLElement | null;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (ev.key === 'Escape' && this.seleccion()) { this.cerrarPanel(); return; }
+    if ((ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') && this.seleccion() && !this.esMesa()) {
+      const ids = this.escritorios.map((e) => e.id);
+      const i = ids.indexOf(this.seleccion() as string);
+      if (i < 0) return;
+      const sig = ids[(i + (ev.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length];
+      ev.preventDefault();
+      this.seleccionar(sig);
+    }
   }
   alternarNoche(): void {
     this.noche.update((v) => !v);

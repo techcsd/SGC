@@ -1,3 +1,4 @@
+import { bloqueContexto, normalizarContexto } from "../_shared/assistant-contexto.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
@@ -51,6 +52,13 @@ const MAX_TOOL_LOOPS = 8;
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
+
+// EG11 — agentes de cada oficina (misma asignación que ESCRITORIOS_POR_AMBITO del front).
+const CLAVES_POR_AMBITO: Record<"flota" | "inventario" | "sistema", string[]> = {
+  flota: ["vigia_flota", "auditor_combustible", "resumen_raykler"],
+  inventario: ["vigia_almacen", "conciliador_odoo", "resumen_raykler"],
+  sistema: ["ingeniero", "guardian", "vigia", "escriba", "capataz", "soporte", "auditor", "cronista"],
+};
 
 // AZ11 — trato del sector construcción por rol: "usted" con roles senior, tú con el resto.
 function tratamientoDeRoles(roles: string[]): string {
@@ -601,7 +609,7 @@ Deno.serve(envolverServe("assistant", async (req: Request) => {
 
   if (!ANTHROPIC_API_KEY) return json({ error: "El asistente no está configurado todavía (falta la API key). Avísale a Tecnología." }, 503);
 
-  let payload: { conversacion_id?: string | null; mensaje?: string; ejecutar?: Any; telefono?: string };
+  let payload: { conversacion_id?: string | null; mensaje?: string; ejecutar?: Any; telefono?: string; contexto?: unknown };
   try { payload = await req.json(); } catch { return json({ error: "Body inválido" }, 400); }
 
   let authHeader = req.headers.get("Authorization");
@@ -840,12 +848,27 @@ Deno.serve(envolverServe("assistant", async (req: Request) => {
   // BB4(5) — system en dos bloques: instrucciones ESTÁTICAS cacheadas (compartidas,
   // alto cache-hit) + identidad DINÁMICA por request (nunca cacheada → jamás se cruza
   // la identidad de un usuario con la de otro).
+  // EG11 — contexto de pantalla (Oficina 3D): agente/ámbito + hallazgos abiertos (RLS del usuario) para priorizar herramientas.
+  // Sin `contexto` no cambia nada. Los hallazgos son DATO acotado y saneado (ver _shared/assistant-contexto.ts).
+  let ctxTexto = "";
+  const ctxPantalla = normalizarContexto(payload.contexto);
+  if (ctxPantalla) {
+    try {
+      const clavesAmbito = CLAVES_POR_AMBITO[ctxPantalla.ambito];
+      const { data: ags } = await supabase.from("agentes").select("id").in("clave", clavesAmbito);
+      const ids = ((ags ?? []) as Any[]).map((a) => a.id);
+      const { data: hs } = ids.length
+        ? await supabase.from("agente_hallazgos").select("titulo, severidad").in("agente_id", ids).in("estado", ["abierto", "en_progreso"]).order("creado_en", { ascending: false }).limit(20)
+        : { data: [] };
+      ctxTexto = bloqueContexto(ctxPantalla, ((hs ?? []) as Any[]).map((h) => ({ titulo: String(h.titulo ?? ""), severidad: String(h.severidad ?? "") })));
+    } catch { /* el contexto es opcional: Compa responde igual sin él */ }
+  }
   const system = [
     { type: "text", text: INSTRUCCIONES_ESTATICAS, cache_control: { type: "ephemeral" } },
     {
       type: "text",
       text: bloqueIdentidad(capObj, ahoraRD(), listaHerramientasCompacta(disponibles)) + memText
-        + (viaWhatsapp ? "\n\n" + PISTA_CANAL_WHATSAPP : ""),
+        + (viaWhatsapp ? "\n\n" + PISTA_CANAL_WHATSAPP : "") + ctxTexto,
     },
   ];
   const debeForzarTool = fuerzaHerramienta(mensaje);

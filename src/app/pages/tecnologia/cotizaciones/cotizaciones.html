@@ -61,7 +61,7 @@
           <span class="cot-card__titulo">{{ c.titulo }}</span>
           <span class="cot-card__meta text-muted">
             {{ c.proveedor || ('Sin proveedor' | t) }}
-            @if (c.fecha) { · {{ formatTimestamp(c.fecha) }} }
+            @if (c.fecha) { · {{ formatFecha(c.fecha) }} }
           </span>
           <div class="cot-card__footer">
             @if (c.total) {
@@ -127,7 +127,9 @@
     <div class="form-row">
       <div class="sgc-field">
         <label for="cot-proveedor">{{ 'Proveedor' | t }}</label>
-        <input id="cot-proveedor" type="text" formControlName="proveedor" />
+        <app-tec-proveedor-selector idCampo="cot-proveedor" [catalogo]="proveedoresCatalogo()"
+          [nombre]="form.controls.proveedor.value" [proveedorId]="proveedorIdCrear()" [puedeCrear]="puedeOperarProveedores()"
+          (cambio)="elegirProveedorCrear($event)" (nuevo)="abrirNuevoProveedor('crear', $event)" />
       </div>
       <div class="sgc-field">
         <label for="cot-fecha">{{ 'Fecha' | t }}</label>
@@ -155,9 +157,27 @@
         <input id="cot-total" type="number" min="0" step="0.01" formControlName="total" />
       </div>
     </div>
+    @if (montosCrear()) {
+      <span class="field-hint" role="alert">{{ 'Los montos no cuadran: revisa subtotal, ITBIS y total.' | t }}</span>
+    }
+    <div class="form-row">
+      <div class="sgc-field">
+        <label for="cot-numero">{{ 'Nº de cotización' | t }}</label>
+        <input id="cot-numero" type="text" formControlName="numero" />
+      </div>
+      <div class="sgc-field">
+        <label for="cot-vigencia">{{ 'Vigencia' | t }}</label>
+        <input id="cot-vigencia" type="text" formControlName="vigencia" />
+      </div>
+    </div>
     <div class="sgc-field">
       <label for="cot-notas">{{ 'Notas' | t }}</label>
       <textarea id="cot-notas" formControlName="notas" rows="2"></textarea>
+    </div>
+    <div class="sgc-field">
+      <label for="cot-detalle">{{ 'Texto leído por la IA' | t }}</label>
+      <textarea id="cot-detalle" formControlName="detalle_texto" rows="6"></textarea>
+      <span class="field-hint">{{ 'Es lo que la IA leyó del documento. Puedes corregirlo; se guarda con la cotización.' | t }}</span>
     </div>
 
     <div class="drawer-actions">
@@ -208,7 +228,9 @@
           <div class="form-row">
             <div class="sgc-field">
               <label for="ecot-proveedor">{{ 'Proveedor' | t }}</label>
-              <input id="ecot-proveedor" type="text" formControlName="proveedor" />
+              <app-tec-proveedor-selector idCampo="ecot-proveedor" [catalogo]="proveedoresCatalogo()"
+                [nombre]="editForm.controls.proveedor.value" [proveedorId]="proveedorIdEdicion()" [puedeCrear]="puedeOperarProveedores()"
+                (cambio)="elegirProveedorEdicion($event)" (nuevo)="abrirNuevoProveedor('editar', $event)" />
             </div>
             <div class="sgc-field">
               <label for="ecot-fecha">{{ 'Fecha' | t }}</label>
@@ -236,9 +258,30 @@
               <input id="ecot-total" type="number" min="0" step="0.01" formControlName="total" />
             </div>
           </div>
+          @if (montosEdicion()) {
+            <span class="field-hint" role="alert">{{ 'Los montos no cuadran: revisa subtotal, ITBIS y total.' | t }}</span>
+          }
+          <div class="form-row">
+            <div class="sgc-field">
+              <label for="ecot-numero">{{ 'Nº de cotización' | t }}</label>
+              <input id="ecot-numero" type="text" formControlName="numero" />
+            </div>
+            <div class="sgc-field">
+              <label for="ecot-vigencia">{{ 'Vigencia' | t }}</label>
+              <input id="ecot-vigencia" type="text" formControlName="vigencia" />
+            </div>
+          </div>
+          <div class="sgc-field">
+            <label for="ecot-condiciones">{{ 'Condiciones' | t }}</label>
+            <textarea id="ecot-condiciones" formControlName="condiciones" rows="2"></textarea>
+          </div>
           <div class="sgc-field">
             <label for="ecot-notas">{{ 'Notas' | t }}</label>
             <textarea id="ecot-notas" formControlName="notas" rows="2"></textarea>
+          </div>
+          <div class="sgc-field">
+            <label for="ecot-detalle">{{ 'Texto leído por la IA' | t }}</label>
+            <textarea id="ecot-detalle" formControlName="detalle_texto" rows="6"></textarea>
           </div>
           <div class="drawer-actions">
             <button type="button" class="sgc-btn sgc-btn--secondary" (click)="cancelarEdicion()">{{ 'Cancelar' | t }}</button>
@@ -254,20 +297,44 @@
       } @else {
         <dl class="detail__grid">
           <div><dt>{{ 'Proveedor' | t }}</dt><dd>{{ c.proveedor ?? '—' }}</dd></div>
-          <div><dt>{{ 'Fecha' | t }}</dt><dd>{{ c.fecha ? formatTimestamp(c.fecha) : '—' }}</dd></div>
+          <div><dt>{{ 'Fecha' | t }}</dt><dd>{{ c.fecha ? formatFecha(c.fecha) : '—' }}</dd></div>
           <div><dt>{{ 'Total' | t }}</dt><dd>{{ c.total ? (c.moneda === 'USD' ? 'US$' : 'RD$') + ' ' + (c.total | number:'1.2-2') : '—' }}</dd></div>
         </dl>
+        @if (c.numero || c.vigencia) {
+          <dl class="detail__grid">
+            @if (c.numero) { <div><dt>{{ 'Nº de cotización' | t }}</dt><dd>{{ c.numero }}</dd></div> }
+            @if (c.vigencia) { <div><dt>{{ 'Vigencia' | t }}</dt><dd>{{ c.vigencia }}</dd></div> }
+          </dl>
+        }
+        @if (c.condiciones) {
+          <p class="text-muted">{{ 'Condiciones' | t }}: {{ c.condiciones }}</p>
+        }
         @if (c.notas) {
           <p class="text-muted">{{ c.notas }}</p>
         }
-        <!-- EA1 — proveedor del directorio -->
+        <!-- EG3 — proveedor del directorio: vincular el que ya existe; crear solo si de verdad no existe -->
         @if (c.proveedor_id) {
           <p><a [routerLink]="['/tecnologia/proveedores', c.proveedor_id]">{{ 'Ver proveedor en el directorio' | t }}</a></p>
+        } @else if (puedeVincularProveedor()) {
+          <p class="text-muted">{{ 'Ya existe en el directorio' | t }}: “{{ proveedorExistente()?.nombre }}”.</p>
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="creandoProveedor()" (click)="vincularProveedorExistente()">
+            {{ (creandoProveedor() ? 'Vinculando…' : 'Vincular con el proveedor') | t }}
+          </button>
         } @else if (puedeCrearProveedor()) {
           <p class="text-muted">{{ '¿Crear proveedor' | t }} “{{ c.proveedor }}”?</p>
           <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="creandoProveedor()" (click)="crearProveedorDesdeCotizacion()">
             {{ (creandoProveedor() ? 'Creando…' : 'Crear y vincular proveedor') | t }}
           </button>
+        }
+        <!-- EG2 — lo que leyó la IA del documento -->
+        @if (c.detalle_texto) {
+          <details class="detail__lectura">
+            <summary>{{ 'Texto leído por la IA' | t }}</summary>
+            <pre class="detail__lectura-texto">{{ c.detalle_texto }}</pre>
+            <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="copiarTextoLeido(c.detalle_texto)">
+              {{ 'Copiar' | t }}
+            </button>
+          </details>
         }
       }
 
@@ -311,6 +378,11 @@
 
       <!-- CZ2 — vínculo con compra/solicitud tecnológica -->
       <h3 class="section-title">{{ 'Compra / solicitud tecnológica' | t }}</h3>
+      @if (puedeRegistrarCompra() && c.estado !== 'descartada' && (c.compras ?? []).length === 0) {
+        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirRegistrarCompra()">
+          {{ 'Registrar como compra ya hecha' | t }}
+        </button>
+      }
       @if ((c.compras ?? []).length === 0) {
         <p class="text-muted">{{ 'Sin vincular.' | t }}</p>
       } @else {
@@ -362,5 +434,25 @@
         <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="!equipoSeleccionado()" (click)="vincularEquipo()">{{ 'Vincular equipo' | t }}</button>
       }
     </div>
+  }
+</app-form-drawer>
+
+<!-- ── Drawer: nuevo proveedor desde el selector (formulario único de Proveedores) ── -->
+<app-form-drawer [title]="'Nuevo proveedor' | t" [open]="nuevoProveedorDestino() !== null" (closed)="cerrarNuevoProveedor()">
+  @if (nuevoProveedorDestino() !== null) {
+    <app-tec-proveedor-form
+      [nombreInicial]="nuevoProveedorNombre()"
+      [categorias]="categoriasProveedor()"
+      [guardando]="guardandoProveedor()"
+      [puedeAgregarUbicacion]="puedeAgregarUbicacion()"
+      (guardar)="guardarNuevoProveedor($event)"
+      (cancelar)="cerrarNuevoProveedor()" />
+  }
+</app-form-drawer>
+
+<!-- ── Drawer: registrar esta cotización como compra ya hecha (EG5) ── -->
+<app-form-drawer [title]="'Registrar compra ya hecha' | t" [open]="registrarCompraOpen()" (closed)="cerrarRegistrarCompra()">
+  @if (registrarCompraOpen() && detail(); as c) {
+    <app-tec-compra-realizada [cotizacionId]="c.id" (registrada)="alRegistrarCompra($event)" (cancelar)="cerrarRegistrarCompra()" />
   }
 </app-form-drawer>

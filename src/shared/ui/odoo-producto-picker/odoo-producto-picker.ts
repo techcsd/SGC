@@ -1,3 +1,4 @@
+import { ordenarConExistenciaPrimero, esPosibleDuplicado } from '../../utils/articulo-duplicado.util';
 import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { OdooApiService } from '../../services/odoo-api.service';
@@ -30,6 +31,7 @@ const DEBOUNCE_MS = 300;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OdooProductoPicker {
+  protected readonly esPosibleDuplicado = esPosibleDuplicado;
   private odoo = inject(OdooApiService);
   private articulos = inject(ArticulosService);
 
@@ -118,7 +120,8 @@ export class OdooProductoPicker {
           filas = filas.map((p) => ({ ...p, disponible: null }));
         }
       }
-      this.sugerencias.set(filas);
+      // EG7 — los que tienen existencia primero; los sin existencia al final.
+      this.sugerencias.set(this.esInventario ? ordenarConExistenciaPrimero(filas) : filas);
     } catch {
       // Un fallo de Odoo no cae a un fallback de sgc.articulos; se avisa y punto.
       if (id !== this.seqBusqueda) return;

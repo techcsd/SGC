@@ -32,7 +32,7 @@ async function enviarCorreoAlerta(sb: SB, asunto: string, html: string): Promise
     if (!to.length) return;
     const from = Deno.env.get("NOTIFICATIONS_FROM_EMAIL") ?? "notificaciones@resend.dev";
     // ED20 — por la cadena de proveedores (Resend → respaldo).
-    await enviarCorreo(sb, { from, to, subject: asunto, html });
+    await enviarCorreo(sb, { from, to, subject: asunto, html }, { clase: "critico", tipo: "alerta_infra" });
   } catch (e) {
     console.error("[alertas] correo falló:", e);
   }

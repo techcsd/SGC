@@ -101,6 +101,27 @@ export class OdooOrdenesCompraService {
     return this.getById(ordenId as string);
   }
 
+  /** EF3 — edita una OC en borrador que todavía NO se publicó en Odoo (misma RPC atómica que el camino SGC). */
+  async actualizar(
+    id: string,
+    orden: { proveedor_id: string; proyecto_id: string | null; fecha: string; fecha_entrega_esperada: string | null; notas: string | null; destino: 'proyecto' | 'oficina'; aplica_impuesto: boolean },
+    items: { id?: string | null; articulo_id: string | null; descripcion: string; cantidad: number; precio_unitario: number }[],
+  ): Promise<OdooOrdenCompra> {
+    const { error } = await this.supabase.client.rpc('oc_actualizar', {
+      p_orden_id: id,
+      p_proveedor_id: orden.proveedor_id,
+      p_proyecto_id: orden.proyecto_id,
+      p_fecha: orden.fecha,
+      p_fecha_entrega_esperada: orden.fecha_entrega_esperada,
+      p_notas: orden.notas,
+      p_destino: orden.destino,
+      p_aplica_impuesto: orden.aplica_impuesto,
+      p_items: items,
+    });
+    if (error) throw new Error(error.message);
+    return this.getById(id);
+  }
+
   /** Publica la OC en Odoo (borrador + líneas). Idempotente en el servidor (D3); un fallo se muestra al usuario y se reintenta con el mismo botón (idempotente). */
   async publicar(ordenId: string): Promise<OdooOrdenCompra> {
     await this.odoo.publicarOrden(ordenId);

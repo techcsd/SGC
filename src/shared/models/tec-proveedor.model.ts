@@ -23,6 +23,13 @@ export interface TecProveedor {
   etiquetas: string[];
   direccion: string | null;
   ciudad: string | null;
+  // EG1/EG6 — ubicación estructurada (catálogo RD) y datos de contacto propios del proveedor.
+  provincia_id: number | null;
+  municipio_id: number | null;
+  sector_id: number | null;
+  telefono: string | null;
+  whatsapp: string | null;
+  correo: string | null;
   web: string | null;
   notas: string | null;
   estado: TecProveedorEstado;
@@ -43,6 +50,12 @@ export interface TecProveedorFormData {
   etiquetas: string[];
   direccion: string | null;
   ciudad: string | null;
+  provincia_id: number | null;
+  municipio_id: number | null;
+  sector_id: number | null;
+  telefono: string | null;
+  whatsapp: string | null;
+  correo: string | null;
   web: string | null;
   notas: string | null;
   estado: TecProveedorEstado;

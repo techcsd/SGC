@@ -38,7 +38,7 @@ async function sendEmail(sb: SB, to: string[], subject: string, html: string): P
   if (!to.length) return { channel: "email", skipped: "sin destinatarios" };
   const from = Deno.env.get("NOTIFICATIONS_FROM_EMAIL") ?? "notificaciones@resend.dev";
   try {
-    const r = await enviarCompat(sb, { from, to, subject, html });
+    const r = await enviarCompat(sb, { clase: "critico", tipo: "infra_suscripciones", from, to, subject, html });
     return { channel: "email", ok: r.ok, at: new Date().toISOString() };
   } catch (e) {
     return { channel: "email", error: e instanceof Error ? e.message : "fail" };

@@ -373,6 +373,9 @@
     "inventario/retiros": {
       "enforce": true
     },
+    "inventario/revision-odoo": {
+      "enforce": false
+    },
     "inventario/salidas": {
       "enforce": true
     },
@@ -499,6 +502,9 @@
     "rrhh/contratos": {
       "enforce": true
     },
+    "rrhh/dotacion": {
+      "enforce": true
+    },
     "rrhh/empleados": {
       "enforce": true
     },
@@ -615,6 +621,9 @@
     },
     "verificar": {
       "enforce": true
+    },
+    "inventario/grupos-almacen": {
+      "enforce": false
     }
   }
 }

@@ -444,7 +444,7 @@ Deno.serve(async (req: Request) => {
       return json({ skipped: true, reason: "Sin destinatarios.", error_code: "sin_destinatarios" });
     }
 
-    const envio = await enviarCorreo(supabase, { from: fromEmail, to, subject, html, ...(attachments ? { attachments } : {}) });
+    const envio = await enviarCorreo(supabase, { from: fromEmail, to, subject, html, ...(attachments ? { attachments } : {}) }, { clase: "accionable", tipo: `solicitud_${tipo}` });
     const proveedorUsado = envio.proveedor ?? "resend";
 
     if (!envio.ok) {

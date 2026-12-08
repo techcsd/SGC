@@ -13,6 +13,9 @@
   <!-- Vehículo -->
   <div class="sgc-field">
     <label>{{ 'Vehículo' | t }} <span class="required">*</span></label>
+    @if (cargandoVehiculos()) {
+      <p class="text-muted" role="status"><span class="spinner" aria-hidden="true"></span> {{ 'Cargando vehículos…' | t }}</p>
+    }
     <app-vehiculo-picker formControlName="vehiculo_id" [vehiculos]="vehiculos()" />
     @if (form.controls.vehiculo_id.invalid && form.controls.vehiculo_id.touched) {
       <span class="field-error">{{ 'Selecciona el vehículo.' | t }}</span>

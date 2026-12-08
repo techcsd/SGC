@@ -168,7 +168,7 @@ Deno.serve(async (req: Request) => {
     const html = `<p>Adjunto el informe semanal de obra de <strong>${proyectoNombre}</strong>.</p>` +
       `<p>Avance real: <strong>${(informe as any).secciones?.avance_real_pct ?? 0}%</strong>. Ingresa a SGC → Producción de Obra → Informes para el detalle.</p>`;
 
-    const res = await enviarCompat(supabase, {
+    const res = await enviarCompat(supabase, { clase: "informativo", tipo: "informe_obra",
         from: fromEmail, to, subject, html,
         attachments: [{ filename: `informe-obra-${informe_id}.pdf`, content: base64 }],
       });

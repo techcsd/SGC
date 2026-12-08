@@ -1,0 +1,1 @@
+-- Reversa EG7b: volver a ejecutar sql/2026-11-24-ea1b-conector-proveedores.sql

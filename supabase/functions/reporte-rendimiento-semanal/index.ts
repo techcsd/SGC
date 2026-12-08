@@ -184,7 +184,7 @@ Deno.serve(async (req: Request) => {
 
     let ok = true, errMsg: string | null = null;
     if (resendApiKey && to.length) {
-      const res = await enviarCompat(supabase, {
+      const res = await enviarCompat(supabase, { clase: "informativo", tipo: "rendimiento_flota",
           from: fromEmail, to,
           subject: `${asuntoPrefijo}Rendimiento de combustible de la flota — Semana del ${fmtDate(desde)} al ${fmtDate(hasta)}`,
           html, text: texto,

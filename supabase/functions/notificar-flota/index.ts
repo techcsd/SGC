@@ -110,7 +110,7 @@ Deno.serve(async (req: Request) => {
       `<div>${detalle}</div>` +
       `<p style="margin-top:12px">Ingresa a SGC → Flota → Avisos para gestionar este aviso.</p>`;
 
-    const res = await enviarCompat(supabase, { from: fromEmail, to, subject, html });
+    const res = await enviarCompat(supabase, { clase: "accionable", tipo: "flota", from: fromEmail, to, subject, html });
     if (!res.ok) return json({ error: `Resend error: ${await res.text()}` }, 502);
 
     // Traza de entrega (best-effort, nunca bloquea): una fila por incluido y por omitido.

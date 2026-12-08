@@ -2,6 +2,14 @@ import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from '../../app/core/services/supabase.service';
 
 /** CT10 — una familia de reporte/aviso automático (crons) con su interruptor. */
+export interface UsoCorreoHoy {
+  tope: number;
+  usados: number;
+  por_proveedor: Record<string, number>;
+  por_tipo: Record<string, number>;
+  por_clase: Record<string, number>;
+}
+
 export interface EnvioAutomatico {
   familia: string;
   nombre: string;
@@ -22,6 +30,13 @@ export interface EnvioAutomatico {
 @Injectable({ providedIn: 'root' })
 export class EnviosAutomaticosService {
   private supabase = inject(SupabaseService);
+
+  /** EF11 — correos de hoy (día de RD): usados vs. tope, por proveedor y por tipo. */
+  async usoCorreoHoy(): Promise<UsoCorreoHoy> {
+    const { data, error } = await this.supabase.client.rpc('correo_uso_hoy');
+    if (error) throw new Error(error.message);
+    return data as UsoCorreoHoy;
+  }
 
   async listar(): Promise<EnvioAutomatico[]> {
     const { data, error } = await this.supabase.client.rpc('envios_automaticos_listar');

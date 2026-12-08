@@ -30,4 +30,6 @@ export interface OrdenCompra {
   destino?: 'proyecto' | 'oficina';
   aplica_impuesto?: boolean;
   es_prueba?: boolean;
+  /** EF3 — id de la OC en Odoo; con valor, la OC ya no se edita en SGC. */
+  odoo_id?: number | null;
 }

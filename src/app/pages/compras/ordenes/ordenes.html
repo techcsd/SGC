@@ -182,7 +182,7 @@
 
 <!-- ── Create Drawer ── -->
 <app-form-drawer
-  title="{{ 'Nueva orden de compra' | t }}"
+  title="{{ (editandoId() ? 'Editar orden de compra' : 'Nueva orden de compra') | t }}"
   [open]="createDrawerOpen()"
   [wide]="true"
   (closed)="closeCreate()"
@@ -453,7 +453,7 @@
           <span class="spinner" aria-hidden="true"></span>
           {{ 'Guardando…' | t }}
         } @else {
-          {{ 'Crear orden' | t }}
+          {{ (editandoId() ? 'Guardar cambios' : 'Crear orden') | t }}
         }
       </button>
     </div>
@@ -507,6 +507,15 @@
           </div>
         }
       </div>
+
+      <!-- EF3 — editar la orden (solo borrador sin publicar en Odoo); si no, se dice por qué -->
+      @if (puedeEditar(orden)) {
+        <div class="detail-estado">
+          <button type="button" class="sgc-btn sgc-btn--secondary" (click)="openEdit(orden)">{{ 'Editar orden' | t }}</button>
+        </div>
+      } @else if (motivoNoEditable(orden)) {
+        <p class="sgc-hint">{{ motivoNoEditable(orden) }}</p>
+      }
 
       <!-- Estado actions -->
       <div class="detail-estado">

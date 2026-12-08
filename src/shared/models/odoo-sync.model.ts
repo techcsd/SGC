@@ -2,6 +2,7 @@
 // reintento autorizado; nunca edita IDs/resultados desde el navegador.
 
 export type OdooEventoEstado =
+  | 'no_publica'
   | 'pendiente'
   | 'procesando'
   | 'completado'
@@ -82,6 +83,7 @@ export const ODOO_ESTADO_LABEL: Record<OdooEventoEstado, string> = {
   incierto: 'Necesita conciliación',
   bloqueado: 'Bloqueado',
   cancelado: 'Cancelado',
+  no_publica: 'No se publica',
 };
 
 // W2 — estado de sync por documento (circuito 2)

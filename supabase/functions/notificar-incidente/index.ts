@@ -129,7 +129,7 @@ Deno.serve(async (req: Request) => {
       (desc ? `<p>${desc}</p>` : "") +
       `<p>Ingresa a SGC → Bitácora para ver el detalle y las fotos.</p>`;
 
-    const res = await enviarCompat(supabase, { from: fromEmail, to, subject, html });
+    const res = await enviarCompat(supabase, { clase: "critico", tipo: "incidente", from: fromEmail, to, subject, html });
     if (!res.ok) return json({ error: `Resend error: ${await res.text()}` }, 502);
 
     // Traza de entrega (best-effort, nunca bloquea): incluidos + omitidos.

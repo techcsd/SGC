@@ -107,6 +107,9 @@ export class RegistrarEntrega implements OnInit {
     return this.SLOTS.every((s) => !!map[s.slot]);
   });
 
+  /** EG4 — aviso visible mientras llega la lista de vehículos. */
+  cargandoVehiculos = signal(true);
+
   async ngOnInit() {
     try {
       // Solo vehículos operables (no dados de baja).
@@ -114,6 +117,8 @@ export class RegistrarEntrega implements OnInit {
       this.vehiculos.set(list.filter((v) => v.estado !== 'baja'));
     } catch {
       /* el picker queda vacío si falla */
+    } finally {
+      this.cargandoVehiculos.set(false);
     }
     // W3 — al elegir vehículo/tipo, avisar ANTES de llenar si ya está entregado.
     this.form.controls.vehiculo_id.valueChanges.subscribe(() => void this.precheckAbierta());

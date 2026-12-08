@@ -104,6 +104,18 @@ export const inventarioRoutes: Routes = [
     title: 'Faltantes y corte con Odoo — Inventario',
   },
   {
+    // EG7 — «Revisar en Odoo» (admin/Tecnología; el gate real es server-side: la RPC y la edge exigen admin o Tecnología).
+    path: 'revision-odoo',
+    loadComponent: () => import('./revision-odoo/revision-odoo').then((m) => m.RevisionOdoo),
+    title: 'Revisar en Odoo — Inventario',
+  },
+  {
+    // EG7 (opción B) — Grupos de almacenes (total y por almacén). Lectura: módulo inventario (RLS); edición: admin (RPC).
+    path: 'grupos-almacen',
+    loadComponent: () => import('./grupos-almacen/grupos-almacen').then((m) => m.GruposAlmacen),
+    title: 'Grupos de almacenes — Inventario',
+  },
+  {
     // AU4 — bandeja de material no catalogado (admin/inventario; gate real server-side).
     path: 'material-no-catalogado',
     loadComponent: () =>

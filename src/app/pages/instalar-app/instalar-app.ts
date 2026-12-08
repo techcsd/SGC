@@ -20,6 +20,7 @@ export class InstalarApp implements OnInit {
   cargado = signal(false);
   readonly pwaUrl = 'https://app.sgcconstructorasd.com';
 
+  // estados-carga: ignorar — la pantalla ya muestra la guía de instalación (PWA); las tiendas aparecen al llegar.
   async ngOnInit() {
     try {
       const { data } = await this.supabase.client.rpc('tiendas_publicas');
