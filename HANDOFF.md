@@ -1,5 +1,15 @@
 # HANDOFF — SGC
 
+## 🟡 08-dic-2026 (tarde) — Ronda EH (PROMPT-168): web 1.244.0 **EN DEV (PR #424), NADA EN PROD salvo el data-fix EH7** (rama , worktree )
+- **Migraciones (solo dev + ledger dev):** , , , , ,  (todas con reversa en  y prueba en ; los tests SQL no se corrieron). Edges  y  desplegadas a dev.
+- **En PROD (con OK nombrado de Xaviel):** solo el data-fix  (reporte 0a60ae49 → descartado, duplicado de e63daf12). Reversa en la cabecera del script.
+- **Hecho:** EH1/EH5 (mapa de edges, chip 3 estados, RPC ), EH3 ( en ; el PR #402 de un agente se actualizó con dev por instrucción de Xaviel), EH2 (buscar_folio con OC,  por folio con reintento, , , ), EH4/EH8 (conversación, tarjetas de acción, atajo al Ingeniero, SCSS, dos columnas, contadores), EH7a (editar reporte propio + marcar duplicado), EH9 (sectores), EH10/EH11/EH12 (cotizaciones), EH13 (línea base + 3 reducciones, meta NO alcanzada: ), EH14, EH15 (web), EH-H2 ( real), EH-H9 (el embudo contaba tareas del Ingeniero, no reportes de Soporte: renombrado).
+- **NO hecho / bloqueado:** EH6 (necesita credenciales del Odoo de PROD;  solo alcanza el staging; falta el artículo de Raykler), EH7b (la foto del reporte 35443d02 no se pudo abrir: el arnés bloqueó leer storage de prod con la service-role; falta captura o permiso), EH2 sin resolver por nombre de Odoo (P01119: SGC solo guarda odoo_id), EH15 en la app, tool , botón «Actualizar con Odoo», EH-H11 (solo listado en el contexto).
+- **NO se tocan los PR de agentes** (instrucción de Xaviel); se quitó el workflow  y no se hizo el botón «Actualizar con dev».
+- **Contrato para csd-app:** (1) espejo de : grupos Flota (, , , ), título plural sin placa del primero, placas en el detalle (hasta 3 + «y N más»), Bajo mínimo agrupado por artículo (detalle «ARTÍCULO: stock/mín»); (2) Reportar/Soporte: RPC  (solo autor, estado abierto y sin asignar) y columnas ; (3)  ahora devuelve  real (solo Bodega Central): la app no debe asumir «sin obra = central».
+- **CI13:** sin terceros ni datos nuevos.
+- **Pasos físicos / OK de Xaviel:** probar en dev con  y revisar el PR #424; luego OK nombrado para  y para aplicar a prod las migraciones listadas + edges /. Mientras no esté en prod, los reportes de Raykler siguen «en progreso: En prueba».
+
 ## 🟡 08-dic-2026 — Grupos de almacenes (opción B): web 1.243.0 **EN DEV hasta el OK a prod** (rama `feature/eg-grupos`)
 - Migración `sql/2026-12-08-eg11-grupos-almacen.sql` (en dev y ledger dev): `bodega_grupos`, `bodega_grupo_miembros` (un almacén en un solo grupo), RPC `bodega_grupo_guardar/archivar` (admin) y `bodega_grupo_stock` (total + desglose). Siembra «Almacén Central» = WH + ALMA + RM si existen los tres. Pantalla **Inventario › Grupos de almacenes** (lectura: módulo inventario; edita: admin). No cambia Odoo ni el stock de cada almacén. **No** hay despacho «desde el grupo» (se sigue despachando desde un almacén concreto: elegir de cuál sacar es decisión de operación).
 - Nota guardada para Xaviel (rendimiento): reducir las ~40 peticiones por pantalla, solo si alguien nota lentitud real.

@@ -120,6 +120,8 @@
           <section class="of3d__lista" [attr.aria-label]="'Resumen del día' | t">
             <app-resumen-dia-agentes
               [hallazgos]="hallazgosAbiertosAmbito()"
+              [nuevosHoy]="hallazgosHoyAmbito().length"
+              [resueltosHoy]="resueltosHoyAmbito()"
               [fecha]="svc.informeAmbito()?.fecha ?? null"
               [respaldoMd]="svc.informeAmbito()?.contenido_md ?? null"
               [ambito]="ambito"

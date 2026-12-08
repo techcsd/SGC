@@ -7357,6 +7357,31 @@
           "t": "nuevo",
           "m": "Soporte",
           "d": "Puedes editar el asunto y la descripción de tu reporte mientras siga abierto y el equipo no lo haya tomado. El equipo puede marcar un reporte como duplicado de otro."
+        },
+        {
+          "t": "mejora",
+          "m": "Tecnología",
+          "d": "Pregúntale a tus agentes ahora es una conversación: las acciones que Compa prepara salen como tarjeta con «Revisar», y la oficina del Sistema tiene el atajo «Darle una tarea al Ingeniero». El Resumen del día suma «Nuevos hoy» y «Resueltos hoy»."
+        },
+        {
+          "t": "mejora",
+          "m": "Compras",
+          "d": "Compa puede buscar una orden de compra por folio, preparar un cambio en ella (estado, fecha de entrega, notas, total) y alinearla con lo que Odoo ya tiene; todo queda como borrador que tú confirmas."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "Solo la Bodega Central se marca como «Central»; los almacenes de Odoo sin obra ya no aparecen como centrales."
+        },
+        {
+          "t": "arreglo",
+          "m": "Tecnología",
+          "d": "El embudo de la Oficina de Tecnología ya no dice «Reportes abiertos» cuando cuenta tareas del Ingeniero."
+        },
+        {
+          "t": "mejora",
+          "m": "General",
+          "d": "Menos peticiones al abrir pantallas: fotos repetidas se firman una sola vez y las preferencias se piden una vez al entrar."
         }
       ]
     }

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { renderMarkdownSimple } from '../../../../shared/utils/markdown-simple.util';
 import {
@@ -106,6 +106,7 @@ export class OficinaAgentes implements OnInit, OnDestroy {
   readonly formatTs = formatTimestampDisplay;
 
   /** EA3 — pestañas: la oficina de siempre o «Cambios del Ingeniero». */
+  private route = inject(ActivatedRoute);
   pestana = signal<'oficina' | 'ingeniero'>('oficina');
   loading = signal(true);
   error = signal<unknown>(null);
@@ -178,6 +179,8 @@ export class OficinaAgentes implements OnInit, OnDestroy {
   aprobacionesPagina = computed(() => this.aprobacionesPendientes().slice((this.pagAprobaciones() - 1) * this.tamAprobaciones(), this.pagAprobaciones() * this.tamAprobaciones()));
 
   async ngOnInit(): Promise<void> {
+    // EH4 — atajo «Darle una tarea al Ingeniero» abre directo la pestaña del Ingeniero
+    if (this.route.snapshot.queryParamMap.get('pestana') === 'ingeniero') this.pestana.set('ingeniero');
     await this.cargar();
     // EA3 — alimenta los contadores de la oficina; si falla (p. ej. migración aún no aplicada) la oficina sigue igual.
     void this.ingeniero.cargar().catch(() => undefined);

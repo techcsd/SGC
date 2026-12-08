@@ -36,12 +36,26 @@ export class PreferenciasService {
   private _prefs = signal<MisPreferencias | null>(null);
   prefs = this._prefs.asReadonly();
 
-  async cargar(): Promise<MisPreferencias | null> {
-    const { data, error } = await this.supabase.client.rpc('mis_preferencias');
-    if (error) throw new Error(error.message);
-    const p = (data ?? null) as MisPreferencias | null;
-    this._prefs.set(p);
-    return p;
+  private enVuelo: Promise<MisPreferencias | null> | null = null;
+  private cargadoEn = 0;
+
+  /** EH13 — varios componentes la piden al arrancar: una sola llamada en vuelo y 15 s de cache (`forzar` la salta). */
+  async cargar(forzar = false): Promise<MisPreferencias | null> {
+    if (this.enVuelo) return this.enVuelo;
+    if (!forzar && this._prefs() && Date.now() - this.cargadoEn < 15_000) return this._prefs();
+    this.enVuelo = (async () => {
+      try {
+        const { data, error } = await this.supabase.client.rpc('mis_preferencias');
+        if (error) throw new Error(error.message);
+        const p = (data ?? null) as MisPreferencias | null;
+        this._prefs.set(p);
+        this.cargadoEn = Date.now();
+        return p;
+      } finally {
+        this.enVuelo = null;
+      }
+    })();
+    return this.enVuelo;
   }
 
   async set(clave: ClavePreferencia, valor: string): Promise<void> {

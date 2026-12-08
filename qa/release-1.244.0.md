@@ -17,3 +17,6 @@
 - [ ] **Inventario › Grupos de almacenes** se ve ordenado.
 - [ ] Compa: «¿cómo va la OC-202612-0010?» responde con el estado de Odoo.
 - [ ] **Soporte › Mi reporte**: «Editar mi reporte» aparece solo si está abierto y sin tomar; guarda y muestra «Editado». Admin › Reportes: «Marcar como duplicado de…» lo cierra enlazado.
+- [ ] **Oficina de agentes › Pregúntale**: dos preguntas seguidas quedan en la misma conversación; una acción preparada sale como tarjeta con «Revisar». En la oficina del Sistema aparece «Darle una tarea al Ingeniero».
+- [ ] **Inventario**: en los selectores de almacén solo Bodega Central dice «Central» (migración eh-h2, dev).
+- [ ] Compa (conector): «busca la OC-202612-0010» y «prepara cambiar su fecha de entrega» deja un borrador.

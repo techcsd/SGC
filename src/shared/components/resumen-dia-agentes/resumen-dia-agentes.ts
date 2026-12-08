@@ -25,6 +25,9 @@ export class ResumenDiaAgentes {
   readonly fecha = input<string | null>(null);
   readonly respaldoMd = input<string | null>(null);
   /** Clave de la oficina para recordar «oculto» por persona (flota | inventario | sistema). */
+  /** EH8 — contadores «Nuevos hoy» y «Resueltos hoy» (los calcula la oficina; null = no se muestran). */
+  readonly nuevosHoy = input<number | null>(null);
+  readonly resueltosHoy = input<number | null>(null);
   readonly ambito = input('inventario');
   readonly usuarioId = input<string | null>(null);
 

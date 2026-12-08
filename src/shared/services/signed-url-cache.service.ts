@@ -42,6 +42,8 @@ export class SignedUrlCache {
   private readonly STORE_PREFIX = 'sgc.surl.';
 
   private mem = new Map<string, Entry>();
+  /** EH13 — firmas en vuelo: 25 tarjetas con la misma foto piden UNA sola firma, no 25. */
+  private enVuelo = new Map<string, Promise<string>>();
 
   private key(bucket: string, path: string, t?: ImgTransform): string {
     const tk = t ? `|w${t.width ?? ''}h${t.height ?? ''}q${t.quality ?? ''}r${t.resize ?? ''}` : '';
@@ -82,18 +84,26 @@ export class SignedUrlCache {
       this.mem.set(key, cached);
       return cached.url;
     }
-    try {
-      const { data, error } = await this.supabase.client.storage
-        .from(bucket)
-        .createSignedUrl(path, this.TTL_SECONDS, transform ? { transform } : undefined);
-      if (error || !data?.signedUrl) return '';
-      const entry: Entry = { url: data.signedUrl, exp: Date.now() + this.TTL_SECONDS * 1000 };
-      this.mem.set(key, entry);
-      this.writeStore(key, entry);
-      return data.signedUrl;
-    } catch {
-      return '';
-    }
+    const previa = this.enVuelo.get(key);
+    if (previa) return previa;
+    const p = (async () => {
+      try {
+        const { data, error } = await this.supabase.client.storage
+          .from(bucket)
+          .createSignedUrl(path, this.TTL_SECONDS, transform ? { transform } : undefined);
+        if (error || !data?.signedUrl) return '';
+        const entry: Entry = { url: data.signedUrl, exp: Date.now() + this.TTL_SECONDS * 1000 };
+        this.mem.set(key, entry);
+        this.writeStore(key, entry);
+        return data.signedUrl;
+      } catch {
+        return '';
+      } finally {
+        this.enVuelo.delete(key);
+      }
+    })();
+    this.enVuelo.set(key, p);
+    return p;
   }
 
   /**

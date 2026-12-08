@@ -99,6 +99,8 @@ function resumenBorrador(cfg: ToolDef, input: Any): string {
   if (cfg.write!.tipo === "mantenimiento") return "Mantenimiento de vehículo";
   if (cfg.write!.tipo === "bitacora") return "Entrada de bitácora";
   if (cfg.write!.tipo === "decision_legal") return `Aprobación legal: ${input.estado ?? ""}`;
+  if (cfg.write!.tipo === "actualizacion_oc") return "Cambio en una orden de compra";
+  if (cfg.write!.tipo === "alinear_oc") return "Alinear una orden de compra con Odoo";
   if (cfg.write!.tipo === "actualizacion_expediente") return "Actualización de expediente legal";
   if (cfg.write!.tipo === "mensaje") return "Mensaje directo";
   if (cfg.write!.tipo === "cambio_envio_automatico") return `Envío automático: ${input.activo ? "encender" : "apagar"} ${input.familia ?? ""}`;

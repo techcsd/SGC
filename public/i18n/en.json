@@ -9791,5 +9791,8 @@
   "Marcar como duplicado de…": "Mark as duplicate of…",
   "Elige el reporte original": "Choose the original report",
   "Marcar duplicado": "Mark duplicate",
-  "No se pudo guardar el cambio.": "The change could not be saved."
+  "No se pudo guardar el cambio.": "The change could not be saved.",
+  "Pregunta lo que quieras sobre cualquier módulo o pídele que prepare un registro. Todo lo que cambia datos lo confirmas tú.": "Ask anything about any module or ask it to prepare a record. Anything that changes data is confirmed by you.",
+  "Darle una tarea al Ingeniero": "Give the Engineer a task",
+  "Tareas del Ingeniero por atender": "Engineer tasks to handle"
 }

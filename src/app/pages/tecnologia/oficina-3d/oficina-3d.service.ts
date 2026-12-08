@@ -56,6 +56,12 @@ const CANAL_POR_AMBITO: Record<AmbitoOficina, string> = {
  * rt-oficina-inventario), sin cargar nada del Ingeniero fuera de «sistema»; en los ámbitos de Raykler se suman
  * los hallazgos abiertos, el informe del día y los borradores pendientes de confirmar.
  */
+/** EH5 — estado del chip: gris mientras conecta, verde en vivo, ámbar si el canal en vivo no se logró (sondeo cada 30 s). */
+export type EstadoConexion = 'conectando' | 'en_vivo' | 'sondeo';
+export function estadoDeConexion(conectado: boolean, primerIntento: boolean): EstadoConexion {
+  return conectado ? 'en_vivo' : primerIntento ? 'conectando' : 'sondeo';
+}
+
 @Injectable({ providedIn: 'root' })
 export class Oficina3dService {
   private supabase = inject(SupabaseService);
@@ -77,7 +83,7 @@ export class Oficina3dService {
   eventos = this._eventos.asReadonly();
   pausas = this._pausas.asReadonly();
   conectado = this._conectado.asReadonly();
-  estadoConexion = computed<'conectando' | 'en_vivo' | 'sondeo'>(() => (this._conectado() ? 'en_vivo' : this._primerIntento() ? 'conectando' : 'sondeo'));
+  estadoConexion = computed<EstadoConexion>(() => estadoDeConexion(this._conectado(), this._primerIntento()));
   cargando = this._cargando.asReadonly();
   error = this._error.asReadonly();
   ambito = this._ambito.asReadonly();

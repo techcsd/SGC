@@ -1,7 +1,7 @@
 <!-- EG11 — Pregúntale a tus agentes (Compa con contexto de la oficina) -->
 <section class="pa" [attr.aria-label]="'Pregúntale a tus agentes' | t">
   <h2 class="pa__titulo">{{ 'Pregúntale a tus agentes' | t }}</h2>
-  <p class="pa__ayuda">{{ 'Escribe una pregunta sobre el sistema sin salir de aquí. Compa responde con tus mismos permisos.' | t }}</p>
+  <p class="pa__ayuda">{{ 'Pregunta lo que quieras sobre cualquier módulo o pídele que prepare un registro. Todo lo que cambia datos lo confirmas tú.' | t }}</p>
   <div class="pa__sugerencias">
     @for (s of sugerencias; track s) {
       <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="enviando()" (click)="usar(s)">{{ s | t }}</button>
@@ -17,14 +17,31 @@
       @if (enviando()) { <span class="spinner" aria-hidden="true"></span> {{ 'Consultando…' | t }} } @else { {{ 'Preguntar' | t }} }
     </button>
   </form>
-  @if (error()) { <p class="pa__error" role="alert">{{ error() }}</p> }
-  @if (respuesta(); as r) {
-    <div class="pa__respuesta" role="status" aria-live="polite">
-      <p>{{ r }}</p>
-      @if (propuesta()) {
-        <p class="pa__nota"><app-icon name="info" [size]="14" /> {{ 'Compa dejó una acción preparada: ábrela para revisarla y confirmarla.' | t }}</p>
+  @if (turnos().length) {
+    <ol class="pa__chat" aria-live="polite">
+      @for (t of turnos(); track $index) {
+        <li class="pa__turno" [class.pa__turno--yo]="t.rol === 'yo'">
+          <p>{{ t.texto }}</p>
+          @if (t.propuesta; as p) {
+            <!-- EH4 — acción preparada como tarjeta -->
+            <div class="pa__accion">
+              <strong><app-icon name="info" [size]="14" /> {{ p.titulo }}</strong>
+              <ul>@for (l of p.lineas; track $index) { <li>{{ l }}</li> }</ul>
+              <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="abrirEnCompa()">{{ 'Revisar' | t }}</button>
+            </div>
+          }
+        </li>
       }
-      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirEnCompa()">{{ 'Abrir en Compa' | t }}</button>
-    </div>
+    </ol>
   }
+  @if (enviando()) { <p class="pa__nota" role="status">{{ 'Consultando…' | t }}</p> }
+  @if (error()) { <p class="pa__error" role="alert">{{ error() }}</p> }
+  <div class="pa__pie">
+    @if (turnos().length) {
+      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirEnCompa()">{{ 'Abrir en Compa' | t }}</button>
+    }
+    @if (esSistema()) {
+      <a class="sgc-btn sgc-btn--secondary sgc-btn--sm" routerLink="/tecnologia/agentes" [queryParams]="{ pestana: 'ingeniero' }">{{ 'Darle una tarea al Ingeniero' | t }}</a>
+    }
+  </div>
 </section>

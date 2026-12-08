@@ -12,6 +12,8 @@
       <div class="rd__contadores">
         <div class="rd__contador rd__contador--urgente"><strong>{{ totalUrgentes() }}</strong><span>{{ 'Urgentes' | t }}</span></div>
         <div class="rd__contador"><strong>{{ totalParaRevisar() }}</strong><span>{{ 'Para revisar' | t }}</span></div>
+        @if (nuevosHoy() !== null) { <div class="rd__contador"><strong>{{ nuevosHoy() }}</strong><span>{{ 'Nuevos hoy' | t }}</span></div> }
+        @if (resueltosHoy() !== null) { <div class="rd__contador"><strong>{{ resueltosHoy() }}</strong><span>{{ 'Resueltos hoy' | t }}</span></div> }
       </div>
     }
     @if (grupos().length === 0) {

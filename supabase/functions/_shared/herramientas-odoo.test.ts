@@ -60,3 +60,11 @@ Deno.test("EH2: la OC se consulta por folio SGC (OC-…) y se reintenta una vez 
   assertEquals((r.data as any).nombre, "P01119");
   assertEquals(llamadas, 2);
 });
+
+Deno.test("EH2: con compras se ven listar_ordenes_compra y proponer_actualizacion_oc; sin compras no", () => {
+  const con = toolsParaUsuario({ modulos: ["compras"], esAdmin: false } as never, "mcp").map((t: { name: string }) => t.name);
+  assertEquals(con.includes("listar_ordenes_compra"), true);
+  assertEquals(con.includes("proponer_actualizacion_oc"), true);
+  const sin = toolsParaUsuario({ modulos: ["inventario"], esAdmin: false } as never, "mcp").map((t: { name: string }) => t.name);
+  assertEquals(sin.includes("proponer_actualizacion_oc"), false);
+});
