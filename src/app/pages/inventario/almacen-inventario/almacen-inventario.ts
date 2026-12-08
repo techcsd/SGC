@@ -9,6 +9,7 @@ import {
 import { BodegasService } from '../../../../shared/services/bodegas.service';
 import { UserService } from '../../../core/services/user.service';
 import { ToastService } from '../../../../shared/services/toast.service';
+import { OdooStockRefrescoService } from '../../../../shared/services/odoo-stock-refresco.service';
 import { KardexModal } from '../kardex-modal/kardex-modal';
 import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawer';
 import { ArticuloPicker, ArticuloPickerSelection } from '../../../../shared/ui/articulo-picker/articulo-picker';
@@ -42,6 +43,7 @@ export class AlmacenInventario implements OnInit {
   private bodegasService = inject(BodegasService);
   private userService = inject(UserService);
   private toast = inject(ToastService);
+  private refrescoOdoo = inject(OdooStockRefrescoService);
   protected i18n = inject(I18nService);
   private articulosService = inject(ArticulosService);
   private categoriasService = inject(CategoriasService);
@@ -136,6 +138,29 @@ export class AlmacenInventario implements OnInit {
     }
     this.bodegaId.set(id);
     await this.load(id);
+  }
+
+  // EH6 — «Actualizar con Odoo»: lee la cantidad real de Odoo para los artículos de este almacén y vuelve a cargar.
+  actualizandoOdoo = signal(false);
+  ultimaLecturaOdoo = signal<string | null>(null);
+
+  async actualizarConOdoo() {
+    const bodega = this.bodegaId();
+    if (!bodega || this.actualizandoOdoo()) return;
+    this.actualizandoOdoo.set(true);
+    try {
+      const ids = this.items().map((i) => i.articulo_id).slice(0, 200);
+      const r = await this.refrescoOdoo.refrescar(bodega, ids);
+      if (r.odoo) {
+        await this.load(bodega);
+        this.ultimaLecturaOdoo.set(new Date().toLocaleTimeString('es-DO', { hour: '2-digit', minute: '2-digit' }));
+        this.toast.success(this.i18n.t('Existencias actualizadas con Odoo'));
+      } else {
+        this.toast.error(this.i18n.t('Odoo no respondió'), this.i18n.t('Se sigue mostrando la última lectura guardada.'));
+      }
+    } finally {
+      this.actualizandoOdoo.set(false);
+    }
   }
 
   private async load(id: string) {

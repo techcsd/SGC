@@ -9793,5 +9793,10 @@
   "Pregunta lo que quieras sobre cualquier módulo o pídele que prepare un registro. Todo lo que cambia datos lo confirmas tú.": "Poze nenpòt kesyon sou nenpòt modil oswa mande l prepare yon anrejistreman. Ou menm ki konfime tout sa ki chanje done.",
   "Darle una tarea al Ingeniero": "Bay Enjenyè a yon travay",
   "Tareas del Ingeniero por atender": "Travay Enjenyè a pou okipe",
-  "Elige un proveedor…": "Chwazi yon founisè…"
+  "Elige un proveedor…": "Chwazi yon founisè…",
+  "Actualizar con Odoo": "Mete ajou ak Odoo",
+  "Existencias actualizadas con Odoo": "Stòk mete ajou ak Odoo",
+  "Odoo no respondió": "Odoo pa reponn",
+  "Se sigue mostrando la última lectura guardada.": "Y ap kontinye montre dènye lekti ki sove a.",
+  "Última lectura de Odoo": "Dènye lekti Odoo"
 }

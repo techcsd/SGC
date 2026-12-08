@@ -9,6 +9,10 @@
     <div class="page__head-actions">
       <app-export-excel [filenameBase]="exportFilename()" [rows]="filtrados()" [allRows]="items()"
                         [columns]="exportCols()" [sections]="exportSecciones" vistaLabel="filtros actuales" />
+      <button type="button" class="sgc-btn sgc-btn--secondary" [disabled]="actualizandoOdoo()" (click)="actualizarConOdoo()">
+        {{ (actualizandoOdoo() ? 'Consultando Odoo…' : 'Actualizar con Odoo') | t }}
+      </button>
+      @if (ultimaLecturaOdoo(); as hora) { <span class="page__sub">{{ 'Última lectura de Odoo' | t }}: {{ hora }}</span> }
       @if (puedeEditar()) {
         <button type="button" class="sgc-btn sgc-btn--primary" (click)="abrirAgregar()">{{ '+ Agregar artículo' | t }}</button>
       }
