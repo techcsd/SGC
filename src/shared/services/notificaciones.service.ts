@@ -40,30 +40,34 @@ export class NotificacionesService {
     this.ultimoRefreshAt = Date.now();
     const isAdmin = this.userService.hasRole('admin');
     const checks: Promise<void>[] = [];
+    // EH13 — una sola llamada trae ~13 contadores; lo que venga null (sin permiso o RPC ausente) se pide aparte como antes.
+    const c = await this.cargarContadores();
+    const tiene = (k: string) => c !== null && c[k] != null;
+    const n = (k: string) => (c?.[k] as number) ?? 0;
 
     if (this.userService.hasModulo('inventario') || isAdmin) {
       // DE3/DE-07 (Ronda DE) — el badge padre de Inventario viene de la MISMA
       // fuente que usa la app (sgc.badges_modulos_app()): conduces por recibir
       // míos + requisiciones que me toca despachar. Ya NO es un conteo plano
       // de "despachado" sin filtrar (esa era la causa real de DE3).
-      checks.push(this.loadBadgeInventario());
+      if (tiene('badges_inventario')) this._pendingByModulo.update((m) => ({ ...m, inventario: n('badges_inventario') })); else checks.push(this.loadBadgeInventario());
       // AU4 — material no catalogado pendiente de crear/vincular.
-      checks.push(this.loadMaterialNoCatalogado());
+      if (tiene('material_no_catalogado')) this._pendingBySubmodulo.update((m) => ({ ...m, 'inventario.material_no_catalogado': n('material_no_catalogado') })); else checks.push(this.loadMaterialNoCatalogado());
       // AY13 — conduces por implementar (≥1 item libre sin vincular).
-      checks.push(this.loadConducesPorImplementar());
+      if (tiene('conduces_por_implementar')) this._pendingBySubmodulo.update((m) => ({ ...m, 'inventario.conduces_por_implementar': n('conduces_por_implementar') })); else checks.push(this.loadConducesPorImplementar());
     }
     if (this.userService.hasModulo('compras') || isAdmin) {
-      checks.push(this.loadCount('solicitudes_compra', 'pendiente', 'compras'));
+      if (tiene('solicitudes_compra')) this.aplicarCuenta('compras', n('solicitudes_compra'), 'compras.ordenes'); else checks.push(this.loadCount('solicitudes_compra', 'pendiente', 'compras'));
       // CY24 Fase B — "Productos por dar de alta en Odoo" pendientes → badge en Compras.
-      checks.push(this.loadProductosPorDarDeAlta());
+      if (tiene('productos_por_dar_de_alta')) this._pendingBySubmodulo.update((m) => ({ ...m, 'compras.productos_pendientes': n('productos_por_dar_de_alta') })); else checks.push(this.loadProductosPorDarDeAlta());
     }
     if (this.userService.hasModulo('bitacora') || isAdmin) {
       // RLS already scopes this to the caller's own project(s) for an
       // engineer, or every despachado delivery for admin/inventario.
-      checks.push(this.loadCount('salidas_inventario', 'despachado', 'bitacora'));
+      if (tiene('salidas_despachadas')) this.aplicarCuenta('bitacora', n('salidas_despachadas')); else checks.push(this.loadCount('salidas_inventario', 'despachado', 'bitacora'));
     }
     if (this.userService.hasModulo('legal') || isAdmin) {
-      checks.push(this.loadCount('aprobaciones_legales', 'pendiente', 'legal'));
+      if (tiene('aprobaciones_legales')) this.aplicarCuenta('legal', n('aprobaciones_legales'), 'legal.aprobaciones'); else checks.push(this.loadCount('aprobaciones_legales', 'pendiente', 'legal'));
     }
     if (this.userService.hasModulo('flota') || isAdmin) {
       // Flota v2: avisos operativos pendientes (bloqueos, hallazgos, pre-citas,
@@ -72,10 +76,10 @@ export class NotificacionesService {
     }
     if (this.userService.hasModulo('direccion') || isAdmin) {
       // A4: alertas antifraude abiertas -> badge en Dirección.
-      checks.push(this.loadAlertasCuadre());
+      if (tiene('alertas_cuadre')) this._pendingByModulo.update((m) => ({ ...m, direccion: n('alertas_cuadre') })); else checks.push(this.loadAlertasCuadre());
     }
     if (this.userService.hasModulo('rrhh') || isAdmin) {
-      checks.push(this.loadCount('solicitudes_ausencia', 'pendiente', 'rrhh'));
+      if (tiene('solicitudes_ausencia')) this.aplicarCuenta('rrhh', n('solicitudes_ausencia'), 'rrhh.ausencias'); else checks.push(this.loadCount('solicitudes_ausencia', 'pendiente', 'rrhh'));
     }
     // Badge de Proyectos = alertas de clima vigentes (audiencia proyectos|bitacora)
     // + avisos de cronograma pendientes (solo proyectos|admin, Y15).
@@ -86,13 +90,13 @@ export class NotificacionesService {
     // not module-gated — every user can be assigned tasks.
     const userId = this.userService.profile()?.id;
     if (userId) {
-      checks.push(this.loadTareasPendientes(userId));
-      checks.push(this.loadMensajesNoLeidos());
+      if (tiene('tareas')) this._pendingByModulo.update((m) => ({ ...m, tareas: n('tareas') })); else checks.push(this.loadTareasPendientes(userId));
+      if (tiene('mensajes')) this._pendingByModulo.update((m) => ({ ...m, mensajes: n('mensajes') })); else checks.push(this.loadMensajesNoLeidos());
       // AY11 — solicitudes de movimiento pendientes (propias o, si referente, todas).
       checks.push(this.loadSolicitudesMovimiento());
       // AU1 — bandeja "Conduces por firmar" del despachante (per-user, sin gate de
       // módulo: cualquier usuario puede ser elegido despachante).
-      checks.push(this.loadConducesPorFirmar());
+      if (tiene('conduces_por_firmar')) this._pendingByModulo.update((m) => ({ ...m, 'conduces.por_firmar': n('conduces_por_firmar') })); else checks.push(this.loadConducesPorFirmar());
     }
     // AS7 — bandeja global de requisiciones: pendientes visibles por RLS (privilegiados
     // ven todas las obras; los roles de proyecto también, sin tener módulo inventario).
@@ -100,7 +104,7 @@ export class NotificacionesService {
       checks.push(this.loadRequisicionesPendientes());
     }
     // Z29 — reportes de soporte sin atender (RLS: admin ve todos; usuario, los suyos).
-    checks.push(this.loadReportesSoporte());
+    if (tiene('soporte')) this._pendingByModulo.update((m) => ({ ...m, soporte: n('soporte') })); else checks.push(this.loadReportesSoporte());
     // DC7 — mensajes de WhatsApp con error/fallido en las últimas 24h → badge en
     // Tecnología › Compa en WhatsApp. Mismo gate que esa pantalla (tecnologiaGuard).
     if (this.userService.esTecnologia()) {
@@ -109,6 +113,22 @@ export class NotificacionesService {
     }
 
     await Promise.all(checks);
+  }
+
+  /** EH13 — trae los contadores del menú en UNA llamada (RLS del usuario). null si la RPC no existe o falla. */
+  private async cargarContadores(): Promise<Record<string, number | null> | null> {
+    try {
+      const { data, error } = await this.supabase.client.rpc('shell_contadores');
+      if (error || !data || typeof data !== 'object') return null;
+      return data as Record<string, number | null>;
+    } catch {
+      return null;
+    }
+  }
+
+  private aplicarCuenta(modulo: string, total: number, submodulo?: string): void {
+    this._pendingByModulo.update((m) => ({ ...m, [modulo]: total }));
+    if (submodulo) this._pendingBySubmodulo.update((m) => ({ ...m, [submodulo]: total }));
   }
 
   private async loadCount(table: string, estado: string, modulo: string): Promise<void> {

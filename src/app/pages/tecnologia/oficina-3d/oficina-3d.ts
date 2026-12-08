@@ -28,6 +28,7 @@ import { Icon } from '../../../../shared/ui/icon/icon';
 import { PreguntaAgentes } from '../../../../shared/components/pregunta-agentes/pregunta-agentes';
 import { ResumenDiaAgentes } from '../../../../shared/components/resumen-dia-agentes/resumen-dia-agentes';
 import { Oficina3dService } from './oficina-3d.service';
+import { AgentesService, AgenteClave } from '../../../../shared/services/agentes.service';
 import { arrancaEn3D, detectarCapacidad } from './oficina-3d.capacidad';
 import type { EscenaHandle, TextosEscena } from './oficina-3d.escena';
 import {
@@ -66,6 +67,7 @@ const TAREA_TERMINAL = ['rechazada', 'revertida', 'en_prod'];
 })
 export class Oficina3d implements OnInit, OnDestroy {
   protected svc = inject(Oficina3dService);
+  private agentesSvc = inject(AgentesService);
   protected i18n = inject(I18nService);
   private toast = inject(ToastService);
   private zone = inject(NgZone);
@@ -159,7 +161,7 @@ export class Oficina3d implements OnInit, OnDestroy {
   /** Etiquetas del embudo: en Tecnología reportes → dev → producción; en los ámbitos, abiertos → urgentes → resueltos hoy. */
   readonly embudoTitulo = this.esSistema ? 'Embudo: reportes → dev → producción' : 'Embudo: abiertos → urgentes → resueltos hoy';
   readonly embudoEtiquetas = this.esSistema
-    ? ['Reportes abiertos', 'En dev (probando)', 'En producción hoy']
+    ? ['Tareas del Ingeniero por atender', 'En dev (probando)', 'En producción hoy']
     : ['Hallazgos abiertos', 'Urgentes (alta o crítica)', 'Resueltos hoy'];
   /** Cuántos elementos esperan a la persona: aprobaciones (Tecnología) o borradores por confirmar (ámbitos). */
   mesaCuenta = computed(() => (this.esSistema ? this.mesaItems().length : this.svc.borradores().length));
@@ -171,6 +173,8 @@ export class Oficina3d implements OnInit, OnDestroy {
   });
   /** Hallazgos de hoy de los agentes de esta oficina (lista de respaldo). */
   hallazgosHoyAmbito = computed(() => this.svc.hallazgosHoy().filter((h) => this.ids().has(h.agente_id)));
+  /** EH8 — de los hallazgos de hoy, cuántos ya se cerraron. */
+  resueltosHoyAmbito = computed(() => this.hallazgosHoyAmbito().filter((h) => h.estado !== 'abierto').length);
   /** EG9 — hallazgos abiertos de los agentes de esta oficina, para el Resumen del día. */
   hallazgosAbiertosAmbito = computed(() => this.svc.hallazgosAbiertos().filter((h) => this.ids().has(h.agente_id)));
   usuarioId = computed(() => this.user.profile()?.id ?? null);
@@ -200,6 +204,7 @@ export class Oficina3d implements OnInit, OnDestroy {
 
   // ---------- panel ----------
   esMesa = computed(() => this.seleccion() === 'mesa');
+  puedeEjecutarSel = computed(() => { const v = this.vistaSel(); return !!v && this.agentesSvc.puedeEjecutarse(v.agente as AgenteClave); });
   vistaSel = computed(() => this.vistas().find((v) => v.id === this.seleccion()) ?? null);
   tareaSel = computed(() => {
     const id = this.vistaSel()?.tareaId;

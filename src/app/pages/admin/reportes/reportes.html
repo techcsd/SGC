@@ -226,6 +226,20 @@
         <textarea id="respuesta_admin" rows="4" formControlName="respuesta_admin" placeholder="{{ 'Escribe una respuesta o nota de resolución...' | t }}"></textarea>
       </div>
 
+      <!-- EH7a — cerrar enlazado al reporte original -->
+      <div class="sgc-field">
+        <label for="dup-original">{{ 'Marcar como duplicado de…' | t }}</label>
+        <div class="admin-reportes__duplicado">
+          <select id="dup-original" [value]="duplicadoDe()" (change)="duplicadoDe.set($any($event.target).value)">
+            <option value="">{{ 'Elige el reporte original' | t }}</option>
+            @for (o of candidatosDuplicado(); track o.id) {
+              <option [value]="o.id">{{ o.asunto }} · {{ o.id.slice(0, 8) }}</option>
+            }
+          </select>
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="!duplicadoDe() || saving()" (click)="marcarDuplicado()">{{ 'Marcar duplicado' | t }}</button>
+        </div>
+      </div>
+
       @if (saveError()) {
         <p class="admin-reportes__save-error" role="alert">{{ saveError() }}</p>
       }

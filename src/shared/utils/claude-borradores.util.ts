@@ -21,6 +21,8 @@ export const TITULO_BORRADOR: Record<string, string> = {
   proponer_cancelar_reunion: 'Cancelar una reunión',
   proponer_cerrar_acuerdo: 'Cerrar un acuerdo de reunión',
   proponer_decision_legal: 'Decisión de una aprobación legal',
+  proponer_actualizacion_oc: 'Cambio en una orden de compra',
+  proponer_alinear_oc_con_odoo: 'Alinear una orden de compra con Odoo',
   proponer_actualizacion_expediente: 'Cambio en un expediente legal',
   proponer_mensaje: 'Mensaje directo',
   proponer_cambio_envio_automatico: 'Encender o apagar un envío automático',

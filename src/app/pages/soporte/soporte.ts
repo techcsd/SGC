@@ -154,7 +154,42 @@ export class Soporte implements OnInit {
     }
   }
 
+  // EH7a — editar un reporte propio mientras siga abierto y sin tomar
+  editando = signal(false);
+  guardandoEdicion = signal(false);
+  edicionError = signal('');
+  formEdicion = new FormGroup({
+    asunto: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    descripcion: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+  puedeEditar = (d: ReporteUsuario) => d.estado === 'abierto' && !d.asignado_a;
+
+  iniciarEdicion(d: ReporteUsuario) {
+    this.formEdicion.setValue({ asunto: d.asunto, descripcion: d.descripcion });
+    this.edicionError.set('');
+    this.editando.set(true);
+  }
+
+  async guardarEdicion() {
+    const d = this.detalle();
+    if (!d || this.formEdicion.invalid) return;
+    this.guardandoEdicion.set(true);
+    this.edicionError.set('');
+    try {
+      const v = this.formEdicion.getRawValue();
+      await this.reportesService.editarMio(d.id, v.asunto, v.descripcion);
+      this.editando.set(false);
+      await this.abrirDetalle(d);
+      await this.load();
+    } catch (e: unknown) {
+      this.edicionError.set(e instanceof Error ? e.message : this.i18n.t('No se pudo guardar el cambio.'));
+    } finally {
+      this.guardandoEdicion.set(false);
+    }
+  }
+
   cerrarDetalle() {
+    this.editando.set(false);
     this.detalleAbierto.set(false);
   }
 

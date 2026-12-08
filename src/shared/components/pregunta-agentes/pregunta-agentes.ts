@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AsistenteContexto, AsistentePropuesta, AsistenteService } from '../../services/asistente.service';
 import { TranslatePipe } from '../../i18n/translate.pipe';
 import { I18nService } from '../../i18n/i18n.service';
 import { Icon } from '../../ui/icon/icon';
 import { presentarError } from '../../utils/friendly-error.util';
+
+export interface TurnoPregunta { rol: 'yo' | 'compa'; texto: string; propuesta?: AsistentePropuesta | null }
 
 /**
  * EG11 — «Pregúntale a tus agentes»: caja de texto dentro de la Oficina 3D que habla con Compa (misma edge `assistant`)
@@ -14,8 +16,9 @@ import { presentarError } from '../../utils/friendly-error.util';
  */
 @Component({
   selector: 'app-pregunta-agentes',
-  imports: [TranslatePipe, Icon],
+  imports: [TranslatePipe, Icon, RouterLink],
   templateUrl: './pregunta-agentes.html',
+  styleUrl: './pregunta-agentes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreguntaAgentes {
@@ -31,8 +34,8 @@ export class PreguntaAgentes {
 
   texto = signal('');
   enviando = signal(false);
-  respuesta = signal<string | null>(null);
-  propuesta = signal<AsistentePropuesta | null>(null);
+  /** EH4 — conversación de varios turnos (misma conversación de Compa). */
+  turnos = signal<TurnoPregunta[]>([]);
   error = signal('');
   private conversacionId = signal<string | null>(null);
 
@@ -41,15 +44,13 @@ export class PreguntaAgentes {
     if (!m || this.enviando()) return;
     this.enviando.set(true);
     this.error.set('');
-    this.respuesta.set(null);
-    this.propuesta.set(null);
+    this.turnos.update((t) => [...t, { rol: 'yo', texto: m }]);
+    this.texto.set('');
     const contexto: AsistenteContexto = { pantalla: 'oficina-3d', ambito: this.ambito(), ...(this.agente() ? { agente: this.agente() as string } : {}) };
     try {
       const r = await this.compa.enviar(m, this.conversacionId(), contexto);
       this.conversacionId.set(r.conversacion_id);
-      this.respuesta.set(r.respuesta);
-      this.propuesta.set(r.propuesta ?? null);
-      this.texto.set('');
+      this.turnos.update((t) => [...t, { rol: 'compa', texto: r.respuesta, propuesta: r.propuesta ?? null }]);
     } catch (e: unknown) {
       this.error.set(presentarError(e, { pantalla: 'Compa', accion: 'preguntarle a tus agentes' }).mensajeUsuario);
     } finally {
@@ -57,8 +58,10 @@ export class PreguntaAgentes {
     }
   }
 
+  /** Atajo solo en la oficina del Sistema. */
+  readonly esSistema = () => this.ambito() === 'sistema';
+
   usar(s: string) {
-    this.texto.set(this.i18n.t(s));
     void this.preguntar(this.i18n.t(s));
   }
 

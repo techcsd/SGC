@@ -85,18 +85,25 @@
 
 <!-- ── Drawer: nueva cotización (CZ1) ── -->
 <app-form-drawer [title]="'Nueva cotización' | t" [open]="createOpen()" (closed)="cerrarCrear()">
-  <form [formGroup]="form" (ngSubmit)="guardar()">
+  <form [formGroup]="form" (ngSubmit)="guardar()" [attr.aria-busy]="leyendoArchivo()">
     <div class="sgc-field">
       <label>{{ 'Archivo (PDF o foto, opcional)' | t }}</label>
       @if (archivoPendiente(); as f) {
         <div class="archivo-pendiente">
           <app-icon name="file" [size]="18" />
           <span>{{ f.name }}</span>
-          @if (leyendoArchivo()) {
-            <span class="spinner" aria-hidden="true"></span>
-          }
           <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="quitarArchivo()">{{ 'Quitar' | t }}</button>
         </div>
+        @if (leyendoArchivo()) {
+          <!-- EH10 — la IA está leyendo: aviso visible, formulario bloqueado y Guardar desactivado -->
+          <div class="cot-leyendo" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <div>
+              <strong>{{ 'Leyendo la cotización…' | t }}</strong>
+              <span>{{ 'Puede tardar hasta 40 segundos. Los campos se llenan solos al terminar.' | t }} · {{ segundosLeyendo() }} {{ 'seg' | t }}</span>
+            </div>
+          </div>
+        }
         @if (lecturaIA(); as l) {
           @if (!l.ok) {
             <span class="field-hint">{{ 'No se pudo leer automáticamente — llena los campos a mano.' | t }}</span>
@@ -182,7 +189,7 @@
 
     <div class="drawer-actions">
       <button type="button" class="sgc-btn sgc-btn--secondary" (click)="cerrarCrear()">{{ 'Cancelar' | t }}</button>
-      <button type="submit" class="sgc-btn sgc-btn--primary" [disabled]="guardando()">
+      <button type="submit" class="sgc-btn sgc-btn--primary" [disabled]="guardando() || leyendoArchivo()">
         @if (guardando()) {
           <span class="spinner" aria-hidden="true"></span> {{ 'Guardando…' | t }}
         } @else {
@@ -204,6 +211,10 @@
         <div class="detail__estado-actions">
           @if (!editando()) {
             <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirEdicion(c)">{{ 'Editar' | t }}</button>
+          }
+          @if (c.estado !== 'descartada' && c.archivo_path) {
+            <!-- EH12 — acceso inverso: crear la compra desde esta cotización -->
+            <a class="sgc-btn sgc-btn--primary sgc-btn--sm" routerLink="/tecnologia/compras/nueva" [queryParams]="{ cotizacion: c.id }">{{ 'Crear compra con esta cotización' | t }}</a>
           }
           @if (c.estado !== 'descartada') {
             <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="descartar(c)">{{ 'Descartar' | t }}</button>

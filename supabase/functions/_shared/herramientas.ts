@@ -1006,6 +1006,28 @@ export const TOOLS: ToolDef[] = [
       }) },
   },
   {
+    // EH2 — buscar una OC existente por folio (para editarla o consultarla)
+    name: "listar_ordenes_compra",
+    description: "Lista/busca órdenes de compra del SGC por folio (p. ej. 'OC-202612-0010' o parte). Devuelve id, número, estado, total, fechas, odoo_id y ruta. Úsala antes de 'proponer_actualizacion_oc' o 'consultar_oc_odoo'. Requiere módulo compras.",
+    modulos: ["compras"], canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: { busqueda: { type: "string" }, limite: { type: "integer" } }, additionalProperties: false },
+    rpc: "listar_ordenes_compra", map: (i) => ({ p_busqueda: i.busqueda ?? null, p_limite: Math.min(Number(i.limite ?? 20), 50) }),
+  },
+  {
+    name: "proponer_actualizacion_oc",
+    description: "PREPARA (borrador, NO aplica) un cambio en una orden de compra EXISTENTE: estado, fecha de entrega esperada, notas o total. Resuelve el id con 'listar_ordenes_compra'. No cambia proveedor, obra ni líneas. Requiere módulo compras.",
+    modulos: ["compras"], canales: ["mcp"],
+    input_schema: { type: "object", properties: { id: { type: "string" }, estado: { type: "string" }, fecha_entrega_esperada: { type: "string" }, notas: { type: "string" }, total: { type: "number" } }, required: ["id"], additionalProperties: false },
+    write: { tipo: "actualizacion_oc", execRpc: "actualizar_orden_compra", execMap: (p) => ({ p_id: p.id, p_estado: p.estado ?? null, p_fecha_entrega_esperada: p.fecha_entrega_esperada ?? null, p_notas: p.notas ?? null, p_total: p.total ?? null }) },
+  },
+  {
+    name: "proponer_alinear_oc_con_odoo",
+    description: "PREPARA (borrador, NO aplica) alinear una OC del SGC con lo que Odoo ya tiene (estado y total). Primero consulta 'consultar_oc_odoo' y pasa aquí esos valores. Solo órdenes ya publicadas en Odoo. Requiere módulo compras.",
+    modulos: ["compras"], canales: ["mcp"],
+    input_schema: { type: "object", properties: { id: { type: "string" }, estado: { type: "string" }, total: { type: "number" } }, required: ["id", "estado"], additionalProperties: false },
+    write: { tipo: "alinear_oc", execRpc: "oc_alinear_desde_odoo", execMap: (p) => ({ p_id: p.id, p_estado: p.estado, p_total: p.total ?? null }) },
+  },
+  {
     name: "proponer_entrada_inventario",
     description: "PREPARA (borrador, NO registra) la entrada de mercancía recibida de una orden de compra. Resuelve bodega_id/orden_compra_id con las herramientas correspondientes. Requiere módulo inventario.",
     modulos: ["inventario"], canales: ["mcp"],
@@ -1447,6 +1469,8 @@ export function claveIdem(usuarioId: string, tipo: string, params: Any): string 
     esenciales.p = params.proyecto_id; esenciales.f = params.fecha;
   } else if (tipo === "decision_legal") {
     esenciales.id = params.id; esenciales.e = params.estado;
+  } else if (tipo === "actualizacion_oc" || tipo === "alinear_oc") {
+    esenciales.id = params.id; esenciales.e = params.estado ?? null; esenciales.t = params.total ?? null;
   } else if (tipo === "actualizacion_expediente") {
     esenciales.id = params.id;
   } else if (tipo === "mensaje") {

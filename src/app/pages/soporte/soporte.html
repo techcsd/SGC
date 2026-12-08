@@ -195,8 +195,30 @@
           [class.sgc-badge--danger]="d.estado === 'descartado'"
         >{{ ESTADO_LABELS[d.estado] | t }}</span>
       </div>
-      <p class="soporte__item-asunto">{{ d.asunto }}</p>
-      <p class="soporte__item-desc">{{ d.descripcion }}</p>
+      @if (editando()) {
+        <form class="soporte__editar" [formGroup]="formEdicion" (ngSubmit)="guardarEdicion()">
+          <div class="sgc-field">
+            <label for="sp-ed-asunto">{{ 'Asunto' | t }}</label>
+            <input id="sp-ed-asunto" type="text" formControlName="asunto" />
+          </div>
+          <div class="sgc-field">
+            <label for="sp-ed-desc">{{ 'Descripción' | t }}</label>
+            <textarea id="sp-ed-desc" rows="5" formControlName="descripcion"></textarea>
+          </div>
+          @if (edicionError()) { <p role="alert">{{ edicionError() }}</p> }
+          <div class="soporte__editar-acciones">
+            <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="editando.set(false)">{{ 'Cancelar' | t }}</button>
+            <button type="submit" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="guardandoEdicion() || formEdicion.invalid">{{ 'Guardar cambios' | t }}</button>
+          </div>
+        </form>
+      } @else {
+        <p class="soporte__item-asunto">{{ d.asunto }}</p>
+        <p class="soporte__item-desc">{{ d.descripcion }}</p>
+        @if (d.editado_en) { <p class="soporte__item-date">{{ 'Editado' | t }}: {{ formatFechaHora(d.editado_en) }}</p> }
+        @if (puedeEditar(d)) {
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="iniciarEdicion(d)">{{ 'Editar mi reporte' | t }}</button>
+        }
+      }
       <p class="soporte__item-date">
         {{ 'Enviado' | t }}: {{ formatFechaHora(d.created_at) }}
         @if (d.resuelto_en) { · {{ 'Resuelto' | t }}: {{ formatFechaHora(d.resuelto_en) }} }

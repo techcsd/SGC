@@ -117,8 +117,9 @@ export class Dashboard implements OnInit {
     // Al cambiar el toggle global de datos de prueba, recargar los KPIs (la primera
     // carga la dispara ngOnInit).
     effect(() => {
-      this.mostrarPrueba(); // seguimiento reactivo del interruptor
-      if (this.kpisCargados) void this.loadAll();
+      const v = this.mostrarPrueba(); // seguimiento reactivo del interruptor
+      // EH13 — solo recarga si el interruptor REALMENTE cambió (antes recargaba los ~60 KPIs dos veces al entrar)
+      if (this.kpisCargados && v !== this.pruebaCargada) { this.pruebaCargada = v; void this.loadAll(); }
     });
   }
 
@@ -530,12 +531,15 @@ export class Dashboard implements OnInit {
     return slices.reduce((s, x) => s + x.value, 0);
   }
 
+  private pruebaCargada: boolean | null = null;
+
   async ngOnInit() {
     // AU17 — el chofer no carga los KPIs de gestión (no le aplican y varias queries
     // fallaban por RLS, dejando los skeletons colgados). Carga solo SU día.
     if (this.esChofer() && !this.isAdmin()) {
       await this.cargarChofer();
     } else {
+      this.pruebaCargada = this.mostrarPrueba();
       await this.loadAll();
       this.kpisCargados = true;
       void this.cargarConducesAtascados();

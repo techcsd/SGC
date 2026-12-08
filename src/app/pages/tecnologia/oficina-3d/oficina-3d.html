@@ -12,11 +12,16 @@
 
   <!-- Barra de estado y controles -->
   <div class="of3d__barra" role="toolbar" [attr.aria-label]="'Controles de la oficina' | t">
-    <span class="of3d__chip" [class.of3d__chip--ok]="svc.conectado()" [class.of3d__chip--mal]="!svc.conectado()" role="status">
+    <span class="of3d__chip" [class.of3d__chip--ok]="svc.estadoConexion() === 'en_vivo'" [class.of3d__chip--aviso]="svc.estadoConexion() === 'sondeo'" role="status">
       <span class="of3d__punto" aria-hidden="true"></span>
-      {{ (svc.conectado() ? 'En vivo' : 'Actualizando cada 30 s') | t }}
+      @switch (svc.estadoConexion()) {
+        @case ('en_vivo') { {{ 'En vivo' | t }} }
+        @case ('sondeo') { {{ 'Sin conexión en vivo · se actualiza cada 30 s' | t }} }
+        @default { {{ 'Conectando…' | t }} }
+      }
     </span>
-    @if (!svc.conectado()) {
+    <span class="of3d__nota">{{ 'Los agentes trabajan en el servidor aunque cierres esta pantalla.' | t }}</span>
+    @if (svc.estadoConexion() === 'sondeo') {
       <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="reintentarConexion()">{{ 'Reintentar' | t }}</button>
     }
     @if (svc.pausaTotal()) {
@@ -105,14 +110,18 @@
           <div><strong>{{ tablero().prod }}</strong><span>{{ embudoEtiquetas[2] | t }}</span></div>
         </section>
 
-        <!-- EG11 — preguntar a los agentes desde la oficina (Compa con contexto del ámbito y del agente elegido) -->
-        <app-pregunta-agentes [ambito]="ambito" [agente]="vistaSel()?.agente ?? null" />
+        <!-- EH8 — dos columnas: Resumen a la izquierda, Pregúntale a la derecha (en móvil, una debajo de otra) -->
+        <div class="of3d__dos-col">
+          <!-- EG11 — preguntar a los agentes desde la oficina (Compa con contexto del ámbito y del agente elegido) -->
+          <app-pregunta-agentes [ambito]="ambito" [agente]="vistaSel()?.agente ?? null" />
 
         @if (!esSistema) {
           <!-- ED F9 / EG9 — resumen del día legible (desde los hallazgos abiertos) y hallazgos de hoy -->
           <section class="of3d__lista" [attr.aria-label]="'Resumen del día' | t">
             <app-resumen-dia-agentes
               [hallazgos]="hallazgosAbiertosAmbito()"
+              [nuevosHoy]="hallazgosHoyAmbito().length"
+              [resueltosHoy]="resueltosHoyAmbito()"
               [fecha]="svc.informeAmbito()?.fecha ?? null"
               [respaldoMd]="svc.informeAmbito()?.contenido_md ?? null"
               [ambito]="ambito"
@@ -128,6 +137,7 @@
             </ul>
           </section>
         }
+        </div>
       </div>
 
       <!-- Panel del agente / de Tu mesa -->
@@ -247,8 +257,10 @@
 
             <h3 class="of3d__h3">{{ 'Gestionar' | t }}</h3>
             <div class="of3d__acciones">
-              @if (!esSistema) {
+              @if (puedeEjecutarSel()) {
                 <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado() !== null || pausadoSel()" (click)="ejecutarAhora()">{{ 'Ejecutar ahora' | t }}</button>
+              } @else if (vistaSel()) {
+                <span class="of3d__nota">{{ 'Corre solo en el servidor' | t }}</span>
               }
               @if (puedePausar()) {
               <button type="button" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="!pausadoSel()" [class.sgc-btn--secondary]="pausadoSel()" [disabled]="ocupado() !== null" (click)="alternarPausa()">

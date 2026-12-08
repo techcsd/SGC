@@ -28,7 +28,7 @@ Deno.test("stock: tope de 50 filas y filtro por almacén", async () => {
 });
 
 Deno.test("OC: id inválido se rechaza; no devuelve líneas de costo", async () => {
-  assertEquals((await ejecutarHerramientaOdoo(fake(true), "consultar_oc_odoo", { orden_id: "P00919" })).error!.message.includes("ID numérico"), true);
+  assertEquals((await ejecutarHerramientaOdoo(fake(true), "consultar_oc_odoo", { orden_id: "P00919" })).error!.message.includes("No encontré"), true);
   const sb = fake(true, { "compras.obtener": { data: { orden: { id: 5, nombre: "P00005", estado: "purchase", total: 10, proveedor: { nombre: "X" }, lineas: [{ costo: 1 }] } } } });
   // deno-lint-ignore no-explicit-any
   const d = (await ejecutarHerramientaOdoo(sb, "consultar_oc_odoo", { orden_id: 5 })).data as any;
@@ -47,3 +47,36 @@ Deno.test("permisos: sin módulo no ve las tools; con inventario ve stock/OC; Te
 });
 
 Deno.test("acotarFilas", () => assertEquals(acotarFilas([1, 2, 3], 2), { filas: [1, 2], truncado: true }));
+
+Deno.test("EH2: la OC se consulta por folio SGC (OC-…) y se reintenta una vez si Odoo falla", async () => {
+  let llamadas = 0;
+  const sb = {
+    schema: () => ({ rpc: async (n: string) => n === "buscar_folio" ? { data: [{ tipo: "orden_compra", codigo: "OC-202612-0010", odoo_id: 77, estado: "enviada" }] } : { data: true } }),
+    functions: { invoke: async () => (++llamadas === 1 ? { data: null, error: { context: undefined } } : { data: { data: { orden: { id: 77, nombre: "P01119", estado: "purchase" } } }, error: null }) },
+  };
+  // deno-lint-ignore no-explicit-any
+  const r = await ejecutarHerramientaOdoo(sb as any, "consultar_oc_odoo", { orden: "OC-202612-0010" });
+  // deno-lint-ignore no-explicit-any
+  assertEquals((r.data as any).nombre, "P01119");
+  assertEquals(llamadas, 2);
+});
+
+Deno.test("EH2: con compras se ven listar_ordenes_compra y proponer_actualizacion_oc; sin compras no", () => {
+  const con = toolsParaUsuario({ modulos: ["compras"], esAdmin: false } as never, "mcp").map((t: { name: string }) => t.name);
+  assertEquals(con.includes("listar_ordenes_compra"), true);
+  assertEquals(con.includes("proponer_actualizacion_oc"), true);
+  const sin = toolsParaUsuario({ modulos: ["inventario"], esAdmin: false } as never, "mcp").map((t: { name: string }) => t.name);
+  assertEquals(sin.includes("proponer_actualizacion_oc"), false);
+});
+
+Deno.test("EH2: una OC se consulta por su nombre de Odoo (P01119) cuando no es folio SGC", async () => {
+  const sb = {
+    schema: () => ({ rpc: async (n: string) => n === "buscar_folio" ? { data: [] } : { data: true } }),
+    functions: { invoke: async (_n: string, o: { body: { accion: string } }) => o.body.accion === "compras.buscar_nombre"
+      ? { data: { data: { ordenes: [{ id: 91, nombre: "P01119", estado: "purchase", total: 10 }] } }, error: null } : { data: { data: {} }, error: null } },
+  };
+  // deno-lint-ignore no-explicit-any
+  const r = await ejecutarHerramientaOdoo(sb as any, "consultar_oc_odoo", { orden: "P01119" });
+  // deno-lint-ignore no-explicit-any
+  assertEquals((r.data as any).id, 91);
+});

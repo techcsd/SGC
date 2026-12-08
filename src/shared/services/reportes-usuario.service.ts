@@ -47,6 +47,18 @@ export class ReportesUsuarioService {
     return data as unknown as ReporteUsuario;
   }
 
+  /** EH7a — el autor corrige asunto/descripción mientras esté abierto y sin tomar (lo valida el servidor). */
+  async editarMio(id: string, asunto: string, descripcion: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('reporte_usuario_editar', { p_id: id, p_asunto: asunto, p_descripcion: descripcion });
+    if (error) throw new Error(error.message);
+  }
+
+  /** EH7a — admin/Tecnología: lo cierra enlazado al reporte original. */
+  async marcarDuplicado(id: string, originalId: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('reporte_usuario_marcar_duplicado', { p_id: id, p_original: originalId });
+    if (error) throw new Error(error.message);
+  }
+
   /** Admin-only in practice (RLS): every report, for the management view. */
   async getAll(): Promise<ReporteUsuario[]> {
     const { data, error } = await this.supabase.client
