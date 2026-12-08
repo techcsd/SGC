@@ -65,6 +65,8 @@ export class Oficina3dService {
   private _eventos = signal<EventoAgente[]>([]);
   private _pausas = signal<Record<string, boolean>>({});
   private _conectado = signal(false);
+  /** EH5 — true hasta que el canal falla por primera vez: «Conectando…» no es «sin conexión». */
+  private _primerIntento = signal(true);
   private _cargando = signal(true);
   private _error = signal<unknown>(null);
   private _ambito = signal<AmbitoOficina>('sistema');
@@ -75,6 +77,7 @@ export class Oficina3dService {
   eventos = this._eventos.asReadonly();
   pausas = this._pausas.asReadonly();
   conectado = this._conectado.asReadonly();
+  estadoConexion = computed<'conectando' | 'en_vivo' | 'sondeo'>(() => (this._conectado() ? 'en_vivo' : this._primerIntento() ? 'conectando' : 'sondeo'));
   cargando = this._cargando.asReadonly();
   error = this._error.asReadonly();
   ambito = this._ambito.asReadonly();
@@ -227,6 +230,7 @@ export class Oficina3dService {
           if (eraReconexion) void this.cargarTodo().catch(() => undefined);
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           this._conectado.set(false);
+          this._primerIntento.set(false);
           this.programarReconexion();
         }
       });

@@ -89,6 +89,12 @@ while [ "$n" -lt "$MAX_INTENTOS" ]; do
   evento codigo_fin "$(jq -nc --argjson n "$n" '{intento:$n}')" "$C2"
   if [ "$(node "$G/extraer.mjs" "$W/o2.json" decision || true)" = "propuesta" ]; then git checkout -q -- . ; git clean -qfd; estado propuesta "$PATCH1"; salir_limpio "el Ingeniero devolvió propuesta"; fi
   git add -A
+  # EH3: los archivos generados (generados.txt) no viajan en el PR: se devuelven a la versión de dev antes de commitear
+  while IFS= read -r GEN; do
+    case "$GEN" in ''|'#'*) continue;; esac
+    git reset -q -- "$GEN" 2>/dev/null || true
+    git checkout -q origin/dev -- "$GEN" 2>/dev/null || git rm -rq --cached --ignore-unmatch -- "$GEN" 2>/dev/null || true
+  done < "$G/generados.txt"
   if git diff --cached --quiet; then echo "sin cambios en el intento $n" > "$W/motivos.txt"; continue; fi
   git commit -q -m "fix(agente): ${SLUG:-cambio} (tarea ${TAREA_ID}, intento $n)"
   # build + tests FUERA de Claude y sin ningún secret en el entorno

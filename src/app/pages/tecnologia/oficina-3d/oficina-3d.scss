@@ -62,14 +62,18 @@
     background: var(--sgc-success);
   }
 
-  &--mal {
-    border-color: var(--sgc-danger);
-    color: var(--sgc-danger);
+  &--aviso {
+    border-color: var(--sgc-warning);
   }
 
-  &--mal .of3d__punto {
-    background: var(--sgc-danger);
+  &--aviso .of3d__punto {
+    background: var(--sgc-warning);
   }
+}
+
+.of3d__nota {
+  font-size: 12px;
+  color: var(--sgc-text-secondary);
 }
 
 .of3d__punto {
@@ -456,4 +460,18 @@ html.motion-reduced {
   .of3d__item {
     transition: none;
   }
+}
+
+// EH8 — Resumen del día + Pregúntale en dos columnas
+.of3d__dos-col {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+
+  > app-pregunta-agentes { order: 2; }
+}
+
+@media (max-width: 900px) {
+  .of3d__dos-col { grid-template-columns: minmax(0, 1fr); }
 }

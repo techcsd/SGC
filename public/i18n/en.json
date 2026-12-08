@@ -9767,5 +9767,16 @@
   "Grupo quitado": "Group removed",
   "No se pudo quitar el grupo": "The group could not be removed",
   "Ocultar stock": "Hide stock",
-  "Ver stock": "See stock"
+  "Ver stock": "See stock",
+  "Sin conexión en vivo · se actualiza cada 30 s": "No live connection · refreshes every 30 s",
+  "Los agentes trabajan en el servidor aunque cierres esta pantalla.": "The agents work on the server even if you close this screen.",
+  "Corre solo en el servidor": "Runs by itself on the server",
+  "Última corrida en el servidor": "Last run on the server",
+  "hace un momento": "a moment ago",
+  "hace {n} min": "{n} min ago",
+  "hace {n} h": "{n} h ago",
+  "hace {n} d": "{n} d ago",
+  "Documentos del vehículo": "Vehicle documents",
+  "Vehículos y uso": "Vehicles and usage",
+  "Urgentes": "Urgent"
 }

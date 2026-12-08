@@ -9766,5 +9766,16 @@
   "Grupo quitado": "Gwoup retire",
   "No se pudo quitar el grupo": "Pa t ka retire gwoup la",
   "Ocultar stock": "Kache stòk la",
-  "Ver stock": "Wè stòk la"
+  "Ver stock": "Wè stòk la",
+  "Sin conexión en vivo · se actualiza cada 30 s": "Pa gen koneksyon dirèk · li mete ajou chak 30 s",
+  "Los agentes trabajan en el servidor aunque cierres esta pantalla.": "Ajan yo travay sou sèvè a menm si ou fèmen ekran sa a.",
+  "Corre solo en el servidor": "Li kouri poukont li sou sèvè a",
+  "Última corrida en el servidor": "Dènye egzekisyon sou sèvè a",
+  "hace un momento": "kounye a menm",
+  "hace {n} min": "Gen {n} min",
+  "hace {n} h": "Gen {n} èdtan",
+  "hace {n} d": "Gen {n} jou",
+  "Documentos del vehículo": "Dokiman machin",
+  "Vehículos y uso": "Machin ak itilizasyon",
+  "Urgentes": "Ijan"
 }

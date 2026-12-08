@@ -20,9 +20,9 @@ export const DEFINICIONES_ODOO = [
   },
   {
     name: "consultar_oc_odoo",
-    description: "Estado EN VIVO de una orden de compra en Odoo (solo lectura): estado, total, proveedor, recepciones. Pasa 'orden_id' (ID numérico de Odoo de la OC). Requiere compras o inventario.",
+    description: "Estado EN VIVO de una orden de compra en Odoo (solo lectura): estado, total, proveedor, recepciones. Pasa 'orden_id' (ID numérico de Odoo) o 'orden' (el folio SGC, p. ej. 'OC-202612-0010'). Requiere compras o inventario.",
     modulos: ["compras", "inventario"], canales: ["compa", "mcp"] as ("compa" | "mcp")[],
-    input_schema: { type: "object", properties: { orden_id: { type: ["integer", "string"] } }, required: ["orden_id"] },
+    input_schema: { type: "object", properties: { orden_id: { type: ["integer", "string"] }, orden: { type: "string" } } },
     odoo: true,
   },
   {
@@ -63,9 +63,19 @@ export async function ejecutarHerramientaOdoo(supabase: Any, name: string, input
   }
 
   if (name === "consultar_oc_odoo") {
-    const id = Number(input?.orden_id);
-    if (!Number.isSafeInteger(id) || id <= 0) return err("orden_id debe ser el ID numérico de Odoo de la orden de compra.");
-    const r = await llamarOdoo(supabase, "compras.obtener", { orden_id: id });
+    let id = Number(input?.orden_id);
+    // EH2: el usuario habla de «OC-202612-0010» (folio SGC), no del ID interno de Odoo: se resuelve por folio.
+    const folio = String(input?.orden ?? (Number.isSafeInteger(id) ? "" : input?.orden_id ?? "")).trim();
+    if ((!Number.isSafeInteger(id) || id <= 0) && folio) {
+      const { data: hallados } = await supabase.schema("sgc").rpc("buscar_folio", { p_folio: folio });
+      const oc = (Array.isArray(hallados) ? hallados : []).find((h: Any) => h.tipo === "orden_compra");
+      if (!oc) return err(`No encontré la orden «${folio}» en el SGC. Si es el nombre de Odoo (p. ej. P01119), pásame el folio SGC de la OC.`);
+      if (!oc.odoo_id) return err(`La orden ${oc.codigo} aún no está publicada en Odoo (estado SGC: ${oc.estado}).`);
+      id = Number(oc.odoo_id);
+    }
+    if (!Number.isSafeInteger(id) || id <= 0) return err("Pasa el folio de la OC (OC-AAAAMM-####) o el ID numérico de Odoo.");
+    let r = await llamarOdoo(supabase, "compras.obtener", { orden_id: id });
+    if (!r.ok) r = await llamarOdoo(supabase, "compras.obtener", { orden_id: id }); // un reintento: Odoo a veces responde tarde
     if (!r.ok) return err(r.msg);
     const o = (r.data as Any)?.orden;
     if (!o) return { error: null, data: { encontrada: false } };

@@ -181,6 +181,7 @@ export class OficinaAgentes implements OnInit, OnDestroy {
     await this.cargar();
     // EA3 — alimenta los contadores de la oficina; si falla (p. ej. migración aún no aplicada) la oficina sigue igual.
     void this.ingeniero.cargar().catch(() => undefined);
+    void this.service.cargarUltimasCorridas();
     this.service.escuchar(() => void this.service.cargar());
   }
 
@@ -200,8 +201,23 @@ export class OficinaAgentes implements OnInit, OnDestroy {
     }
   }
 
+  /** EH5 — «Última corrida en el servidor: hace X min». Null si el agente no tiene job o aún no corrió. */
+  ultimaCorrida = (clave: AgenteClave): string | null => {
+    const c = this.service.corridaDe(clave);
+    if (!c?.ultima_ok) return null;
+    const min = Math.max(0, Math.round((Date.now() - new Date(c.ultima_ok).getTime()) / 60000));
+    const cuando = min < 1 ? this.i18n.t('hace un momento')
+      : min < 60 ? this.i18n.t('hace {n} min', { n: min })
+      : min < 1440 ? this.i18n.t('hace {n} h', { n: Math.round(min / 60) })
+      : this.i18n.t('hace {n} d', { n: Math.round(min / 1440) });
+    return `${this.i18n.t('Última corrida en el servidor')}: ${cuando}`;
+  };
+
+  /** EH1 — agentes que corren solos y no se pueden lanzar a mano. */
+  correSoloEnServidor = (clave: AgenteClave): boolean => !this.service.puedeEjecutarse(clave) && !!this.service.corridaDe(clave);
+
   /** DH16 — solo tiene sentido en agentes a demanda (sin horario fijo). */
-  puedeEjecutarAhora = (clave: AgenteClave): boolean => !this.horarioAgente(clave);
+  puedeEjecutarAhora = (clave: AgenteClave): boolean => !this.horarioAgente(clave) && this.service.puedeEjecutarse(clave);
 
   async ejecutarAhora(agente: Agente): Promise<void> {
     if (this.ejecutando()) return;

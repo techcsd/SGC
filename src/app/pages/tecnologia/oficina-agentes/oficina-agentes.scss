@@ -381,3 +381,17 @@
   cursor: pointer;
   color: var(--sgc-text-secondary);
 }
+
+// EH5 — prueba visible de que el agente trabaja en el servidor
+.estacion__corrida {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--sgc-text-secondary);
+}
+
+.estacion__corre-solo {
+  margin-top: 6px;
+  align-self: flex-start;
+  font-size: 0.75rem;
+  color: var(--sgc-text-secondary);
+}

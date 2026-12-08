@@ -14,6 +14,7 @@ import { GrupoResumen, HallazgoResumen, ItemResumen, agruparResumenDia } from '.
   selector: 'app-resumen-dia-agentes',
   imports: [TranslatePipe],
   templateUrl: './resumen-dia-agentes.html',
+  styleUrl: './resumen-dia-agentes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResumenDiaAgentes {
@@ -32,6 +33,9 @@ export class ResumenDiaAgentes {
   /** Se recuerda por persona (servidor) y oficina; el espejo local evita el parpadeo. */
   oculto = computed(() => this.prefs.leer(`resumen_oculto_${this.ambito()}`) === 'true');
   grupos = computed<GrupoResumen[]>(() => agruparResumenDia(this.hallazgos()));
+  /** EH8 — contadores de arriba (en hallazgos, no en tarjetas agrupadas). */
+  totalUrgentes = computed(() => this.grupos().reduce((n, g) => n + g.urgentes, 0));
+  totalParaRevisar = computed(() => this.grupos().reduce((n, g) => n + g.total - g.urgentes, 0));
   expandidos = signal<Set<string>>(new Set());
   lineasRespaldo = computed(() => (this.respaldoMd() ?? '').split('\n').map((l) => l.replace(/^#+\s*/, '').trim()).filter(Boolean).slice(1));
 

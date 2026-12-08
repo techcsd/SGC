@@ -1,0 +1,44 @@
+// EH8 — «Pregúntale a tus agentes»: ya no depende de clases prestadas de Proveedores.
+:host { display: block; }
+
+.pa {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  background: var(--sgc-surface);
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-md);
+}
+
+.pa__titulo { margin: 0; font-size: 1.125rem; color: var(--sgc-text); }
+.pa__ayuda, .pa__nota { margin: 0; font-size: 0.8125rem; color: var(--sgc-text-secondary); }
+.pa__error { margin: 0; color: var(--sgc-danger); }
+
+.pa__sugerencias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pa__form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+
+  .sgc-field { flex: 1 1 240px; }
+}
+
+.pa__respuesta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--sgc-surface-2);
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-sm);
+
+  p { margin: 0; white-space: pre-wrap; }
+}

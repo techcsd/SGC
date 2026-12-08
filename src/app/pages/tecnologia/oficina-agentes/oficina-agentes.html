@@ -56,6 +56,9 @@
               @if (esperandoOk(agente); as aprobacion) {
                 <span class="estacion__badge-ok">{{ 'Espera tu OK' | t }}</span>
               }
+              @if (correSoloEnServidor(agente.clave)) {
+                <span class="estacion__corre-solo">{{ 'Corre solo en el servidor' | t }}</span>
+              }
               @if (puedeEjecutarAhora(agente.clave)) {
                 <button type="button" class="estacion__ejecutar sgc-btn sgc-btn--ghost sgc-btn--sm"
                   [disabled]="ejecutando() === agente.clave" (click)="ejecutarAhora(agente)">
@@ -63,6 +66,9 @@
                 </button>
               }
             </div>
+            @if (ultimaCorrida(agente.clave); as corrida) {
+              <div class="estacion__corrida">{{ corrida }}</div>
+            }
             @if (resumenAgente(agente.id); as resumen) {
               <div class="estacion__globo">{{ resumen }}</div>
             }

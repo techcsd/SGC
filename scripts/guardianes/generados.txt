@@ -1,0 +1,9 @@
+# EH3 — archivos GENERADOS: nunca los commitea el Ingeniero ni se resuelven a mano en un PR de agente.
+# Un PR de agente los descarta al commitear; al actualizar con dev se toma siempre la versión de dev.
+# Un path por línea (prefijo con / final = carpeta).
+docs/I18N-COVERAGE.md
+docs/i18n-coverage.json
+src/app/core/i18n/alcance.json
+src/shared/i18n/i18n-coverage.generated.ts
+src/environments/version.ts
+graphify-out/

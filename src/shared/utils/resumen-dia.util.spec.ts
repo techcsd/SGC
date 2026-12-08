@@ -42,3 +42,28 @@ describe('resumen-dia.util', () => {
     expect(g.urgentes).toBe(1);
   });
 });
+
+// EH8/EH15 — agrupación nueva
+describe('EH15 grupos de Flota y títulos plurales', () => {
+  const h = (id: string, titulo: string, origen: string, detalle = 'x') => ({ id, severidad: 'media', titulo, detalle, ruta: null, origen });
+  it('4 vehículos sin señal: título plural sin la placa del primero y placas en el detalle', () => {
+    const g = agruparResumenDia(['L571938', 'G661182', 'A123456', 'B111111'].map((p, i) => h(String(i), `Vehículo en uso sin señal: ${p}`, 'chofer_ultima_posicion')));
+    expect(g[0].clave).toBe('vehiculos_uso');
+    expect(g[0].items[0].titulo).toBe('4 vehículos en uso sin señal GPS');
+    expect(g[0].items[0].detalle).toBe('L571938, G661182, A123456 y 1 más');
+  });
+  it('echadas anormales de fechas distintas se agrupan en Combustible', () => {
+    const g = agruparResumenDia([h('1', 'Echada anormal: L1111111 (2026-12-01)', 'registros_combustible'), h('2', 'Echada anormal: G2222222 (2026-12-02)', 'registros_combustible'), h('3', 'Echada anormal: A3333333 (2026-12-03)', 'registros_combustible')]);
+    expect(g[0].clave).toBe('combustible');
+    expect(g[0].items[0].titulo).toBe('3 echadas anormales');
+  });
+  it('documentos vencidos van a «Documentos del vehículo»', () => {
+    expect(claveDeGrupo({ titulo: 'Seguro vencido: L571938', origen: 'vehiculos', ruta: null })).toBe('documentos_vehiculo');
+  });
+  it('bajo mínimo: el mismo artículo en 3 almacenes es una sola fila', () => {
+    const g = agruparResumenDia(['A', 'B', 'C'].map((a, i) => h(String(i), `1 artículo(s) bajo mínimo en Almacén ${a}`, 'articulos', 'RADIO BAOFENG (INCLUYE CARGADOR): 0/5')));
+    expect(g[0].items).toHaveLength(1);
+    expect(g[0].items[0].titulo).toBe('RADIO BAOFENG (INCLUYE CARGADOR) — 3 almacenes');
+    expect(g[0].items[0].cantidad).toBe(3);
+  });
+});

@@ -16,6 +16,7 @@ import { presentarError } from '../../utils/friendly-error.util';
   selector: 'app-pregunta-agentes',
   imports: [TranslatePipe, Icon],
   templateUrl: './pregunta-agentes.html',
+  styleUrl: './pregunta-agentes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PreguntaAgentes {

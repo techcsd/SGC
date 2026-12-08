@@ -4,6 +4,28 @@ import { SupabaseService } from '../../app/core/services/supabase.service';
 
 export type AgenteClave = 'vigia' | 'capataz' | 'soporte' | 'auditor' | 'escriba' | 'cronista' | 'ingeniero' | 'guardian'
   | 'vigia_flota' | 'auditor_combustible' | 'vigia_almacen' | 'conciliador_odoo' | 'resumen_raykler';
+/** EH1 — agentes que un usuario con sesión puede ejecutar a mano. Vigía, Cronista y Pendientes
+ *  exigen el secreto del cron; Escriba, Ingeniero y Guardián no tienen edge ejecutable. */
+/** EH5 — job de pg_cron que corre cada agente en el servidor (para «Última corrida»). */
+export const JOB_POR_AGENTE: Partial<Record<AgenteClave, string>> = {
+  vigia: 'agente-vigia', cronista: 'agente-cronista', vigia_flota: 'agente-vigia-flota',
+  auditor_combustible: 'agente-auditor-combustible', vigia_almacen: 'agente-vigia-almacen',
+  conciliador_odoo: 'agente-conciliador-odoo', resumen_raykler: 'agente-resumen-raykler',
+  ingeniero: 'agente-ingeniero-cola', escriba: 'sgc-agente-escriba-estado',
+};
+export interface CorridaServidor { job: string; frecuencia: string; ultima_ok: string | null; ultimo_estado: string | null; fallos_24h: number }
+
+export const EDGE_POR_AGENTE: Partial<Record<AgenteClave, string>> = {
+  capataz: 'agente-capataz',
+  soporte: 'agente-soporte',
+  auditor: 'agente-auditor',
+  vigia_flota: 'agente-vigia-flota',
+  auditor_combustible: 'agente-auditor-combustible',
+  vigia_almacen: 'agente-vigia-almacen',
+  conciliador_odoo: 'agente-conciliador-odoo',
+  resumen_raykler: 'agente-resumen-raykler',
+};
+
 export type AgenteEstado = 'observando' | 'trabajando' | 'esperando_ok' | 'error' | 'inactivo';
 
 export interface Agente {
@@ -76,11 +98,44 @@ export class AgentesService {
   informeHoy = signal<AgenteInformeDiario | null>(null);
   costoIaHoy = signal<{ costoHoy: number; topeDiario: number } | null>(null);
 
-  /** DH16 — "Ejecutar ahora" para los agentes a demanda (auditor/capataz/soporte);
-   *  usa la sesión real del usuario (las 3 edges exigen auth, no un secreto de cron). */
+  /** DH16/EH1 — "Ejecutar ahora". Las claves llevan guion bajo y las edges guion:
+   *  se resuelve con el mapa explícito {@link EDGE_POR_AGENTE}. Usa la sesión real del usuario. */
+  private _corridas = signal<Record<string, CorridaServidor>>({});
+  readonly corridas = this._corridas.asReadonly();
+
+  /** EH5 — última corrida real en el servidor (pg_cron). Solo admin/tecnología; si falla, no se muestra. */
+  async cargarUltimasCorridas(): Promise<void> {
+    const { data, error } = await this.supabase.client.rpc('agentes_ultimas_corridas');
+    if (error || !Array.isArray(data)) return;
+    this._corridas.set(Object.fromEntries((data as CorridaServidor[]).map((c) => [c.job, c])));
+  }
+
+  corridaDe(clave: AgenteClave): CorridaServidor | null {
+    const job = JOB_POR_AGENTE[clave];
+    return job ? this._corridas()[job] ?? null : null;
+  }
+
+  puedeEjecutarse(clave: AgenteClave): boolean {
+    return clave in EDGE_POR_AGENTE;
+  }
+
   async ejecutarAhora(clave: AgenteClave): Promise<void> {
-    const { data, error } = await this.supabase.client.functions.invoke(`agente-${clave}`, { body: {} });
-    if (error) throw new Error(error.message);
+    const edge = EDGE_POR_AGENTE[clave];
+    if (!edge) throw new Error('Este agente corre solo en el servidor.');
+    const { data, error } = await this.supabase.client.functions.invoke(edge, { body: {} });
+    if (error) {
+      // mensaje real del servidor (p. ej. 403 «No tienes permiso…») en vez del genérico del SDK
+      const ctx = (error as { context?: Response }).context;
+      if (ctx && typeof ctx.json === 'function') {
+        try {
+          const b = (await ctx.json()) as { error?: string };
+          if (b?.error) throw new Error(b.error);
+        } catch (e) {
+          if (e instanceof Error && e.message !== error.message && !(e instanceof SyntaxError)) throw e;
+        }
+      }
+      throw new Error(error.message);
+    }
     const d = data as { error?: string } | null;
     if (d?.error) throw new Error(d.error);
   }
