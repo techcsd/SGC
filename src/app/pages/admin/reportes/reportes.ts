@@ -285,6 +285,31 @@ export class AdminReportes implements OnInit {
     this.drawerOpen.set(false);
   }
 
+  // EH7a — marcar como duplicado de otro reporte
+  duplicadoDe = signal('');
+  candidatosDuplicado = computed(() => {
+    const r = this.selected();
+    return this.reportes().filter((x) => x.id !== r?.id && x.estado !== 'descartado').slice(0, 200);
+  });
+
+  async marcarDuplicado() {
+    const r = this.selected();
+    const original = this.duplicadoDe();
+    if (!r || !original || this.saving()) return;
+    this.saving.set(true);
+    this.saveError.set('');
+    try {
+      await this.reportesService.marcarDuplicado(r.id, original);
+      this.duplicadoDe.set('');
+      await this.load();
+      this.drawerOpen.set(false);
+    } catch (e: unknown) {
+      this.saveError.set(e instanceof Error ? e.message : 'Error al guardar.');
+    } finally {
+      this.saving.set(false);
+    }
+  }
+
   async onSave() {
     if (this.saving()) return;
     const r = this.selected();

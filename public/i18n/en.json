@@ -9785,5 +9785,11 @@
   "El Distrito Nacional es su propia provincia: no está dentro de Santo Domingo.": "The Distrito Nacional is its own province: it is not inside Santo Domingo.",
   "Crear compra con esta cotización": "Create purchase from this quote",
   "Se usaron los mismos artículos, precios y condiciones. Quedó guardado un borrador; revísalo antes de enviar.": "The same items, prices and terms were used. A draft was saved; review it before sending.",
-  "seg": "sec"
+  "seg": "sec",
+  "Editar mi reporte": "Edit my report",
+  "Editado": "Edited",
+  "Marcar como duplicado de…": "Mark as duplicate of…",
+  "Elige el reporte original": "Choose the original report",
+  "Marcar duplicado": "Mark duplicate",
+  "No se pudo guardar el cambio.": "The change could not be saved."
 }

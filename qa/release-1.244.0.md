@@ -16,3 +16,4 @@
 - [ ] **Proveedores › Ubicación**: Santo Domingo Oeste muestra sectores; «+ Sector» funciona.
 - [ ] **Inventario › Grupos de almacenes** se ve ordenado.
 - [ ] Compa: «¿cómo va la OC-202612-0010?» responde con el estado de Odoo.
+- [ ] **Soporte › Mi reporte**: «Editar mi reporte» aparece solo si está abierto y sin tomar; guarda y muestra «Editado». Admin › Reportes: «Marcar como duplicado de…» lo cierra enlazado.

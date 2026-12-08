@@ -7352,6 +7352,11 @@
           "t": "mejora",
           "m": "Inventario",
           "d": "Grupos de almacenes con estilos propios."
+        },
+        {
+          "t": "nuevo",
+          "m": "Soporte",
+          "d": "Puedes editar el asunto y la descripción de tu reporte mientras siga abierto y el equipo no lo haya tomado. El equipo puede marcar un reporte como duplicado de otro."
         }
       ]
     }
