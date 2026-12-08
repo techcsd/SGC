@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11012/11013 literales de 207 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11051/11052 literales de 208 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -119,6 +119,7 @@
 | inventario/confirmaciones | enforce | 27 | 27 | 0 | 100% |
 | inventario/conteos | enforce | 70 | 70 | 0 | 100% |
 | inventario/entradas | enforce | 115 | 115 | 0 | 100% |
+| inventario/grupos-almacen | scope | 25 | 25 | 0 | 100% |
 | inventario/kardex-modal | enforce | 25 | 25 | 0 | 100% |
 | inventario/lugares-por-registrar | enforce | 10 | 10 | 0 | 100% |
 | inventario/material-no-catalogado | enforce | 40 | 40 | 0 | 100% |
@@ -191,7 +192,7 @@
 | tecnologia/apis-consumo | enforce | 35 | 35 | 0 | 100% |
 | tecnologia/compras | enforce | 128 | 128 | 0 | 100% |
 | tecnologia/consultas-compa | enforce | 23 | 23 | 0 | 100% |
-| tecnologia/cotizaciones | enforce | 109 | 109 | 0 | 100% |
+| tecnologia/cotizaciones | enforce | 116 | 116 | 0 | 100% |
 | tecnologia/design-system | enforce | 130 | 130 | 0 | 100% |
 | tecnologia/dev-notes | enforce | 77 | 77 | 0 | 100% |
 | tecnologia/envios-automaticos | enforce | 29 | 29 | 0 | 100% |
@@ -204,14 +205,13 @@
 | tecnologia/odoo-fuente | scope | 7 | 7 | 0 | 100% |
 | tecnologia/odoo-homologacion | scope | 68 | 68 | 0 | 100% |
 | tecnologia/odoo-sync | enforce | 38 | 38 | 0 | 100% |
-| tecnologia/oficina-3d | enforce | 49 | 49 | 0 | 100% |
-| tecnologia/oficina-agentes | enforce | 93 | 93 | 0 | 100% |
+| tecnologia/oficina-3d | enforce | 54 | 54 | 0 | 100% |
+| tecnologia/oficina-agentes | enforce | 94 | 94 | 0 | 100% |
 | tecnologia/outbox-atascados | enforce | 55 | 55 | 0 | 100% |
-| tecnologia/proveedores | scope | 188 | 188 | 0 | 100% |
+| tecnologia/proveedores | scope | 189 | 189 | 0 | 100% |
 | tecnologia/qa | enforce | 77 | 77 | 0 | 100% |
 | tecnologia/reportes-errores | enforce | 59 | 59 | 0 | 100% |
 | tecnologia/resumen-operaciones | enforce | 74 | 74 | 0 | 100% |
 | tecnologia/whatsapp | enforce | 185 | 185 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
-| inventario/grupos-almacen | - | 25 | 25 | 0 | 100% |

@@ -1125,6 +1125,16 @@
       "faltantes": []
     },
     {
+      "pantalla": "inventario/grupos-almacen",
+      "total": 25,
+      "cubiertos": 25,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
       "pantalla": "inventario/kardex-modal",
       "total": 25,
       "cubiertos": 25,
@@ -1846,8 +1856,8 @@
     },
     {
       "pantalla": "tecnologia/cotizaciones",
-      "total": 109,
-      "cubiertos": 109,
+      "total": 116,
+      "cubiertos": 116,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1976,8 +1986,8 @@
     },
     {
       "pantalla": "tecnologia/oficina-3d",
-      "total": 49,
-      "cubiertos": 49,
+      "total": 54,
+      "cubiertos": 54,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1986,8 +1996,8 @@
     },
     {
       "pantalla": "tecnologia/oficina-agentes",
-      "total": 93,
-      "cubiertos": 93,
+      "total": 94,
+      "cubiertos": 94,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -2006,8 +2016,8 @@
     },
     {
       "pantalla": "tecnologia/proveedores",
-      "total": 188,
-      "cubiertos": 188,
+      "total": 189,
+      "cubiertos": 189,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -2072,16 +2082,6 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
-      "faltantes": []
-    },
-    {
-      "pantalla": "inventario/grupos-almacen",
-      "total": 25,
-      "cubiertos": 25,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
       "faltantes": []
     }
   ]

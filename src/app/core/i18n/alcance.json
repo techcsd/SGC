@@ -337,6 +337,9 @@
     "inventario/entradas": {
       "enforce": true
     },
+    "inventario/grupos-almacen": {
+      "enforce": false
+    },
     "inventario/kardex-modal": {
       "enforce": true
     },
@@ -621,9 +624,6 @@
     },
     "verificar": {
       "enforce": true
-    },
-    "inventario/grupos-almacen": {
-      "enforce": false
     }
   }
 }

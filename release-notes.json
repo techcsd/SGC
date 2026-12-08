@@ -7309,6 +7309,51 @@
           "d": "Se traen a SGC los 8 almacenes de Odoo que faltaban (CSJ, IMPRS, CITY2, DELMA, RM, COSMO, MCC, OF VC), vinculados y con su stock sincronizado."
         }
       ]
+    },
+    "1.244.0": {
+      "titulo": "Oficina de agentes más clara, OC por folio, cotizaciones con proveedor registrado",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Tecnología",
+          "d": "«Ejecutar ahora» ya no falla con error 404 en los agentes: se usa el nombre correcto de cada agente y los que corren solos en el servidor lo dicen en vez de mostrar un botón que no funciona."
+        },
+        {
+          "t": "mejora",
+          "m": "Tecnología",
+          "d": "Oficina de agentes: el indicador de conexión tiene tres estados (Conectando, En vivo, Sin conexión en vivo) y cada agente muestra cuándo corrió por última vez en el servidor."
+        },
+        {
+          "t": "mejora",
+          "m": "Tecnología",
+          "d": "Resumen del día con estilos propios, dos columnas, contadores, Bajo mínimo agrupado por artículo y grupos de Flota (Combustible, Documentos del vehículo, Vehículos y uso). Los títulos repetidos ya no muestran la placa de un solo vehículo."
+        },
+        {
+          "t": "mejora",
+          "m": "Compras",
+          "d": "Compa encuentra una orden de compra por su folio (OC-AAAAMM-####) y consulta su estado en Odoo con un reintento."
+        },
+        {
+          "t": "mejora",
+          "m": "Tecnología",
+          "d": "Cotizaciones: aviso «Leyendo la cotización…» con tiempo y botón Guardar bloqueado mientras la IA lee; el proveedor se elige de la lista de proveedores registrados."
+        },
+        {
+          "t": "mejora",
+          "m": "Tecnología",
+          "d": "Nueva compra tecnológica: «Crear compra con esta cotización» desde el detalle de la cotización, y al usar una cotización ya subida se traen también el ITBIS, la vigencia y las condiciones."
+        },
+        {
+          "t": "mejora",
+          "m": "Tecnología",
+          "d": "Proveedores: catálogo de sectores ampliado (Santo Domingo Oeste, Este, Norte, Los Alcarrizos, Boca Chica, La Romana, Distrito Nacional) y aviso de que el Distrito Nacional es su propia provincia."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Grupos de almacenes con estilos propios."
+        }
+      ]
     }
   }
 }

@@ -1,0 +1,18 @@
+# Release 1.244.0
+
+- Equipo/tester: Claude (por encargo de Xaviel) — pruebas automáticas; **sin recorrido en navegador todavía**
+- Qué se probó: 676 pruebas unitarias, 24 de guardianes, 6 de Deno (herramientas de Odoo), `tsc` y `ng build`; migraciones `eh2`, `eh5`, `eh9` aplicadas a dev (los SQL de `sql/tests/` no se corrieron).
+- Versión de origen: 1.243.0
+- Resultado: PENDIENTE de la prueba humana en dev
+- Probado por: pendiente (Xaviel)
+- Fecha: 2026-12-08
+
+## Casillas
+
+- [ ] **Tecnología › Oficina de agentes**: el chip pasa de «Conectando…» a «En vivo»; cada agente con job muestra «Última corrida en el servidor»; «Ejecutar ahora» funciona en Capataz/Soporte/Auditor y los de ámbito, y los demás dicen «Corre solo en el servidor».
+- [ ] **Oficina 3D / Resumen del día**: dos columnas, contadores, Bajo mínimo agrupado («RADIO BAOFENG — N almacenes») y grupos de Flota con títulos en plural.
+- [ ] **Cotizaciones › Nueva**: al subir un PDF aparece «Leyendo la cotización…» y Guardar está desactivado hasta terminar; Proveedor es un select de registrados con «Otro proveedor».
+- [ ] **Cotizaciones › detalle › «Crear compra con esta cotización»** abre Nueva compra con artículos, ITBIS y condiciones cargados.
+- [ ] **Proveedores › Ubicación**: Santo Domingo Oeste muestra sectores; «+ Sector» funciona.
+- [ ] **Inventario › Grupos de almacenes** se ve ordenado.
+- [ ] Compa: «¿cómo va la OC-202612-0010?» responde con el estado de Odoo.

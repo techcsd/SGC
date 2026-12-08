@@ -78,6 +78,9 @@ export class TecCotizaciones implements OnInit {
   createOpen = signal(false);
   guardando = signal(false);
   leyendoArchivo = signal(false);
+  /** EH10 — segundos transcurridos mientras la IA lee. */
+  segundosLeyendo = signal(0);
+  private relojLectura: ReturnType<typeof setInterval> | null = null;
   archivoPendiente = signal<File | null>(null);
   lecturaIA = signal<LeerCotizacionResultado | null>(null);
   // EG3 — proveedor elegido en el selector (id del directorio) y catálogo para emparejar.
@@ -193,6 +196,8 @@ export class TecCotizaciones implements OnInit {
     if (!file) return;
     this.archivoPendiente.set(file);
     this.leyendoArchivo.set(true);
+    this.segundosLeyendo.set(0);
+    this.relojLectura = setInterval(() => this.segundosLeyendo.update((n) => n + 1), 1000);
     try {
       const res = await this.tecnologia.leerCotizacion(file);
       this.lecturaIA.set(res);
@@ -206,6 +211,8 @@ export class TecCotizaciones implements OnInit {
     } catch {
       // Nunca bloquea: el usuario llena a mano (DZ-07).
     } finally {
+      if (this.relojLectura) clearInterval(this.relojLectura);
+      this.relojLectura = null;
       this.leyendoArchivo.set(false);
     }
   }

@@ -9778,5 +9778,12 @@
   "hace {n} d": "{n} d ago",
   "Documentos del vehículo": "Vehicle documents",
   "Vehículos y uso": "Vehicles and usage",
-  "Urgentes": "Urgent"
+  "Urgentes": "Urgent",
+  "Elige un proveedor registrado…": "Choose a registered supplier…",
+  "Otro proveedor (no registrado)": "Other supplier (not registered)",
+  "Puede tardar hasta 40 segundos. Los campos se llenan solos al terminar.": "It can take up to 40 seconds. The fields fill in by themselves when done.",
+  "El Distrito Nacional es su propia provincia: no está dentro de Santo Domingo.": "The Distrito Nacional is its own province: it is not inside Santo Domingo.",
+  "Crear compra con esta cotización": "Create purchase from this quote",
+  "Se usaron los mismos artículos, precios y condiciones. Quedó guardado un borrador; revísalo antes de enviar.": "The same items, prices and terms were used. A draft was saved; review it before sending.",
+  "seg": "sec"
 }
