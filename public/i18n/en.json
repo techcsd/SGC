@@ -9794,5 +9794,10 @@
   "Pregunta lo que quieras sobre cualquier módulo o pídele que prepare un registro. Todo lo que cambia datos lo confirmas tú.": "Ask anything about any module or ask it to prepare a record. Anything that changes data is confirmed by you.",
   "Darle una tarea al Ingeniero": "Give the Engineer a task",
   "Tareas del Ingeniero por atender": "Engineer tasks to handle",
-  "Elige un proveedor…": "Choose a supplier…"
+  "Elige un proveedor…": "Choose a supplier…",
+  "Actualizar con Odoo": "Update from Odoo",
+  "Existencias actualizadas con Odoo": "Stock updated from Odoo",
+  "Odoo no respondió": "Odoo did not respond",
+  "Se sigue mostrando la última lectura guardada.": "The last saved reading is still shown.",
+  "Última lectura de Odoo": "Last Odoo reading"
 }
