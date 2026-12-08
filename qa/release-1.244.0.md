@@ -24,5 +24,5 @@
 ## Detalle de lo probado por Claude (dev)
 - Oficina de Inventario y Flota en navegador: chip «En vivo», nota del servidor, contadores, grupos (Flota: Combustible), dos columnas; Compa respondió en conversación (la oficina de Tecnología/Sistema y el chip en estado «Sin conexión» no se recorrieron).
 - Cotizaciones › Nueva: select de proveedor. Detalle → «Crear compra con esta cotización»: cargó título, artículos, justificación con proveedor/vigencia y avisó del borrador.
-- SQL: los 6 tests de  pasan en dev; EH7a probado de punta a punta en dev (editar, no editar si lo tomaron, marcar duplicado).
+- SQL: los 6 tests de sql/tests (eh2, eh5, eh7, eh9, eh-h2) pasan en dev; EH7a probado de punta a punta en dev (editar, no editar si lo tomaron, marcar duplicado).
 - No probado en navegador: subir un PDF real (lectura IA), Soporte › Mi reporte, Admin › Reportes › duplicado, sectores en el formulario de proveedor, tools del conector (OC).
