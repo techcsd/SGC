@@ -58,7 +58,7 @@
         <thead>
           <tr>
             <th>{{ 'Conduce' | t }}</th><th>{{ 'Días abierto' | t }}</th><th>{{ 'Despachante' | t }}</th>
-            <th>{{ 'Destino' | t }}</th><th>{{ 'Estado' | t }}</th>
+            <th>{{ 'Destino' | t }}</th><th>{{ 'Estado' | t }}</th><th></th>
           </tr>
         </thead>
         <tbody>
@@ -69,6 +69,7 @@
               <td>{{ c.despachante ?? '—' }}</td>
               <td>{{ c.destino_texto ?? '—' }}</td>
               <td>{{ c.estado }}</td>
+              <td><a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="['/inventario/salidas', c.id, 'conduce']">{{ 'Ver detalle' | t }}</a></td>
             </tr>
           }
         </tbody>

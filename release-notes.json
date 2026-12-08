@@ -7381,7 +7381,17 @@
         {
           "t": "mejora",
           "m": "General",
-          "d": "Menos peticiones al abrir pantallas: fotos repetidas se firman una sola vez y las preferencias se piden una vez al entrar."
+          "d": "Menos peticiones al abrir pantallas: los contadores del menú llegan en una sola llamada, las fotos repetidas se firman una vez y las preferencias y el tema se piden una vez al entrar."
+        },
+        {
+          "t": "mejora",
+          "m": "Compras",
+          "d": "Compa también encuentra una orden de compra por su nombre en Odoo (por ejemplo P01119)."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "«Ver detalle» en las listas de conduces (Pendientes de cierre, Conduces por implementar y Conduces externos)."
         }
       ]
     }

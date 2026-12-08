@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11060/11061 literales de 208 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11063/11064 literales de 208 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -114,8 +114,8 @@
 | inventario/conduce-externo-ficha | enforce | 36 | 36 | 0 | 100% |
 | inventario/conduce-externo-form | enforce | 63 | 63 | 0 | 100% |
 | inventario/conduces | enforce | 34 | 34 | 0 | 100% |
-| inventario/conduces-externos | enforce | 14 | 14 | 0 | 100% |
-| inventario/conduces-por-implementar | enforce | 14 | 14 | 0 | 100% |
+| inventario/conduces-externos | enforce | 15 | 15 | 0 | 100% |
+| inventario/conduces-por-implementar | enforce | 15 | 15 | 0 | 100% |
 | inventario/confirmaciones | enforce | 27 | 27 | 0 | 100% |
 | inventario/conteos | enforce | 70 | 70 | 0 | 100% |
 | inventario/entradas | enforce | 115 | 115 | 0 | 100% |
@@ -125,7 +125,7 @@
 | inventario/material-no-catalogado | enforce | 40 | 40 | 0 | 100% |
 | inventario/movimientos | enforce | 18 | 18 | 0 | 100% |
 | inventario/odoo-ajustes | scope | 49 | 49 | 0 | 100% |
-| inventario/pendientes-cierre | scope | 19 | 19 | 0 | 100% |
+| inventario/pendientes-cierre | scope | 20 | 20 | 0 | 100% |
 | inventario/por-firmar | enforce | 25 | 25 | 0 | 100% |
 | inventario/proveedores-transporte | enforce | 22 | 22 | 0 | 100% |
 | inventario/reportes | enforce | 44 | 44 | 0 | 100% |

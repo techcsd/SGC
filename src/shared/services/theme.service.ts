@@ -107,7 +107,19 @@ export class ThemeService {
 
   /** Reconciliación con el servidor (tras login). Best-effort. Acepta la nueva
    *  preferencia 'sistema' (BS3) además de claro/oscuro. */
-  async syncFromServer(): Promise<void> {
+  private syncEnVuelo: Promise<void> | null = null;
+  private syncEn = 0;
+
+  /** EH13 — se pedía 3–4 veces al entrar: una sola llamada en vuelo y 15 s de margen. */
+  syncFromServer(): Promise<void> {
+    if (this.syncEnVuelo) return this.syncEnVuelo;
+    if (Date.now() - this.syncEn < 15_000) return Promise.resolve();
+    this.syncEn = Date.now();
+    this.syncEnVuelo = this.syncDesdeServidor().finally(() => { this.syncEnVuelo = null; });
+    return this.syncEnVuelo;
+  }
+
+  private async syncDesdeServidor(): Promise<void> {
     try {
       const { data, error } = await this.supabase.client.rpc('mi_tema');
       if (error) return;

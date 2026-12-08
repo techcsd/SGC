@@ -1076,8 +1076,8 @@
     },
     {
       "pantalla": "inventario/conduces-externos",
-      "total": 14,
-      "cubiertos": 14,
+      "total": 15,
+      "cubiertos": 15,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1086,8 +1086,8 @@
     },
     {
       "pantalla": "inventario/conduces-por-implementar",
-      "total": 14,
-      "cubiertos": 14,
+      "total": 15,
+      "cubiertos": 15,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1186,8 +1186,8 @@
     },
     {
       "pantalla": "inventario/pendientes-cierre",
-      "total": 19,
-      "cubiertos": 19,
+      "total": 20,
+      "cubiertos": 20,
       "sin": 0,
       "pct": 100,
       "enScope": true,

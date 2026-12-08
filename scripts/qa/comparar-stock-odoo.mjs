@@ -1,14 +1,14 @@
 // EH6 — compara stock SGC (stock_por_bodega) contra stock.quant de Odoo, por almacén vinculado y artículo. SOLO LECTURA.
 //   node scripts/qa/comparar-stock-odoo.mjs --env dev            (Odoo = staging de .env.local SGC_INTEGRATION_ODOO_*)
 // Salida: qa/eh6-comparacion-stock-<env>-<fecha>.csv con la causa probable de cada diferencia.
-// Límite: .env.local solo trae credenciales del STAGING de Odoo; contra el Odoo de prod hay que correrlo con credenciales de prod
-// (SGC_INTEGRATION_ODOO_* apuntando a prod) y --env prod, que sigue siendo solo lectura.
+// Con --env prod usa el Odoo REAL (URL de SGC_INTEGRATION_ODOO_URL, base ODOO_DB_PROD de .env.local). Solo lectura (SELECT + search_read).
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { resolverEnv } from '../lib/entorno.mjs';
 import { consulta } from '../lib/dbq-dev.mjs';
 import { conectar } from '../lib/odoo-staging.mjs';
 
 const env = await resolverEnv(process.argv.slice(2));
+if (env.entorno === 'prod') process.env.SGC_INTEGRATION_ODOO_DB = process.env.ODOO_DB_PROD;
 const { kw } = await conectar();
 const bodegas = await consulta(env, `select id::text, nombre, codigo_odoo, odoo_warehouse_id from sgc.bodegas where activo and odoo_warehouse_id is not null and not coalesce(es_prueba,false)`);
 const filas = [['almacen', 'codigo', 'articulo_sgc', 'odoo_product_id', 'sgc', 'odoo', 'causa']];

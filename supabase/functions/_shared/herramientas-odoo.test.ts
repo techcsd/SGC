@@ -68,3 +68,15 @@ Deno.test("EH2: con compras se ven listar_ordenes_compra y proponer_actualizacio
   const sin = toolsParaUsuario({ modulos: ["inventario"], esAdmin: false } as never, "mcp").map((t: { name: string }) => t.name);
   assertEquals(sin.includes("proponer_actualizacion_oc"), false);
 });
+
+Deno.test("EH2: una OC se consulta por su nombre de Odoo (P01119) cuando no es folio SGC", async () => {
+  const sb = {
+    schema: () => ({ rpc: async (n: string) => n === "buscar_folio" ? { data: [] } : { data: true } }),
+    functions: { invoke: async (_n: string, o: { body: { accion: string } }) => o.body.accion === "compras.buscar_nombre"
+      ? { data: { data: { ordenes: [{ id: 91, nombre: "P01119", estado: "purchase", total: 10 }] } }, error: null } : { data: { data: {} }, error: null } },
+  };
+  // deno-lint-ignore no-explicit-any
+  const r = await ejecutarHerramientaOdoo(sb as any, "consultar_oc_odoo", { orden: "P01119" });
+  // deno-lint-ignore no-explicit-any
+  assertEquals((r.data as any).id, 91);
+});

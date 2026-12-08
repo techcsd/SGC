@@ -69,7 +69,17 @@ export async function ejecutarHerramientaOdoo(supabase: Any, name: string, input
     if ((!Number.isSafeInteger(id) || id <= 0) && folio) {
       const { data: hallados } = await supabase.schema("sgc").rpc("buscar_folio", { p_folio: folio });
       const oc = (Array.isArray(hallados) ? hallados : []).find((h: Any) => h.tipo === "orden_compra");
-      if (!oc) return err(`No encontré la orden «${folio}» en el SGC. Si es el nombre de Odoo (p. ej. P01119), pásame el folio SGC de la OC.`);
+      if (!oc) {
+        // EH2: «P01119» es el nombre de la orden en Odoo (SGC solo guarda el ID): se busca por nombre directo en Odoo.
+        if (/^[A-Za-z]{0,3}\d{3,}$/.test(folio)) {
+          const b = await llamarOdoo(supabase, "compras.buscar_nombre", { nombre: folio });
+          if (!b.ok) return err(b.msg);
+          const ordenes = ((b.data as Any)?.ordenes ?? []) as Any[];
+          const o = ordenes.find((x) => String(x.nombre).toUpperCase() === folio.toUpperCase()) ?? ordenes[0];
+          if (o) return { error: null, data: { encontrada: true, id: o.id, nombre: o.nombre, estado: o.estado, total: o.total, moneda: o.moneda, fecha: o.fecha, proveedor: o.proveedor?.nombre ?? null, recepciones_hechas: o.recepciones_hechas, recepciones_total: o.recepciones_total, recibida_en_odoo: o.recibida_en_odoo } };
+        }
+        return err(`No encontré la orden «${folio}» ni en el SGC ni en Odoo.`);
+      }
       if (!oc.odoo_id) return err(`La orden ${oc.codigo} aún no está publicada en Odoo (estado SGC: ${oc.estado}).`);
       id = Number(oc.odoo_id);
     }
