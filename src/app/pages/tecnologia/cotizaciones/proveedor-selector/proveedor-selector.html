@@ -1,24 +1,21 @@
-<!-- EG3 — proveedor con búsqueda sobre el directorio de Tecnología -->
-<input
-  [id]="idCampo()"
-  type="text"
-  autocomplete="off"
-  [attr.list]="idCampo() + '-lista'"
-  [value]="nombre() ?? ''"
-  [placeholder]="'Busca un proveedor del directorio…' | t"
-  (input)="alEscribir($any($event.target).value)" />
-<datalist [id]="idCampo() + '-lista'">
+<!-- EH11 — «Proveedor registrado»: select real sobre el directorio (como la app); texto libre solo con «Otro proveedor» -->
+<select [id]="idCampo()" [value]="valorSelect()" (change)="alElegir($any($event.target).value)">
+  <option value="">{{ 'Elige un proveedor…' | t }}</option>
   @for (p of catalogo(); track p.id) {
-    <option [value]="p.nombre"></option>
+    <option [value]="p.id" [selected]="valorSelect() === p.id">{{ p.nombre }}</option>
   }
-</datalist>
-@if (vinculado()) {
-  <span class="field-hint"><app-icon name="check" [size]="13" /> {{ 'Vinculado al directorio de proveedores' | t }}</span>
-} @else if (sinCoincidencia()) {
+  <option value="__otro" [selected]="valorSelect() === '__otro'">{{ 'Otro proveedor (no registrado)' | t }}</option>
+</select>
+@if (valorSelect() === '__otro') {
+  <input type="text" autocomplete="off" class="prov-sel__libre" [attr.aria-label]="'Nombre del proveedor' | t"
+    [value]="nombre() ?? ''" [placeholder]="'Escribe el nombre del proveedor' | t"
+    (input)="alEscribir($any($event.target).value)" />
   <span class="field-hint">
     {{ 'No está en el directorio.' | t }}
     @if (puedeCrear()) {
       <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="nuevo.emit(nombre() ?? '')">{{ 'Nuevo proveedor…' | t }}</button>
     }
   </span>
+} @else if (vinculado()) {
+  <span class="field-hint"><app-icon name="check" [size]="13" /> {{ 'Vinculado al directorio de proveedores' | t }}</span>
 }

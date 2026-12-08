@@ -46,6 +46,7 @@
                 <span class="cpi-badge">{{ f.pendientes }} {{ 'de' | t }} {{ f.total_libres }}</span>
               </td>
               <td class="text-right">
+                <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="['/inventario/salidas', f.salida_id, 'conduce']">{{ 'Ver detalle' | t }}</a>
                 <a class="sgc-btn sgc-btn--primary sgc-btn--sm"
                    routerLink="/inventario/material-no-catalogado"
                    [queryParams]="{ conduce: f.salida_id }">{{ 'Implementar' | t }}</a>

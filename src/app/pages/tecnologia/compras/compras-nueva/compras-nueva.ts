@@ -167,6 +167,17 @@ export class ComprasNueva implements OnInit {
 
     const id = this.route.snapshot.paramMap.get('id');
     if (id) await this.cargarParaEditar(id);
+    // EH12 — llegada desde el detalle de una cotización: «Crear compra con esta cotización»
+    const cotId = this.route.snapshot.queryParamMap.get('cotizacion');
+    if (!id && cotId) {
+      try {
+        const lista = await this.tecnologia.getCotizaciones();
+        const c = lista.find((x) => x.id === cotId);
+        if (c) await this.usarCotizacionDeBiblioteca(c);
+      } catch (e: unknown) {
+        this.error.set(humanizeError(e).mensaje);
+      }
+    }
     this.cargando.set(false);
   }
 
@@ -389,6 +400,12 @@ export class ComprasNueva implements OnInit {
         this.usarLecturaParaArticulos({ articulos: arts } as LecturaCotizacion, c.archivo_nombre ?? c.titulo);
       }
       if (!this.form.getRawValue().titulo) this.form.patchValue({ titulo: c.titulo });
+      // EH12 — también se traen ITBIS, vigencia/condiciones y proveedor (el proveedor viaja con la cotización elegida)
+      if (c.itbis != null && c.itbis > 0 && c.subtotal != null) this.itbisIncluido.set(false);
+      if (!(this.form.getRawValue().justificacion ?? '').trim()) {
+        const partes = [c.proveedor ? `Proveedor: ${c.proveedor}` : '', c.numero ? `Cotización ${c.numero}` : '', c.vigencia ? `Vigencia: ${c.vigencia}` : '', c.condiciones ? `Condiciones: ${c.condiciones}` : ''].filter(Boolean);
+        if (partes.length) this.form.patchValue({ justificacion: partes.join(String.fromCharCode(10)) });
+      }
       const id = await this.persistir();
       if (!id) return;
       const adjId = await this.tecnologia.adjuntarCotizacionDeBiblioteca(id, c.id);
@@ -397,7 +414,7 @@ export class ComprasNueva implements OnInit {
       if (act) this.cotizacionesExistentes.set(act.adjuntos ?? []);
       this.elegidaKey.set(adjId);
       this.bibliotecaAbierta.set(false);
-      this.toast.success(this.i18n.t('Cotización vinculada'), this.i18n.t('Se usaron los mismos artículos y precios.'));
+      this.toast.success(this.i18n.t('Cotización vinculada'), this.i18n.t('Se usaron los mismos artículos, precios y condiciones. Quedó guardado un borrador; revísalo antes de enviar.'));
     } catch (e: unknown) {
       this.error.set(humanizeError(e).mensaje);
     } finally {

@@ -18,6 +18,8 @@ export const ACCIONES = [
   "productos.buscar_compra", "productos.obtener", "proveedores.obtener", "compras.obtener",
   // Estado vivo de OCs (nada se espeja en SGC): lectura por lote, sin caché (ver ACCIONES_SIN_CACHE).
   "compras.obtener_varias",
+  // EH2 — buscar una OC por su nombre de Odoo («P01119»); solo lectura, sin caché.
+  "compras.buscar_nombre",
   // Proveedores directo en Odoo (res.partner): búsqueda paginada y lectura por lote, sin caché.
   "proveedores.buscar", "proveedores.obtener_varios",
 ] as const;
@@ -25,7 +27,7 @@ export type Accion = typeof ACCIONES[number];
 
 /** Estado vivo de la OC: se lee siempre de Odoo, nunca del caché SWR. */
 export const ACCIONES_SIN_CACHE: readonly Accion[] = [
-  "compras.obtener", "compras.obtener_varias",
+  "compras.obtener", "compras.obtener_varias", "compras.buscar_nombre",
   // Proveedores: lo recién escrito (alta, edición, archivado) debe verse al instante.
   "proveedores.buscar", "proveedores.obtener", "proveedores.obtener_varios",
 ];
@@ -471,6 +473,21 @@ const comprasObtenerVarias: Def<{ orden_ids: number[] }> = {
   },
 };
 
+const comprasBuscarNombre: Def<{ nombre: string }> = {
+  normalizar(p) {
+    const nombre = typeof p.nombre === "string" ? p.nombre.trim() : "";
+    if (nombre.length < 3 || nombre.length > 40) throw new ParamError("nombre debe tener entre 3 y 40 caracteres.");
+    return { nombre };
+  },
+  async ejecutar(odoo, { nombre }) {
+    const filas = await odoo.call("purchase.order", "search_read", [
+      [["name", "ilike", nombre], ...dominioCompania(odoo.companyId)],
+    ], { fields: ["id"], limit: 5, order: "id desc" }) as FilaOdoo[];
+    const ids = filas.map((f) => f.id).filter((v): v is number => typeof v === "number");
+    return { ordenes: ids.length ? await leerOrdenes(odoo, ids) : [] };
+  },
+};
+
 export const DEFINICIONES: { [A in Accion]: Def<never> } = {
   "productos.buscar": productosBuscar,
   "productos.listar": productosListar,
@@ -484,6 +501,7 @@ export const DEFINICIONES: { [A in Accion]: Def<never> } = {
   "productos.obtener": productosObtener,
   "proveedores.obtener": proveedoresObtener,
   "compras.obtener": comprasObtener,
+  "compras.buscar_nombre": comprasBuscarNombre,
   "compras.obtener_varias": comprasObtenerVarias,
   "proveedores.buscar": proveedoresBuscar,
   "proveedores.obtener_varios": proveedoresObtenerVarios,

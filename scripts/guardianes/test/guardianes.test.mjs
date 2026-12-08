@@ -240,3 +240,13 @@ test('rpc: inerte sin secrets, rechaza RPC no permitida, usa headers sgc', async
   assert.equal(visto.init.headers['Content-Profile'], 'sgc');
   assert.equal(RPC_PERMITIDAS.size, 5);
 });
+
+// ---------- EH3: archivos generados fuera de los PR del Ingeniero ----------
+test('EH3: generados.txt lista los archivos generados y ciclo.sh lo usa en vez de commitearlos', async () => {
+  const { readFileSync } = await import('node:fs');
+  const gen = readFileSync(new URL('../generados.txt', import.meta.url), 'utf8');
+  for (const f of ['src/environments/version.ts', 'docs/i18n-coverage.json', 'docs/I18N-COVERAGE.md', 'src/app/core/i18n/alcance.json']) {
+    assert.ok(gen.includes(f), `falta ${f}`);
+  }
+  assert.match(readFileSync(new URL('../ciclo.sh', import.meta.url), 'utf8'), /generados\.txt/);
+});

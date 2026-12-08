@@ -194,7 +194,7 @@ export class Auth {
     // ruta protegen el destino si el acceso cambió.
     let destino = '/dashboard';
     try {
-      const prefs = await this.preferencias.cargar();
+      const prefs = await this.preferencias.cargar(true);
       if (prefs?.modulo_inicio) destino = prefs.modulo_inicio;
     } catch {
       /* best-effort */

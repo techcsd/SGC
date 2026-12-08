@@ -1,0 +1,96 @@
+{
+  "base": "http://localhost:4300",
+  "fecha": "2026-12-08T19:32:47.119Z",
+  "filas": [
+    {
+      "ruta": "/dashboard",
+      "primer_contenido_ms": 281,
+      "networkidle_ms": 1612,
+      "peticiones_supabase": 122
+    },
+    {
+      "ruta": "/inventario/requisiciones",
+      "primer_contenido_ms": 232,
+      "networkidle_ms": 1089,
+      "peticiones_supabase": 42
+    },
+    {
+      "ruta": "/inventario/salidas",
+      "primer_contenido_ms": 231,
+      "networkidle_ms": 2410,
+      "peticiones_supabase": 56
+    },
+    {
+      "ruta": "/inventario/articulos",
+      "primer_contenido_ms": 242,
+      "networkidle_ms": 1024,
+      "peticiones_supabase": 42
+    },
+    {
+      "ruta": "/inventario/stock-odoo",
+      "primer_contenido_ms": 226,
+      "networkidle_ms": 872,
+      "peticiones_supabase": 38
+    },
+    {
+      "ruta": "/flota/vehiculos",
+      "primer_contenido_ms": 265,
+      "networkidle_ms": 1658,
+      "peticiones_supabase": 57
+    },
+    {
+      "ruta": "/flota/combustible",
+      "primer_contenido_ms": 232,
+      "networkidle_ms": 1799,
+      "peticiones_supabase": 70
+    },
+    {
+      "ruta": "/compras",
+      "primer_contenido_ms": 388,
+      "networkidle_ms": 1546,
+      "peticiones_supabase": 40
+    },
+    {
+      "ruta": "/proyectos",
+      "primer_contenido_ms": 347,
+      "networkidle_ms": 1161,
+      "peticiones_supabase": 44
+    },
+    {
+      "ruta": "/tecnologia/cotizaciones",
+      "primer_contenido_ms": 242,
+      "networkidle_ms": 1083,
+      "peticiones_supabase": 41
+    },
+    {
+      "ruta": "/tecnologia/proveedores",
+      "primer_contenido_ms": 238,
+      "networkidle_ms": 911,
+      "peticiones_supabase": 39
+    },
+    {
+      "ruta": "/tecnologia/compras",
+      "primer_contenido_ms": 240,
+      "networkidle_ms": 962,
+      "peticiones_supabase": 38
+    },
+    {
+      "ruta": "/tecnologia/compras/nueva",
+      "primer_contenido_ms": 247,
+      "networkidle_ms": 998,
+      "peticiones_supabase": 41
+    },
+    {
+      "ruta": "/tecnologia/odoo-sync",
+      "primer_contenido_ms": 228,
+      "networkidle_ms": 1069,
+      "peticiones_supabase": 40
+    },
+    {
+      "ruta": "/inventario/oficina",
+      "primer_contenido_ms": 246,
+      "networkidle_ms": 1266,
+      "peticiones_supabase": 52
+    }
+  ]
+}

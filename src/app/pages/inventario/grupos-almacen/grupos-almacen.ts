@@ -26,6 +26,7 @@ interface StockGrupo {
   selector: 'app-inventario-grupos-almacen',
   imports: [DecimalPipe, FormDrawer, Skeleton, ErrorState, TranslatePipe],
   templateUrl: './grupos-almacen.html',
+  styleUrl: './grupos-almacen.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GruposAlmacen implements OnInit {

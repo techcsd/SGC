@@ -8,7 +8,7 @@
   }
 </div>
 
-<p>{{ 'Un grupo junta varios almacenes de Odoo que operan como uno (por ejemplo el Almacén Central). Puedes ver el stock total del grupo o el de cada almacén por separado. Cada almacén sigue conectado a Odoo por su cuenta; aquí no se cambia nada en Odoo.' | t }}</p>
+<p class="ga__ayuda">{{ 'Un grupo junta varios almacenes de Odoo que operan como uno (por ejemplo el Almacén Central). Puedes ver el stock total del grupo o el de cada almacén por separado. Cada almacén sigue conectado a Odoo por su cuenta; aquí no se cambia nada en Odoo.' | t }}</p>
 
 @if (error()) {
   <app-error-state [error]="error()" pantalla="los grupos de almacenes" (retry)="cargar()" />
@@ -18,13 +18,13 @@
   <p class="text-muted">{{ 'Todavía no hay grupos de almacenes.' | t }}</p>
 } @else {
   @for (g of grupos(); track g.id) {
-    <section class="sgc-card">
-      <h2>{{ g.nombre }}</h2>
+    <section class="sgc-card ga__grupo">
+      <h2 class="ga__nombre">{{ g.nombre }}</h2>
       @if (g.descripcion) { <p class="text-muted">{{ g.descripcion }}</p> }
-      <ul>
-        @for (m of g.miembros; track m) { <li>{{ nombreBodega(m) }}</li> }
+      <ul class="ga__miembros">
+        @for (m of g.miembros; track m) { <li class="ga__miembro">{{ nombreBodega(m) }}</li> }
       </ul>
-      <div>
+      <div class="ga__acciones">
         <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="verStock(g)" [attr.aria-expanded]="abierto() === g.id">
           {{ (abierto() === g.id ? 'Ocultar stock' : 'Ver stock') | t }}
         </button>
@@ -38,7 +38,7 @@
         @if (cargandoStock()) {
           <app-skeleton variant="table" [rows]="4" />
         } @else if (stock(); as s) {
-          <div>
+          <div class="ga__vista">
             <button type="button" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="vista() === 'total'" [class.sgc-btn--secondary]="vista() !== 'total'" (click)="vista.set('total')">{{ 'Total del grupo' | t }}</button>
             <button type="button" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="vista() === 'desglose'" [class.sgc-btn--secondary]="vista() !== 'desglose'" (click)="vista.set('desglose')">{{ 'Por almacén' | t }}</button>
           </div>
@@ -47,7 +47,7 @@
             <input id="gr-buscar" type="search" [value]="busqueda()" (input)="busqueda.set($any($event.target).value)" [placeholder]="'Nombre o código' | t" />
           </div>
           <p class="text-muted">{{ filasVisibles().length }} {{ 'artículos con existencia' | t }}</p>
-          <div>
+          <div class="ga__tabla">
             <table class="data-table">
               <thead>
                 <tr>

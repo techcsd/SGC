@@ -160,7 +160,7 @@
       />
 
       <!-- EG5 — usar una cotización que ya está en la biblioteca de Cotizaciones -->
-      <button type="button" class="cn-cotizacion__elegir" (click)="alternarBiblioteca()" [attr.aria-expanded]="bibliotecaAbierta()">
+      <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm cn-cotizacion__biblioteca" (click)="alternarBiblioteca()" [attr.aria-expanded]="bibliotecaAbierta()">
         {{ (bibliotecaAbierta() ? 'Cerrar la biblioteca' : 'Usar una cotización ya subida') | t }}
       </button>
       @if (bibliotecaAbierta()) {

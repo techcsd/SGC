@@ -41,6 +41,7 @@
               <th>{{ 'Emisor' | t }}</th>
               <th>{{ 'Estado' | t }}</th>
               <th>{{ 'Fecha' | t }}</th>
+              <th></th>
             </tr>
           </thead>
           <tbody appStagger>
@@ -60,6 +61,7 @@
                 <td>{{ c.emisor_nombre || '—' }}</td>
                 <td><span class="sgc-badge" [class]="'sgc-badge--' + estadoBadge(c.estado)">{{ estadoLabel(c.estado) }}</span></td>
                 <td>{{ c.created_at | fecha: 'dd/MM/yyyy HH:mm' }}</td>
+                <td><a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="['/inventario/conduces-externos', c.id]" (click)="$event.stopPropagation()">{{ 'Ver detalle' | t }}</a></td>
               </tr>
             }
           </tbody>

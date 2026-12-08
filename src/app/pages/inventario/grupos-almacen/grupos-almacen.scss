@@ -1,0 +1,47 @@
+// EH14 — Grupos de almacenes: miembros como etiquetas, acciones en fila y tabla con scroll propio.
+:host { display: block; }
+
+.ga__ayuda { max-width: 72ch; color: var(--sgc-text-secondary); }
+
+.ga__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ga__nombre { margin: 0; font-size: 1.125rem; color: var(--sgc-text); }
+
+.ga__miembros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ga__miembro {
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+  color: var(--sgc-text);
+  background: var(--sgc-surface-2);
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-sm);
+}
+
+.ga__acciones, .ga__vista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ga__tabla {
+  overflow-x: auto;
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-sm);
+}
+
+@media (max-width: 480px) {
+  .ga__acciones > button, .ga__vista > button { flex: 1 1 auto; }
+}

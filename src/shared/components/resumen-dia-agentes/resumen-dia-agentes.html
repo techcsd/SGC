@@ -1,35 +1,46 @@
 <!-- EG9 — Resumen del día: tarjetas por grupo, repetidos agrupados, tiempos en días, botón Ocultar -->
-<section [attr.aria-label]="'Resumen del día' | t">
-  <div>
-    <h2>{{ 'Resumen del día' | t }}@if (fecha()) { <span class="text-muted"> · {{ fecha() }}</span> }</h2>
+<section class="rd" [attr.aria-label]="'Resumen del día' | t">
+  <div class="rd__cab">
+    <h2 class="rd__titulo">{{ 'Resumen del día' | t }}@if (fecha()) { <span class="rd__fecha"> · {{ fecha() }}</span> }</h2>
     <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [attr.aria-expanded]="!oculto()" (click)="alternar()">
       {{ (oculto() ? 'Mostrar resumen' : 'Ocultar resumen') | t }}
     </button>
   </div>
 
   @if (!oculto()) {
+    @if (grupos().length > 0) {
+      <div class="rd__contadores">
+        <div class="rd__contador rd__contador--urgente"><strong>{{ totalUrgentes() }}</strong><span>{{ 'Urgentes' | t }}</span></div>
+        <div class="rd__contador"><strong>{{ totalParaRevisar() }}</strong><span>{{ 'Para revisar' | t }}</span></div>
+        @if (nuevosHoy() !== null) { <div class="rd__contador"><strong>{{ nuevosHoy() }}</strong><span>{{ 'Nuevos hoy' | t }}</span></div> }
+        @if (resueltosHoy() !== null) { <div class="rd__contador"><strong>{{ resueltosHoy() }}</strong><span>{{ 'Resueltos hoy' | t }}</span></div> }
+      </div>
+    }
     @if (grupos().length === 0) {
       @if (lineasRespaldo().length) {
         @for (l of lineasRespaldo(); track $index) { <p>{{ l }}</p> }
       } @else {
-        <p class="text-muted">{{ 'Todo en orden: no hay pendientes abiertos de los agentes.' | t }}</p>
+        <p class="rd__vacio">{{ 'Todo en orden: no hay pendientes abiertos de los agentes.' | t }}</p>
       }
     } @else {
       @for (g of grupos(); track g.clave) {
-        <div class="sgc-card">
-          <h3>
+        <div class="rd__grupo">
+          <h3 class="rd__grupo-cab">
             {{ g.titulo | t }}
-            <span class="sgc-badge sgc-badge--neutral">{{ g.total }}</span>
+            <span class="rd__total">{{ g.total }}</span>
             @if (g.urgentes) { <span class="sgc-badge sgc-badge--danger">{{ g.urgentes }} {{ 'urgente(s)' | t }}</span> }
           </h3>
-          <ul>
+          <ul class="rd__lista">
             @for (it of g.items; track $index; let idx = $index) {
-              <li>
+              <li class="rd__fila" [class.rd__fila--urgente]="it.urgente">
+                <span class="rd__punto" aria-hidden="true"></span>
+                <div class="rd__texto">
                 <span class="sgc-badge" [class.sgc-badge--danger]="it.urgente" [class.sgc-badge--warning]="!it.urgente">
                   {{ (it.urgente ? 'Urgente' : 'Para revisar') | t }}
                 </span>
-                <strong>{{ it.titulo }}</strong>
-                @if (it.detalle) { <span class="text-muted"> — {{ it.detalle }}</span> }
+                <strong class="rd__fila-titulo">{{ it.titulo }}</strong>
+                @if (it.detalle) { <span class="rd__detalle">{{ it.detalle }}</span> }
+                </div>
                 @if (it.cantidad > 1) {
                   <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="alternarExpandido(claveItem(g, it, idx))">
                     {{ (estaExpandido(claveItem(g, it, idx)) ? 'Ocultar la lista' : 'Ver los') | t }}
@@ -39,7 +50,7 @@
                   <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="ir(it.ruta)">{{ 'Ir' | t }}</button>
                 }
                 @if (it.cantidad > 1 && estaExpandido(claveItem(g, it, idx))) {
-                  <ul>
+                  <ul class="rd__miembros">
                     @for (m of it.miembros; track m.id) {
                       <li>
                         {{ m.titulo }}

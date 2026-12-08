@@ -1,0 +1,124 @@
+// EH8 — Resumen del día: tarjetas por grupo, filas de 52 px con punto de estado y un solo botón a la derecha.
+:host { display: block; }
+
+.rd {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rd__cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rd__titulo {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--sgc-text);
+}
+
+.rd__fecha, .rd__detalle, .rd__vacio { color: var(--sgc-text-secondary); }
+
+.rd__contadores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+}
+
+.rd__contador {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  background: var(--sgc-surface);
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-md);
+
+  strong { font-size: 1.5rem; line-height: 1.1; color: var(--sgc-text); }
+  span { font-size: 0.8125rem; color: var(--sgc-text-secondary); }
+
+  &--urgente strong { color: var(--sgc-danger); }
+}
+
+.rd__grupo {
+  background: var(--sgc-surface);
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-md);
+  overflow: hidden;
+}
+
+.rd__grupo-cab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px;
+  font-size: 0.9375rem;
+  background: var(--sgc-surface-2);
+  border-bottom: 1px solid var(--sgc-border);
+}
+
+.rd__total {
+  margin-left: auto;
+  font-size: 0.8125rem;
+  color: var(--sgc-text-secondary);
+}
+
+.rd__lista, .rd__miembros {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rd__fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-height: 52px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--sgc-border);
+
+  &:last-child { border-bottom: 0; }
+}
+
+.rd__punto {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sgc-warning);
+
+  .rd__fila--urgente > & { background: var(--sgc-danger); }
+}
+
+.rd__texto {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rd__fila-titulo { color: var(--sgc-text); overflow-wrap: anywhere; }
+.rd__detalle { font-size: 0.8125rem; }
+
+.rd__fila > button { margin-left: auto; }
+
+.rd__miembros {
+  flex-basis: 100%;
+  padding-left: 20px;
+  font-size: 0.8125rem;
+  color: var(--sgc-text-secondary);
+
+  li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0; }
+}
+
+@media (max-width: 480px) {
+  .rd__fila > button { margin-left: 0; }
+}

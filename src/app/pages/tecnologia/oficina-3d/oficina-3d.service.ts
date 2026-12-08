@@ -56,6 +56,12 @@ const CANAL_POR_AMBITO: Record<AmbitoOficina, string> = {
  * rt-oficina-inventario), sin cargar nada del Ingeniero fuera de «sistema»; en los ámbitos de Raykler se suman
  * los hallazgos abiertos, el informe del día y los borradores pendientes de confirmar.
  */
+/** EH5 — estado del chip: gris mientras conecta, verde en vivo, ámbar si el canal en vivo no se logró (sondeo cada 30 s). */
+export type EstadoConexion = 'conectando' | 'en_vivo' | 'sondeo';
+export function estadoDeConexion(conectado: boolean, primerIntento: boolean): EstadoConexion {
+  return conectado ? 'en_vivo' : primerIntento ? 'conectando' : 'sondeo';
+}
+
 @Injectable({ providedIn: 'root' })
 export class Oficina3dService {
   private supabase = inject(SupabaseService);
@@ -65,6 +71,8 @@ export class Oficina3dService {
   private _eventos = signal<EventoAgente[]>([]);
   private _pausas = signal<Record<string, boolean>>({});
   private _conectado = signal(false);
+  /** EH5 — true hasta que el canal falla por primera vez: «Conectando…» no es «sin conexión». */
+  private _primerIntento = signal(true);
   private _cargando = signal(true);
   private _error = signal<unknown>(null);
   private _ambito = signal<AmbitoOficina>('sistema');
@@ -75,6 +83,7 @@ export class Oficina3dService {
   eventos = this._eventos.asReadonly();
   pausas = this._pausas.asReadonly();
   conectado = this._conectado.asReadonly();
+  estadoConexion = computed<EstadoConexion>(() => estadoDeConexion(this._conectado(), this._primerIntento()));
   cargando = this._cargando.asReadonly();
   error = this._error.asReadonly();
   ambito = this._ambito.asReadonly();
@@ -227,6 +236,7 @@ export class Oficina3dService {
           if (eraReconexion) void this.cargarTodo().catch(() => undefined);
         } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
           this._conectado.set(false);
+          this._primerIntento.set(false);
           this.programarReconexion();
         }
       });

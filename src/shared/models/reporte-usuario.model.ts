@@ -18,6 +18,9 @@ export interface ReporteUsuario {
   descripcion: string;
   estado: ReporteEstado;
   asignado_a: string | null;
+  /** EH7a — original del que este reporte es duplicado, y cuándo lo editó su autor. */
+  duplicado_de?: string | null;
+  editado_en?: string | null;
   asignado?: { nombre: string } | null;
   respuesta_admin: string | null;
   created_at: string;
