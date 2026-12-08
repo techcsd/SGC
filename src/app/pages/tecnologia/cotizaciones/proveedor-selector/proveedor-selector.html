@@ -1,6 +1,6 @@
 <!-- EH11 — «Proveedor registrado»: select real sobre el directorio (como la app); texto libre solo con «Otro proveedor» -->
 <select [id]="idCampo()" [value]="valorSelect()" (change)="alElegir($any($event.target).value)">
-  <option value="">{{ 'Elige un proveedor registrado…' | t }}</option>
+  <option value="">{{ 'Elige un proveedor…' | t }}</option>
   @for (p of catalogo(); track p.id) {
     <option [value]="p.id" [selected]="valorSelect() === p.id">{{ p.nombre }}</option>
   }
