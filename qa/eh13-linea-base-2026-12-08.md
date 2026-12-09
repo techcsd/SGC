@@ -29,3 +29,6 @@ Medido con `scripts/qa/medir-carga.mjs` contra servidor local (`ng serve`, build
 ## Lo que queda
 - Pantallas normales: 24–42 en desarrollo (la meta de 15–20 no se alcanza medida así; una parte son módulos JS sueltos del servidor de desarrollo, que el build de producción empaqueta. Hay que medir contra un build de producción para comparar con la meta).
 - `/dashboard` sigue en 108: ≈65 consultas de KPI distintas. Bajarlo de verdad pide una RPC única de KPI del dashboard (cambio de diseño, no hecho).
+
+## EH13c (09-dic) — RPC única del Dashboard
+`sgc.dashboard_resumen()` (security invoker) devuelve los 23 datos del Dashboard en una llamada; el cliente cae a las consultas de siempre si falla. /dashboard: 108 → 86 peticiones (dev, mismo método). Lo que queda son módulos JS del servidor de desarrollo y otras cargas (ranking, conduces atascados, contadores del menú).
