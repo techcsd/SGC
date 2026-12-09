@@ -8,7 +8,7 @@
 type Any = any;
 
 export const MAX_FILAS_ODOO_IA = 50;
-export const TOOLS_ODOO = ["consultar_stock_odoo", "consultar_oc_odoo", "estado_sincronizacion_odoo"] as const;
+export const TOOLS_ODOO = ["consultar_stock_odoo", "comparar_stock_odoo", "consultar_oc_odoo", "estado_sincronizacion_odoo"] as const;
 
 export const DEFINICIONES_ODOO = [
   {
@@ -16,6 +16,13 @@ export const DEFINICIONES_ODOO = [
     description: "Existencias EN VIVO en Odoo (solo lectura). Pasa 'articulo' (nombre o código, mín. 2 letras); opcional 'almacen' (texto para filtrar por almacén/ubicación). Máx. 50 filas. Requiere inventario o compras.",
     modulos: ["inventario", "compras"], canales: ["compa", "mcp"] as ("compa" | "mcp")[],
     input_schema: { type: "object", properties: { articulo: { type: "string" }, almacen: { type: "string" } }, required: ["articulo"] },
+    odoo: true,
+  },
+  {
+    name: "comparar_stock_odoo",
+    description: "Compara el stock de un artículo en el SGC contra Odoo EN VIVO, almacén por almacén (solo lectura). Pasa 'articulo' (nombre, mín. 2 letras). Dice si coincide, si hay diferencia, si el artículo no está homologado con Odoo o si Odoo tiene negativos. Úsala cuando alguien diga que el SGC muestra sin stock algo que Odoo sí tiene. Requiere inventario o compras.",
+    modulos: ["inventario", "compras"], canales: ["compa", "mcp"] as ("compa" | "mcp")[],
+    input_schema: { type: "object", properties: { articulo: { type: "string" } }, required: ["articulo"] },
     odoo: true,
   },
   {
@@ -60,6 +67,42 @@ export async function ejecutarHerramientaOdoo(supabase: Any, name: string, input
     const { data, error } = await supabase.schema("sgc").rpc("odoo_estado_sincronizacion");
     if (error) return err("No tienes acceso al estado de la sincronización.");
     return { error: null, data };
+  }
+
+  if (name === "comparar_stock_odoo") {
+    const termino = String(input?.articulo ?? "").trim();
+    if (termino.length < 2) return err("Escribe al menos 2 letras del nombre del artículo.");
+    const { data: arts } = await supabase.schema("sgc").from("articulos")
+      .select("id,nombre,codigo,odoo_product_id").eq("activo", true).ilike("nombre", `%${termino}%`).limit(5);
+    if (!arts?.length) return { error: null, data: { articulos: [], nota: "Ningún artículo del SGC coincide con ese nombre." } };
+    const out: Any[] = [];
+    for (const a of arts as Any[]) {
+      const { data: sgc } = await supabase.schema("sgc").from("stock_por_bodega")
+        .select("cantidad, bodega:bodegas(nombre,codigo_odoo)").eq("articulo_id", a.id);
+      const porAlmacen = new Map<string, { almacen: string; sgc: number; odoo: number | null }>();
+      for (const r of (sgc ?? []) as Any[]) {
+        const cod = String(r.bodega?.codigo_odoo ?? r.bodega?.nombre ?? "?");
+        porAlmacen.set(cod, { almacen: String(r.bodega?.nombre ?? cod), sgc: Number(r.cantidad ?? 0), odoo: null });
+      }
+      if (!a.odoo_product_id) {
+        out.push({ articulo: a.nombre, codigo: a.codigo, homologado: false, nota: "No está vinculado a un producto de Odoo: el SGC no puede proyectar su stock.", filas: [...porAlmacen.values()] });
+        continue;
+      }
+      const s = await llamarOdoo(supabase, "stock.consultar", { producto_id: Number(a.odoo_product_id), tamano: MAX_FILAS_ODOO_IA });
+      if (!s.ok) return err(s.msg);
+      for (const f of (((s.data as Any)?.filas ?? []) as Any[])) {
+        const cod = String(f.ubicacion?.nombre ?? "").split("/")[0].trim();
+        const e = porAlmacen.get(cod) ?? { almacen: cod || "(sin almacén)", sgc: 0, odoo: null };
+        e.odoo = (e.odoo ?? 0) + Number(f.cantidad_fisica ?? 0);
+        porAlmacen.set(cod, e);
+      }
+      const filas = [...porAlmacen.values()].map((e) => {
+        const o = e.odoo ?? 0;
+        return { ...e, odoo: o, coincide: Math.abs(e.sgc - o) < 0.0001, causa: o < 0 ? "Odoo tiene saldo negativo (el SGC lo muestra como 0)" : Math.abs(e.sgc - o) < 0.0001 ? null : "diferencia de cantidad: puede ser atraso de la sincronización o una ubicación hija" };
+      });
+      out.push({ articulo: a.nombre, codigo: a.codigo, homologado: true, filas, coincide_todo: filas.every((f) => f.coincide) });
+    }
+    return { error: null, data: { articulos: out } };
   }
 
   if (name === "consultar_oc_odoo") {

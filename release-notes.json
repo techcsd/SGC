@@ -7394,6 +7394,21 @@
           "d": "«Ver detalle» en las listas de conduces (Pendientes de cierre, Conduces por implementar y Conduces externos)."
         }
       ]
+    },
+    "1.244.1": {
+      "titulo": "Actualizar existencias con Odoo y comparar stock desde Compa",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Botón «Actualizar con Odoo» en el inventario de cada almacén: lee la cantidad real de Odoo y muestra la hora de la última lectura."
+        },
+        {
+          "t": "nuevo",
+          "m": "Inventario",
+          "d": "Compa puede comparar el stock de un artículo entre el SGC y Odoo, almacén por almacén, y explicar la diferencia (sin homologar, saldo negativo o atraso)."
+        }
+      ]
     }
   }
 }

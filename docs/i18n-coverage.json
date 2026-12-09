@@ -986,8 +986,8 @@
     },
     {
       "pantalla": "inventario/almacen-inventario",
-      "total": 50,
-      "cubiertos": 50,
+      "total": 53,
+      "cubiertos": 53,
       "sin": 0,
       "pct": 100,
       "enScope": true,

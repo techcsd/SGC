@@ -43,7 +43,8 @@ Deno.test("permisos: sin módulo no ve las tools; con inventario ve stock/OC; Te
   assertEquals(nombres(["inventario"]).includes("consultar_stock_odoo"), true);
   assertEquals(nombres(["inventario"]).includes("estado_sincronizacion_odoo"), false);
   assertEquals(nombres(["tecnologia"]).includes("estado_sincronizacion_odoo"), true);
-  assertEquals(TOOLS.filter((t) => t.odoo).length, 3);
+  assertEquals(TOOLS.filter((t) => t.odoo).length, 4);
+  assertEquals(nombres(["inventario"]).includes("comparar_stock_odoo"), true);
 });
 
 Deno.test("acotarFilas", () => assertEquals(acotarFilas([1, 2, 3], 2), { filas: [1, 2], truncado: true }));
