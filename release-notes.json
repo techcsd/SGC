@@ -7409,6 +7409,16 @@
           "d": "Compa puede comparar el stock de un artículo entre el SGC y Odoo, almacén por almacén, y explicar la diferencia (sin homologar, saldo negativo o atraso)."
         }
       ]
+    },
+    "1.244.2": {
+      "titulo": "El Dashboard carga más rápido",
+      "cambios": [
+        {
+          "t": "mejora",
+          "m": "Dashboard",
+          "d": "Los indicadores del Dashboard ahora llegan en una sola consulta en vez de más de veinte, así que la pantalla abre más rápido. Los números y lo que ve cada rol no cambian."
+        }
+      ]
     }
   }
 }

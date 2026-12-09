@@ -587,223 +587,10 @@ export class Dashboard implements OnInit {
     try {
       const fechaDesde = daysAgoIso(6);
       const hoy = todayIso();
-
-      // Z5(c) — por defecto los KPIs excluyen datos de prueba (es_prueba). Solo un admin
-      // que activa el toggle global los ve. Se aplica a las tablas que tienen la columna.
       const soloReales = !this.verPrueba();
-      // NB: typed as `any` on purpose — chaining `.eq()` on the Supabase query
-      // builder through a generic makes TS expand its recursive type (TS2589).
-      // The client is untyped here anyway, so `any` is the pragmatic, safe choice.
-      const sinPrueba = (q: any): any => (soloReales ? q.eq('es_prueba', false) : q);
-
-      const [
-        articulosRes,
-        stockRes,
-        entradasRes,
-        salidasRes,
-        ordenesRes,
-        empleadosRes,
-        asistenciaRes,
-        proyectosRes,
-        vehiculosRes,
-        mantenimientosRes,
-        solicitudesMaterialRes,
-        solicitudesCompraRes,
-        bitacorasSemanaRes,
-        entregasPendientesRes,
-        entregasIncompletasRes,
-        expedientesLegalesRes,
-        contratosPorVencerRes,
-        misTareasRes,
-        ausenciasPendientesRes,
-        flotaAvisosActivosRes,
-        flotaDocsPorVencerRes,
-        checklistsHoyRes,
-        erroresApp7dRes,
-      ] = await Promise.all([
-        sinPrueba(this.supabase.client.from('articulos').select('id, precio_estimado, stock_minimo, activo, categoria_id, es_prueba, categoria:categorias_inventario(nombre)')),
-        this.supabase.client.from('stock_por_bodega').select('articulo_id, cantidad, bodega:bodegas(es_prueba)'), // DT2 — se filtra el stock de almacenes de prueba más abajo
-        sinPrueba(this.supabase.client
-          .from('entradas_inventario')
-          .select('fecha, detalle_entradas(cantidad)')
-          .gte('fecha', fechaDesde)),
-        sinPrueba(this.supabase.client
-          .from('salidas_inventario')
-          .select('fecha, detalle_salidas(cantidad)')
-          .gte('fecha', fechaDesde)),
-        sinPrueba(this.supabase.client.from('ordenes_compra').select('estado, fecha, total')),
-        sinPrueba(this.supabase.client.from('empleados').select('activo, departamento, es_prueba')),
-        // asistencia no tiene es_prueba: se excluye por el empleado padre (inner join filtrado).
-        soloReales
-          ? this.supabase.client.from('asistencia').select('estado, empleado:empleados!inner(es_prueba)').eq('fecha', hoy).eq('empleado.es_prueba', false)
-          : this.supabase.client.from('asistencia').select('estado').eq('fecha', hoy),
-        sinPrueba(this.supabase.client.from('proyectos').select('estado, presupuesto, es_prueba')),
-        sinPrueba(this.supabase.client.from('vehiculos').select('estado, activo')),
-        sinPrueba(this.supabase.client.from('mantenimientos').select('estado, fecha, vehiculo:vehiculos(placa, marca, modelo, color)')),
-        this.supabase.client
-          .from('solicitudes_material')
-          .select('proyecto:proyectos(nombre), solicitante:usuarios!solicitudes_material_solicitante_id_fkey(nombre), urgencia, created_at', { count: 'exact' })
-          .eq('estado', 'pendiente')
-          .order('created_at', { ascending: false })
-          .limit(5),
-        this.supabase.client
-          .from('solicitudes_compra')
-          .select('proyecto:proyectos(nombre), solicitante:usuarios!solicitudes_compra_solicitante_id_fkey(nombre), created_at', { count: 'exact' })
-          .eq('estado', 'pendiente')
-          .order('created_at', { ascending: false })
-          .limit(5),
-        sinPrueba(this.supabase.client
-          .from('bitacoras')
-          .select('id', { count: 'exact', head: true })
-          .gte('fecha', fechaDesde)),
-        sinPrueba(this.supabase.client
-          .from('salidas_inventario')
-          .select('id', { count: 'exact', head: true })
-          .eq('estado', 'despachado')),
-        sinPrueba(this.supabase.client
-          .from('salidas_inventario')
-          .select('id', { count: 'exact', head: true })
-          .eq('estado', 'entregado_incompleto')
-          .gte('fecha', daysAgoIso(29))),
-        this.supabase.client
-          .from('expedientes_legales')
-          .select('id', { count: 'exact', head: true })
-          .neq('estado', 'cerrado'),
-        this.supabase.client
-          .from('contratos')
-          .select('id', { count: 'exact', head: true })
-          .in('estado', ['firmado', 'en_revision'])
-          .not('fecha_vencimiento', 'is', null)
-          .lte('fecha_vencimiento', daysFromNowIso(30)),
-        this.supabase.client
-          .from('tareas')
-          .select('id', { count: 'exact', head: true })
-          .eq('asignado_a', this.profile()?.id ?? '00000000-0000-0000-0000-000000000000')
-          .in('estado', ['pendiente', 'en_progreso']),
-        // solicitudes_ausencia no tiene es_prueba: se excluye por el empleado padre.
-        soloReales
-          ? this.supabase.client
-              .from('solicitudes_ausencia')
-              .select('id, empleado:empleados!inner(es_prueba)', { count: 'exact', head: true })
-              .eq('estado', 'pendiente')
-              .eq('empleado.es_prueba', false)
-          : this.supabase.client
-              .from('solicitudes_ausencia')
-              .select('id', { count: 'exact', head: true })
-              .eq('estado', 'pendiente'),
-        // Y12 — alertas de flota activas (avisos pendientes)
-        sinPrueba(this.supabase.client
-          .from('avisos_flota')
-          .select('id', { count: 'exact', head: true })
-          .eq('estado', 'pendiente')),
-        // Y12 — documentos de flota por vencer/vencidos (subconjunto de avisos)
-        sinPrueba(this.supabase.client
-          .from('avisos_flota')
-          .select('id', { count: 'exact', head: true })
-          .eq('estado', 'pendiente')
-          .in('tipo', [
-            'seguro', 'seguro_por_vencer', 'matricula', 'matricula_por_vencer',
-            'licencia', 'licencia_por_vencer', 'licencia_vencida', 'documento', 'documento_por_vencer',
-          ])),
-        // Y12 — checklists de vehículo enviados hoy
-        sinPrueba(this.supabase.client
-          .from('checklists_vehiculo')
-          .select('id', { count: 'exact', head: true })
-          .eq('fecha', hoy)),
-        // Y12 — errores de app últimos 7 días (RLS: solo admin/tecnologia ven filas)
-        this.supabase.client
-          .from('app_error_reports')
-          .select('id', { count: 'exact', head: true })
-          .gte('created_at', `${fechaDesde}T00:00:00`),
-      ]);
-
-      this.articulos.set(
-        (articulosRes.data ?? []) as unknown as {
-          id: string;
-          precio_estimado: number | null;
-          stock_minimo: number;
-          activo: boolean;
-          categoria_id: number;
-          categoria?: { nombre: string };
-        }[],
-      );
-      // DT2 — mismo criterio que Artículos/Reportes: sin 'Mostrar datos de prueba' no se suma el stock de almacenes de prueba.
-      const stockRows = (stockRes.data ?? []) as unknown as { articulo_id: string; cantidad: number; bodega?: { es_prueba?: boolean } | null }[];
-      this.stock.set(stockRows.filter((r) => !soloReales || !r.bodega?.es_prueba).map((r) => ({ articulo_id: r.articulo_id, cantidad: r.cantidad })));
-      this.ordenes.set((ordenesRes.data ?? []) as { estado: string; fecha: string; total: number }[]);
-      this.empleados.set((empleadosRes.data ?? []) as unknown as { activo: boolean; departamento: string | null }[]);
-      this.asistenciaHoy.set((asistenciaRes.data ?? []) as { estado: string }[]);
-      this.proyectos.set((proyectosRes.data ?? []) as { estado: string; presupuesto: number | null }[]);
-      this.vehiculos.set((vehiculosRes.data ?? []) as { estado: string; activo: boolean }[]);
-      this.mantenimientos.set(
-        (mantenimientosRes.data ?? []) as unknown as { estado: string; fecha: string; vehiculo?: { placa: string | null; marca?: string | null; modelo?: string | null; color?: string | null } }[],
-      );
-
-      this.solicitudesMaterialCount.set(solicitudesMaterialRes.count ?? 0);
-      this.solicitudesCompraCount.set(solicitudesCompraRes.count ?? 0);
-      this.bitacorasSemana.set(bitacorasSemanaRes.count ?? 0);
-      this.entregasPendientesCount.set(entregasPendientesRes.count ?? 0);
-      this.entregasIncompletasCount.set(entregasIncompletasRes.count ?? 0);
-      this.expedientesLegalesAbiertos.set(expedientesLegalesRes.count ?? 0);
-      this.contratosPorVencer.set(contratosPorVencerRes.count ?? 0);
-      this.misTareasPendientes.set(misTareasRes.count ?? 0);
-      this.ausenciasPendientes.set(ausenciasPendientesRes.count ?? 0);
-      this.flotaAvisosActivos.set(flotaAvisosActivosRes.count ?? 0);
-      this.flotaDocsPorVencer.set(flotaDocsPorVencerRes.count ?? 0);
-      this.checklistsHoy.set(checklistsHoyRes.count ?? 0);
-      this.erroresApp7d.set(erroresApp7dRes.count ?? 0);
-      void this.cargarSolicitudesAtascadas();
-
-      const materialItems = (
-        (solicitudesMaterialRes.data ?? []) as unknown as {
-          proyecto?: { nombre: string }; solicitante?: { nombre: string }; urgencia: string; created_at: string;
-        }[]
-      ).map((s) => ({
-        tipo: 'material' as const,
-        proyecto: s.proyecto?.nombre ?? '—',
-        solicitante: s.solicitante?.nombre ?? '—',
-        urgencia: s.urgencia,
-        created_at: s.created_at,
-      }));
-      const compraItems = (
-        (solicitudesCompraRes.data ?? []) as unknown as {
-          proyecto?: { nombre: string }; solicitante?: { nombre: string }; created_at: string;
-        }[]
-      ).map((s) => ({
-        tipo: 'compra' as const,
-        proyecto: s.proyecto?.nombre ?? '—',
-        solicitante: s.solicitante?.nombre ?? '—',
-        urgencia: 'normal',
-        created_at: s.created_at,
-      }));
-      this.solicitudesRecientes.set(
-        [...materialItems, ...compraItems].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5),
-      );
-
-      // Build 7-day movement series
-      const entradasByDay = new Map<string, number>();
-      for (const row of (entradasRes.data ?? []) as { fecha: string; detalle_entradas: { cantidad: number }[] }[]) {
-        const total = (row.detalle_entradas ?? []).reduce((s, d) => s + d.cantidad, 0);
-        entradasByDay.set(row.fecha, (entradasByDay.get(row.fecha) ?? 0) + total);
+      if (!(await this.cargarDesdeRpc(fechaDesde, hoy, soloReales))) {
+        await this.cargarPorConsultas(fechaDesde, hoy, soloReales);
       }
-      const salidasByDay = new Map<string, number>();
-      for (const row of (salidasRes.data ?? []) as { fecha: string; detalle_salidas: { cantidad: number }[] }[]) {
-        const total = (row.detalle_salidas ?? []).reduce((s, d) => s + d.cantidad, 0);
-        salidasByDay.set(row.fecha, (salidasByDay.get(row.fecha) ?? 0) + total);
-      }
-
-      const dias: DayMovement[] = [];
-      const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-      for (let i = 6; i >= 0; i--) {
-        const key = daysAgoIso(i);
-        const [y, m, day] = key.split('-').map(Number);
-        dias.push({
-          label: dayNames[new Date(y, m - 1, day).getDay()],
-          entradas: entradasByDay.get(key) ?? 0,
-          salidas: salidasByDay.get(key) ?? 0,
-        });
-      }
-      this.movimientos7d.set(dias);
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : 'Error al cargar los indicadores del sistema.');
     } finally {
@@ -818,6 +605,272 @@ export class Dashboard implements OnInit {
         /* ranking is enrichment only */
       }
     }
+  }
+
+  /** EH13c — todos los KPI en UNA llamada (sgc.dashboard_resumen, security invoker: misma RLS). false = usa las consultas sueltas de siempre. */
+  private async cargarDesdeRpc(fechaDesde: string, hoy: string, soloReales: boolean): Promise<boolean> {
+    const { data, error } = await this.supabase.client.rpc('dashboard_resumen', {
+      p_solo_reales: soloReales, p_desde: fechaDesde, p_hoy: hoy, p_desde29: daysAgoIso(29), p_venc30: daysFromNowIso(30),
+    });
+    if (error || !data || typeof data !== 'object') return false;
+    const d = data as Record<string, any>;
+    // si falta alguna pieza (falló dentro del servidor), se usa el camino de siempre para no mostrar ceros falsos
+    const claves = ['articulos', 'stock', 'entradas_por_dia', 'salidas_por_dia', 'ordenes', 'empleados', 'asistencia_hoy', 'proyectos', 'vehiculos', 'mantenimientos', 'solicitudes_material', 'solicitudes_compra', 'solicitudes_material_count', 'solicitudes_compra_count', 'bitacoras_semana', 'entregas_pendientes', 'entregas_incompletas', 'expedientes_abiertos', 'contratos_por_vencer', 'mis_tareas', 'ausencias_pendientes', 'flota_avisos', 'flota_docs', 'checklists_hoy', 'errores_7d'];
+    if (claves.some((k) => d[k] === undefined || d[k] === null)) return false;
+    this.articulos.set(d['articulos']);
+    this.stock.set(d['stock']);
+    this.ordenes.set(d['ordenes']);
+    this.empleados.set(d['empleados']);
+    this.asistenciaHoy.set(d['asistencia_hoy']);
+    this.proyectos.set(d['proyectos']);
+    this.vehiculos.set(d['vehiculos']);
+    this.mantenimientos.set(d['mantenimientos']);
+    this.solicitudesMaterialCount.set(Number(d['solicitudes_material_count']));
+    this.solicitudesCompraCount.set(Number(d['solicitudes_compra_count']));
+    this.bitacorasSemana.set(Number(d['bitacoras_semana']));
+    this.entregasPendientesCount.set(Number(d['entregas_pendientes']));
+    this.entregasIncompletasCount.set(Number(d['entregas_incompletas']));
+    this.expedientesLegalesAbiertos.set(Number(d['expedientes_abiertos']));
+    this.contratosPorVencer.set(Number(d['contratos_por_vencer']));
+    this.misTareasPendientes.set(Number(d['mis_tareas']));
+    this.ausenciasPendientes.set(Number(d['ausencias_pendientes']));
+    this.flotaAvisosActivos.set(Number(d['flota_avisos']));
+    this.flotaDocsPorVencer.set(Number(d['flota_docs']));
+    this.checklistsHoy.set(Number(d['checklists_hoy']));
+    this.erroresApp7d.set(Number(d['errores_7d']));
+    void this.cargarSolicitudesAtascadas();
+    const material = (d['solicitudes_material'] as any[]).map((s) => ({ tipo: 'material' as const, proyecto: s.proyecto?.nombre ?? '—', solicitante: s.solicitante?.nombre ?? '—', urgencia: s.urgencia, created_at: s.created_at }));
+    const compra = (d['solicitudes_compra'] as any[]).map((s) => ({ tipo: 'compra' as const, proyecto: s.proyecto?.nombre ?? '—', solicitante: s.solicitante?.nombre ?? '—', urgencia: 'normal', created_at: s.created_at }));
+    this.solicitudesRecientes.set([...material, ...compra].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5));
+    const ent = d['entradas_por_dia'] as Record<string, number>;
+    const sal = d['salidas_por_dia'] as Record<string, number>;
+    const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const dias: DayMovement[] = [];
+    for (let i = 6; i >= 0; i--) {
+      const key = daysAgoIso(i);
+      const [y, m, day] = key.split('-').map(Number);
+      dias.push({ label: dayNames[new Date(y, m - 1, day).getDay()], entradas: Number(ent[key] ?? 0), salidas: Number(sal[key] ?? 0) });
+    }
+    this.movimientos7d.set(dias);
+    return true;
+  }
+
+  /** Camino de respaldo: las consultas sueltas de siempre (si la RPC no existe o falla). */
+  private async cargarPorConsultas(fechaDesde: string, hoy: string, soloReales: boolean) {
+    // Z5(c) — por defecto los KPIs excluyen datos de prueba (es_prueba). Solo un admin
+    // que activa el toggle global los ve. Se aplica a las tablas que tienen la columna.
+    // NB: typed as `any` on purpose — chaining `.eq()` on the Supabase query
+    // builder through a generic makes TS expand its recursive type (TS2589).
+    // The client is untyped here anyway, so `any` is the pragmatic, safe choice.
+    const sinPrueba = (q: any): any => (soloReales ? q.eq('es_prueba', false) : q);
+    const [
+      articulosRes,
+      stockRes,
+      entradasRes,
+      salidasRes,
+      ordenesRes,
+      empleadosRes,
+      asistenciaRes,
+      proyectosRes,
+      vehiculosRes,
+      mantenimientosRes,
+      solicitudesMaterialRes,
+      solicitudesCompraRes,
+      bitacorasSemanaRes,
+      entregasPendientesRes,
+      entregasIncompletasRes,
+      expedientesLegalesRes,
+      contratosPorVencerRes,
+      misTareasRes,
+      ausenciasPendientesRes,
+      flotaAvisosActivosRes,
+      flotaDocsPorVencerRes,
+      checklistsHoyRes,
+      erroresApp7dRes,
+    ] = await Promise.all([
+      sinPrueba(this.supabase.client.from('articulos').select('id, precio_estimado, stock_minimo, activo, categoria_id, es_prueba, categoria:categorias_inventario(nombre)')),
+      this.supabase.client.from('stock_por_bodega').select('articulo_id, cantidad, bodega:bodegas(es_prueba)'), // DT2 — se filtra el stock de almacenes de prueba más abajo
+      sinPrueba(this.supabase.client
+        .from('entradas_inventario')
+        .select('fecha, detalle_entradas(cantidad)')
+        .gte('fecha', fechaDesde)),
+      sinPrueba(this.supabase.client
+        .from('salidas_inventario')
+        .select('fecha, detalle_salidas(cantidad)')
+        .gte('fecha', fechaDesde)),
+      sinPrueba(this.supabase.client.from('ordenes_compra').select('estado, fecha, total')),
+      sinPrueba(this.supabase.client.from('empleados').select('activo, departamento, es_prueba')),
+      // asistencia no tiene es_prueba: se excluye por el empleado padre (inner join filtrado).
+      soloReales
+        ? this.supabase.client.from('asistencia').select('estado, empleado:empleados!inner(es_prueba)').eq('fecha', hoy).eq('empleado.es_prueba', false)
+        : this.supabase.client.from('asistencia').select('estado').eq('fecha', hoy),
+      sinPrueba(this.supabase.client.from('proyectos').select('estado, presupuesto, es_prueba')),
+      sinPrueba(this.supabase.client.from('vehiculos').select('estado, activo')),
+      sinPrueba(this.supabase.client.from('mantenimientos').select('estado, fecha, vehiculo:vehiculos(placa, marca, modelo, color)')),
+      this.supabase.client
+        .from('solicitudes_material')
+        .select('proyecto:proyectos(nombre), solicitante:usuarios!solicitudes_material_solicitante_id_fkey(nombre), urgencia, created_at', { count: 'exact' })
+        .eq('estado', 'pendiente')
+        .order('created_at', { ascending: false })
+        .limit(5),
+      this.supabase.client
+        .from('solicitudes_compra')
+        .select('proyecto:proyectos(nombre), solicitante:usuarios!solicitudes_compra_solicitante_id_fkey(nombre), created_at', { count: 'exact' })
+        .eq('estado', 'pendiente')
+        .order('created_at', { ascending: false })
+        .limit(5),
+      sinPrueba(this.supabase.client
+        .from('bitacoras')
+        .select('id', { count: 'exact', head: true })
+        .gte('fecha', fechaDesde)),
+      sinPrueba(this.supabase.client
+        .from('salidas_inventario')
+        .select('id', { count: 'exact', head: true })
+        .eq('estado', 'despachado')),
+      sinPrueba(this.supabase.client
+        .from('salidas_inventario')
+        .select('id', { count: 'exact', head: true })
+        .eq('estado', 'entregado_incompleto')
+        .gte('fecha', daysAgoIso(29))),
+      this.supabase.client
+        .from('expedientes_legales')
+        .select('id', { count: 'exact', head: true })
+        .neq('estado', 'cerrado'),
+      this.supabase.client
+        .from('contratos')
+        .select('id', { count: 'exact', head: true })
+        .in('estado', ['firmado', 'en_revision'])
+        .not('fecha_vencimiento', 'is', null)
+        .lte('fecha_vencimiento', daysFromNowIso(30)),
+      this.supabase.client
+        .from('tareas')
+        .select('id', { count: 'exact', head: true })
+        .eq('asignado_a', this.profile()?.id ?? '00000000-0000-0000-0000-000000000000')
+        .in('estado', ['pendiente', 'en_progreso']),
+      // solicitudes_ausencia no tiene es_prueba: se excluye por el empleado padre.
+      soloReales
+        ? this.supabase.client
+            .from('solicitudes_ausencia')
+            .select('id, empleado:empleados!inner(es_prueba)', { count: 'exact', head: true })
+            .eq('estado', 'pendiente')
+            .eq('empleado.es_prueba', false)
+        : this.supabase.client
+            .from('solicitudes_ausencia')
+            .select('id', { count: 'exact', head: true })
+            .eq('estado', 'pendiente'),
+      // Y12 — alertas de flota activas (avisos pendientes)
+      sinPrueba(this.supabase.client
+        .from('avisos_flota')
+        .select('id', { count: 'exact', head: true })
+        .eq('estado', 'pendiente')),
+      // Y12 — documentos de flota por vencer/vencidos (subconjunto de avisos)
+      sinPrueba(this.supabase.client
+        .from('avisos_flota')
+        .select('id', { count: 'exact', head: true })
+        .eq('estado', 'pendiente')
+        .in('tipo', [
+          'seguro', 'seguro_por_vencer', 'matricula', 'matricula_por_vencer',
+          'licencia', 'licencia_por_vencer', 'licencia_vencida', 'documento', 'documento_por_vencer',
+        ])),
+      // Y12 — checklists de vehículo enviados hoy
+      sinPrueba(this.supabase.client
+        .from('checklists_vehiculo')
+        .select('id', { count: 'exact', head: true })
+        .eq('fecha', hoy)),
+      // Y12 — errores de app últimos 7 días (RLS: solo admin/tecnologia ven filas)
+      this.supabase.client
+        .from('app_error_reports')
+        .select('id', { count: 'exact', head: true })
+        .gte('created_at', `${fechaDesde}T00:00:00`),
+    ]);
+
+    this.articulos.set(
+      (articulosRes.data ?? []) as unknown as {
+        id: string;
+        precio_estimado: number | null;
+        stock_minimo: number;
+        activo: boolean;
+        categoria_id: number;
+        categoria?: { nombre: string };
+      }[],
+    );
+    // DT2 — mismo criterio que Artículos/Reportes: sin 'Mostrar datos de prueba' no se suma el stock de almacenes de prueba.
+    const stockRows = (stockRes.data ?? []) as unknown as { articulo_id: string; cantidad: number; bodega?: { es_prueba?: boolean } | null }[];
+    this.stock.set(stockRows.filter((r) => !soloReales || !r.bodega?.es_prueba).map((r) => ({ articulo_id: r.articulo_id, cantidad: r.cantidad })));
+    this.ordenes.set((ordenesRes.data ?? []) as { estado: string; fecha: string; total: number }[]);
+    this.empleados.set((empleadosRes.data ?? []) as unknown as { activo: boolean; departamento: string | null }[]);
+    this.asistenciaHoy.set((asistenciaRes.data ?? []) as { estado: string }[]);
+    this.proyectos.set((proyectosRes.data ?? []) as { estado: string; presupuesto: number | null }[]);
+    this.vehiculos.set((vehiculosRes.data ?? []) as { estado: string; activo: boolean }[]);
+    this.mantenimientos.set(
+      (mantenimientosRes.data ?? []) as unknown as { estado: string; fecha: string; vehiculo?: { placa: string | null; marca?: string | null; modelo?: string | null; color?: string | null } }[],
+    );
+
+    this.solicitudesMaterialCount.set(solicitudesMaterialRes.count ?? 0);
+    this.solicitudesCompraCount.set(solicitudesCompraRes.count ?? 0);
+    this.bitacorasSemana.set(bitacorasSemanaRes.count ?? 0);
+    this.entregasPendientesCount.set(entregasPendientesRes.count ?? 0);
+    this.entregasIncompletasCount.set(entregasIncompletasRes.count ?? 0);
+    this.expedientesLegalesAbiertos.set(expedientesLegalesRes.count ?? 0);
+    this.contratosPorVencer.set(contratosPorVencerRes.count ?? 0);
+    this.misTareasPendientes.set(misTareasRes.count ?? 0);
+    this.ausenciasPendientes.set(ausenciasPendientesRes.count ?? 0);
+    this.flotaAvisosActivos.set(flotaAvisosActivosRes.count ?? 0);
+    this.flotaDocsPorVencer.set(flotaDocsPorVencerRes.count ?? 0);
+    this.checklistsHoy.set(checklistsHoyRes.count ?? 0);
+    this.erroresApp7d.set(erroresApp7dRes.count ?? 0);
+    void this.cargarSolicitudesAtascadas();
+
+    const materialItems = (
+      (solicitudesMaterialRes.data ?? []) as unknown as {
+        proyecto?: { nombre: string }; solicitante?: { nombre: string }; urgencia: string; created_at: string;
+      }[]
+    ).map((s) => ({
+      tipo: 'material' as const,
+      proyecto: s.proyecto?.nombre ?? '—',
+      solicitante: s.solicitante?.nombre ?? '—',
+      urgencia: s.urgencia,
+      created_at: s.created_at,
+    }));
+    const compraItems = (
+      (solicitudesCompraRes.data ?? []) as unknown as {
+        proyecto?: { nombre: string }; solicitante?: { nombre: string }; created_at: string;
+      }[]
+    ).map((s) => ({
+      tipo: 'compra' as const,
+      proyecto: s.proyecto?.nombre ?? '—',
+      solicitante: s.solicitante?.nombre ?? '—',
+      urgencia: 'normal',
+      created_at: s.created_at,
+    }));
+    this.solicitudesRecientes.set(
+      [...materialItems, ...compraItems].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5),
+    );
+
+    // Build 7-day movement series
+    const entradasByDay = new Map<string, number>();
+    for (const row of (entradasRes.data ?? []) as { fecha: string; detalle_entradas: { cantidad: number }[] }[]) {
+      const total = (row.detalle_entradas ?? []).reduce((s, d) => s + d.cantidad, 0);
+      entradasByDay.set(row.fecha, (entradasByDay.get(row.fecha) ?? 0) + total);
+    }
+    const salidasByDay = new Map<string, number>();
+    for (const row of (salidasRes.data ?? []) as { fecha: string; detalle_salidas: { cantidad: number }[] }[]) {
+      const total = (row.detalle_salidas ?? []).reduce((s, d) => s + d.cantidad, 0);
+      salidasByDay.set(row.fecha, (salidasByDay.get(row.fecha) ?? 0) + total);
+    }
+
+    const dias: DayMovement[] = [];
+    const dayNames = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    for (let i = 6; i >= 0; i--) {
+      const key = daysAgoIso(i);
+      const [y, m, day] = key.split('-').map(Number);
+      dias.push({
+        label: dayNames[new Date(y, m - 1, day).getDay()],
+        entradas: entradasByDay.get(key) ?? 0,
+        salidas: salidasByDay.get(key) ?? 0,
+      });
+    }
+    this.movimientos7d.set(dias);
   }
 
   canAccess(modulo: string): boolean {
