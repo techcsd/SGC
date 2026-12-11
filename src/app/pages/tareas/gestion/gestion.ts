@@ -119,18 +119,24 @@ export class Gestion implements OnInit, OnDestroy {
     return this.filtered().slice(start, start + this.PAGE_SIZE);
   });
 
+  private destroyed = false;
+
   async ngOnInit() {
     await this.loadAll();
+    if (this.destroyed) return;
     this.channel = this.tareasService.subscribeTareas(() => void this.reloadTareas());
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
     if (this.channel) void this.tareasService.unsubscribe(this.channel);
   }
 
   private async reloadTareas() {
     try {
       this.tareas.set(await this.tareasService.getAll());
+      const paginas = Math.max(1, Math.ceil(this.filtered().length / this.PAGE_SIZE));
+      if (this.page() > paginas) this.page.set(paginas);
     } catch {
       // ignore transient realtime-triggered reload errors
     }
