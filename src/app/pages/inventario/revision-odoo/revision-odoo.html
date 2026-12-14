@@ -6,7 +6,7 @@
   <button type="button" class="sgc-btn sgc-btn--secondary" [disabled]="loading()" (click)="descargarExcel()">{{ 'Descargar Excel para Chai' | t }}</button>
 </div>
 
-<p>{{ 'Lo que hay que depurar en Odoo para que el inventario sea el mismo en los dos lados: artículos duplicados, saldos negativos, almacenes sin vincular y cuarentenas que siguen activas.' | t }}</p>
+<p>{{ 'Lo que hay que depurar en Odoo para que el inventario sea el mismo en los dos lados: artículos duplicados, saldos negativos, almacenes sin vincular, cuarentenas que siguen activas y artículos enlazados a productos archivados.' | t }}</p>
 
 @if (error()) {
   <app-error-state [error]="error()" pantalla="la revisión de Odoo" (retry)="cargar()" />
@@ -51,6 +51,16 @@
       <h2>{{ 'Almacenes de Odoo sin bodega en SGC' | t }} <span class="sgc-badge sgc-badge--neutral">{{ r.almacenes_sin_vincular.length }}</span></h2>
       <ul>
         @for (a of r.almacenes_sin_vincular; track a.id) { <li><strong>{{ a.codigo }}</strong> — {{ a.nombre }}</li> }
+      </ul>
+    </section>
+    <section class="sgc-card">
+      <h2>{{ 'Artículos enlazados a productos archivados en Odoo' | t }} <span class="sgc-badge sgc-badge--neutral">{{ (r.vinculos_archivados ?? []).length }}</span></h2>
+      <p class="text-muted">{{ 'SGC no puede mostrar la existencia real de estos artículos porque el producto de Odoo está archivado. Hay que reactivarlo en Odoo o unirlo con el producto vigente.' | t }}</p>
+      @if (!(r.vinculos_archivados ?? []).length) { <p class="text-muted">{{ 'Ningún artículo enlazado a un producto archivado.' | t }}</p> }
+      <ul>
+        @for (v of r.vinculos_archivados ?? []; track v.odoo_product_id) {
+          <li><strong>{{ v.nombre }}</strong> <span class="text-muted">{{ v.codigo }}</span> · Odoo {{ v.odoo_product_id }}</li>
+        }
       </ul>
     </section>
     <section class="sgc-card">

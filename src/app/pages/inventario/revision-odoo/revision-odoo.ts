@@ -15,6 +15,8 @@ interface DatosRevisionOdoo {
   negativos: { producto: string; ubicacion: string; cantidad: number }[];
   almacenes_sin_vincular: { id: number; codigo: string; nombre: string }[];
   cuarentenas_activas: { id: number; ubicacion: string }[];
+  /** Artículos de SGC enlazados a un producto archivado en Odoo (opcional: una edge anterior no lo manda). */
+  vinculos_archivados?: { codigo: string | null; nombre: string; odoo_product_id: number; odoo_nombre: string }[];
 }
 
 /**
@@ -72,6 +74,7 @@ export class RevisionOdoo implements OnInit {
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(r.negativos.map((n) => ({ Producto: n.producto, Ubicacion: n.ubicacion, Cantidad: n.cantidad }))), 'Negativos');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(r.almacenes_sin_vincular.map((a) => ({ 'Id Odoo': a.id, Codigo: a.codigo, Almacen: a.nombre }))), 'Almacenes sin vincular');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(r.cuarentenas_activas.map((c) => ({ 'Id Odoo': c.id, Ubicacion: c.ubicacion }))), 'Cuarentenas activas');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet((r.vinculos_archivados ?? []).map((v) => ({ Codigo: v.codigo ?? '', 'Articulo en SGC': v.nombre, 'Id Odoo': v.odoo_product_id, 'Producto archivado en Odoo': v.odoo_nombre }))), 'Enlazados a archivados');
     }
     XLSX.writeFile(wb, `revisar-en-odoo-${new Date().toISOString().slice(0, 10)}.xlsx`);
   }
