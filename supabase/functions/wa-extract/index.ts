@@ -6,6 +6,7 @@ import { llamarClaude, extraerJson, MODELO_WA_DEFECTO } from "../_shared/claude.
 import { enviarAlerta, enviarResumenPendientes } from "../_shared/alertas.ts";
 import { EXTRACCION_SYSTEM_PROMPT } from "./prompts/extraccion.ts";
 import { construirResumenSystemPrompt } from "./prompts/resumen.ts";
+import { purgarMediaEncolada } from "./media-purga.ts";
 import {
   esMensajeBajoSenal, validarHallazgos, validarCierres, presupuestoExcedido, latidoCaido, clasificarListener, decidirAccionLatido, horaRD,
   visionLimiteAlcanzado, construirPromptExtraccion, type MensajeParaPrompt, type HallazgoAbiertoParaPrompt,
@@ -565,7 +566,7 @@ Deno.serve(async (req: Request) => {
   // resúmenes) — revisar_latido no usa IA y sigue funcionando sin la llave.
   // Sin email (evitar spam cada 4 min mientras la llave esté ausente) — sí
   // queda en wa_eventos para que la pestaña de Tecnología lo muestre.
-  if (tarea !== "revisar_latido" && !ANTHROPIC_API_KEY) {
+  if (tarea !== "revisar_latido" && tarea !== "purgar_media" && !ANTHROPIC_API_KEY) {
     console.error("[wa-extract] falta ANTHROPIC_API_KEY — tarea IA-dependiente pausada.");
     await logEvento(sb, "alerta", "wa_extract_sin_api_key", { tarea: tarea || "extraccion" });
     return json({ error: "Extracción con IA no configurada (falta ANTHROPIC_API_KEY)." }, 503);
@@ -575,6 +576,12 @@ Deno.serve(async (req: Request) => {
     switch (tarea) {
       case "revisar_latido":
         return await handleRevisarLatido(sb);
+      case "purgar_media": {
+        // EI — borra con la Storage API los adjuntos de mensajes ya purgados (SQL no puede borrar de storage). Sin IA.
+        const r = await purgarMediaEncolada(sb);
+        if (r.errores.length) await logEvento(sb, "alerta", "wa_purgar_media_error", { errores: r.errores.slice(0, 3) });
+        return json({ ok: r.errores.length === 0, ...r });
+      }
       case "resumenes_dia":
       case "resumenes_semana":
         // DL5 — reemplazadas por la edge `wa-recap` (cursor rodante en hora RD,
