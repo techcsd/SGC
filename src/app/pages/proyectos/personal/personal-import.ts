@@ -19,6 +19,7 @@ import { FilaFoto, vincularFilasConPersonal } from './personal-import-fotos.util
 interface FilaPrev {
   nombre: string;
   documento: string | null;
+  telefono: string | null;  // EI3c — columna opcional TELEFONO/CELULAR (cruce con vetados)
   nacionalidad: string;
   tipo_documento: string;
   cargo_id: string | null;
@@ -228,6 +229,7 @@ export class PersonalImport implements OnInit {
     const iOcup = col(['OCUPACION']);
     const iDoc = col(['# DE DOCUMENTO', 'DOCUMENTO', '# DOC']);
     const iNac = col(['NACIONALIDAD']);
+    const iTel = col(['TELEFONO', 'CELULAR', 'TEL']); // EI3c — opcional (-1 si no existe)
     const iTec = col(['TECNICO']);
     const iObs = col(['OBSERVACION', 'OBSERVACION.']);
 
@@ -243,6 +245,7 @@ export class PersonalImport implements OnInit {
       const tecRaw = String(r[iTec] ?? '').trim();
       const ocupRaw = String(r[iOcup] ?? '').trim();
       const doc = String(r[iDoc] ?? '').trim() || null;
+      const telRaw = iTel >= 0 ? String(r[iTel] ?? '').trim() : '';
       const nacRaw = norm(r[iNac]);
       const obs = String(r[iObs] ?? '').trim() || null;
 
@@ -285,6 +288,7 @@ export class PersonalImport implements OnInit {
       filas.push({
         nombre: titleCase(nombreRaw),
         documento: doc,
+        telefono: telRaw || null,
         nacionalidad,
         tipo_documento: tipoDoc,
         cargo_id: cargoId,
@@ -408,6 +412,7 @@ export class PersonalImport implements OnInit {
       nacionalidad: f.nacionalidad,
       tipo_documento: f.tipo_documento,
       documento_numero: f.documento,
+      telefono: f.telefono,
       cargo_id: f.cargo_id,
       cargo_texto: f.cargo_origen && f.cargo_origen !== '—' ? f.cargo_origen : null, // CG2 — el servidor resuelve/aprende si cargo_id es null
       cuadrilla: f.cuadrilla,
@@ -425,12 +430,12 @@ export class PersonalImport implements OnInit {
         [null, 'UBICACIÓN', 'Santo Domingo'],
         [null, 'ENC. OBRA', 'Nombre del encargado de obra'],
         [],
-        ['NOMBRE', 'OCUPACION', '# DE DOCUMENTO', 'NACIONALIDAD', 'TECNICO', 'OBSERVACION'],
-        ['Juan Pérez', 'INGENIERO', '001-0000000-1', 'DOMINICANO', 'INGENIERO', ''],
-        ['Pierre Louis', 'OBRERO', 'ID-1234567', 'HTI', 'AYUDANTE', 'Permiso vigente hasta el 11/03/2027'],
+        ['NOMBRE', 'OCUPACION', '# DE DOCUMENTO', 'NACIONALIDAD', 'TECNICO', 'OBSERVACION', 'TELEFONO (opcional)'],
+        ['Juan Pérez', 'INGENIERO', '001-0000000-1', 'DOMINICANO', 'INGENIERO', '', '809-555-0100'],
+        ['Pierre Louis', 'OBRERO', 'ID-1234567', 'HTI', 'AYUDANTE', 'Permiso vigente hasta el 11/03/2027', ''],
       ];
       const ws = XLSX.utils.aoa_to_sheet(aoa);
-      ws['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 40 }];
+      ws['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 16 }, { wch: 18 }, { wch: 40 }, { wch: 20 }];
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, 'LISTADO');
 
@@ -479,7 +484,7 @@ export class PersonalImport implements OnInit {
       const rowsImp = this.buildRows();
       const pv = await this.svc.importPreview(obraId, rowsImp);
       try {
-        this.vetados.set(await this.vetoSvc.consultarLote(rowsImp.map((r) => ({ tipo_documento: r.tipo_documento, documento_numero: r.documento_numero, nombre: r.nombre, apellido: r.apellido ?? null })), obraId));
+        this.vetados.set(await this.vetoSvc.consultarLote(rowsImp.map((r) => ({ tipo_documento: r.tipo_documento, documento_numero: r.documento_numero, nombre: r.nombre, apellido: r.apellido ?? null, telefono: r.telefono ?? null })), obraId));
       } catch { this.vetados.set([]); }
       this.preview.set(pv);
       this.bajasChecked.set(new Set()); // las bajas se señalan; RRHH marca las que confirma
