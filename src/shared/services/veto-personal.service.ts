@@ -9,10 +9,25 @@ export function esErrorPersonaVetada(e: unknown): boolean {
   const o = (e ?? {}) as { message?: unknown };
   return typeof o.message === 'string' && o.message.includes(PERSONA_VETADA);
 }
-/** Motivo que viaja en el DETAIL del error del trigger (PostgREST: `details`). */
-export function motivoDeErrorVeto(e: unknown): string | null {
+/** Texto del DETAIL del error del trigger (PostgREST: `details`). */
+function detalleDeErrorVeto(e: unknown): string | null {
   const o = (e ?? {}) as { details?: unknown };
   return typeof o.details === 'string' && o.details.trim() ? o.details.trim() : null;
+}
+/** Motivo del veto, solo si el detalle lo trae (EI5: el trigger ya no lo revela; trae `coincide:<datos>`). */
+export function motivoDeErrorVeto(e: unknown): string | null {
+  const d = detalleDeErrorVeto(e);
+  return d && !d.startsWith('coincide:') ? d : null;
+}
+/** EI5 — datos que coincidieron según el error del trigger (`coincide:nombre,telefono`). */
+export function datosDeErrorVeto(e: unknown): string[] {
+  const d = detalleDeErrorVeto(e);
+  return d && d.startsWith('coincide:') ? d.slice('coincide:'.length).split(',').map((x) => x.trim()).filter(Boolean) : [];
+}
+/** EI5 — id del veto que bloqueó (PostgREST: `hint`). */
+export function vetoIdDeErrorVeto(e: unknown): string | null {
+  const h = ((e ?? {}) as { hint?: unknown }).hint;
+  return typeof h === 'string' && h.trim() ? h.trim() : null;
 }
 
 /** ED — veto de personal de obra: consulta preventiva, vetar/levantar y alertas por obra. */
@@ -40,9 +55,11 @@ export class VetoPersonalService {
 
   async consultar(
     tipo: string, numero: string | null, nombre?: string | null, apellido?: string | null, contexto = 'consulta',
+    telefono?: string | null, proyectoId?: string | null,
   ): Promise<VetoConsulta> {
     const { data, error } = await this.client.rpc('personal_obra_veto_consultar', {
       p_tipo: tipo, p_numero: numero, p_nombre: nombre ?? null, p_apellido: apellido ?? null, p_contexto: contexto,
+      p_telefono: telefono ?? null, p_proyecto_id: proyectoId ?? null,
     });
     if (error) throw error;
     return data as VetoConsulta;
@@ -54,6 +71,17 @@ export class VetoPersonalService {
     });
     if (error) throw error;
     return data as { veto_id: string; notificados: number };
+  }
+
+  /** EI5 — «Es otra persona»: deja pasar ESTA persona pese a coincidir con el veto (motivo >= 10, auditado). */
+  async crearExcepcion(
+    vetoId: string, motivo: string, tipo: string, numero: string | null, nombre: string | null, apellido: string | null,
+  ): Promise<string> {
+    const { data, error } = await this.client.rpc('personal_obra_veto_excepcion_crear', {
+      p_veto_id: vetoId, p_motivo: motivo, p_tipo: tipo, p_numero: numero, p_nombre: nombre, p_apellido: apellido,
+    });
+    if (error) throw error;
+    return data as string;
   }
 
   async levantar(vetoId: string, motivo: string): Promise<void> {
@@ -80,11 +108,12 @@ export class VetoPersonalService {
 
   /** Vista previa de importación: cuáles documentos del lote están vetados (vigentes). */
   async consultarLote(
-    rows: { tipo_documento: string; documento_numero: string | null }[], proyectoId: string | null,
-  ): Promise<{ documento: string; veto_id: string; nombre: string; categoria: VetoCategoria; motivo: string }[]> {
+    rows: { tipo_documento: string; documento_numero: string | null; nombre?: string | null; apellido?: string | null; telefono?: string | null }[],
+    proyectoId: string | null,
+  ): Promise<{ documento: string; veto_id: string; nombre: string; categoria: VetoCategoria; motivo: string; coincide_por?: string[] }[]> {
     const { data, error } = await this.client.rpc('personal_obra_veto_consultar_lote', { p_rows: rows, p_proyecto_id: proyectoId });
     if (error) throw error;
-    return (data ?? []) as { documento: string; veto_id: string; nombre: string; categoria: VetoCategoria; motivo: string }[];
+    return (data ?? []) as { documento: string; veto_id: string; nombre: string; categoria: VetoCategoria; motivo: string; coincide_por?: string[] }[];
   }
 
   async alertaCandidato(candidatoId: string, documento?: string | null): Promise<VetoAlertaCandidato> {

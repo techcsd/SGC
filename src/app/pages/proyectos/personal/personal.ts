@@ -173,6 +173,50 @@ export class PersonalObraLista implements OnInit {
     });
   });
 
+  // EI6 — con texto en la búsqueda: fichas que coinciden con el texto pero quedan fuera por
+  // algún filtro (estado, obra, cargo, prueba…). Dice POR QUÉ, para que «no aparece» nunca sea un misterio.
+  coincidenciasOcultas = computed(() => {
+    const tokens = norm(this.busqueda()).split(/\s+/).filter(Boolean);
+    if (!tokens.length) return [] as { p: PersonalObra; motivos: string[] }[];
+    const visiblesIds = new Set(this.filtrados().map((p) => p.id));
+    const verPrueba = this.datosPrueba.verPrueba();
+    const obraNombre = (id: string | null) => this.obras().find((o) => o.id === id)?.nombre ?? '';
+    const out: { p: PersonalObra; motivos: string[] }[] = [];
+    for (const p of this.personal()) {
+      if (visiblesIds.has(p.id)) continue;
+      const hay = norm(`${p.nombre} ${p.apellido ?? ''} ${p.documento_numero ?? ''} ${p.cargo?.nombre ?? ''} ${p.carnet_numero ?? ''}`);
+      if (!tokens.every((t) => hay.includes(t))) continue;
+      const motivos: string[] = [];
+      if (p.es_prueba && !verPrueba) motivos.push('de prueba');
+      if (this.filEstado() && p.estado !== this.filEstado()) motivos.push(p.estado === 'inactivo' ? 'inactivo' : `estado ${p.estado}`);
+      if (this.filObra() && p.proyecto_id !== this.filObra()) motivos.push(`obra ${obraNombre(p.proyecto_id) || 'distinta'}`);
+      if (this.filCargo() && p.cargo_id !== this.filCargo()) motivos.push('otro cargo');
+      if (this.filNacionalidad() && p.nacionalidad !== this.filNacionalidad()) motivos.push('otra nacionalidad');
+      if (this.filAsegurado() && (p.aseguramiento_estado ?? 'desconocido') !== this.filAsegurado()) motivos.push('aseguramiento distinto');
+      if (this.filCuadrilla() && (p.cuadrilla ?? '') !== this.filCuadrilla()) motivos.push('otra cuadrilla');
+      if (this.filPendiente()) motivos.push('filtro «Pendiente»');
+      if (p.eliminado_at) motivos.push('en la papelera');
+      out.push({ p, motivos: motivos.length ? motivos : ['filtros activos'] });
+    }
+    return out;
+  });
+  obraDe(id: string | null): string {
+    return this.obras().find((o) => o.id === id)?.nombre ?? '';
+  }
+  /** EI6 — quita solo los filtros que esconden la coincidencia (y enciende «Ver prueba» si hace falta). */
+  mostrarCoincidencia(p: PersonalObra) {
+    if (p.es_prueba && this.puedeVerPrueba()) this.datosPrueba.set(true);
+    if (this.filEstado() && p.estado !== this.filEstado()) this.filEstado.set('');
+    if (this.filObra() && p.proyecto_id !== this.filObra()) this.filObra.set('');
+    if (this.filCargo() && p.cargo_id !== this.filCargo()) this.filCargo.set('');
+    if (this.filNacionalidad() && p.nacionalidad !== this.filNacionalidad()) this.filNacionalidad.set('');
+    if (this.filAsegurado() && (p.aseguramiento_estado ?? 'desconocido') !== this.filAsegurado()) this.filAsegurado.set('');
+    if (this.filCuadrilla() && (p.cuadrilla ?? '') !== this.filCuadrilla()) this.filCuadrilla.set('');
+    this.filPendiente.set('');
+  }
+  alternarPrueba() { this.datosPrueba.toggle(); }
+  verPruebaOn = computed(() => this.datosPrueba.verPrueba());
+
   // AY6/BL5 — contadores para los tiles de resumen. Se quita "Activos" (redundante
   // con "En la vista" bajo el filtro por defecto) y se añade procedencia.
   formatFecha = formatFechaDisplay;

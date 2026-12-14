@@ -1,0 +1,81 @@
+// EI3 — Pase de lista con carnet. Tokens v2; estados = punto + palabra.
+.ppl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: start;
+  @media (max-width: 900px) { grid-template-columns: 1fr; }
+
+  &__filtros { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; padding: 14px 16px; margin-bottom: 14px; }
+  &__obra { min-width: 260px; margin: 0; }
+  &__contador { font-size: 15px; b { font-size: 20px; } }
+  &__cerrado { color: var(--text-3); }
+
+  &__main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  &__scan { padding: 14px 16px; }
+  &__entrada { display: flex; gap: 10px; flex-wrap: wrap; input { flex: 1 1 260px; } }
+  &__aviso { margin: 10px 0 0; color: var(--text-2); font-size: 13px; }
+  &__visor {
+    position: relative;
+    margin-top: 12px;
+    max-width: 420px;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    video { display: block; width: 100%; background: var(--surface); }
+  }
+  &__mira {
+    position: absolute; inset: 18%;
+    border: 2px solid var(--brand);
+    border-radius: 12px;
+    pointer-events: none;
+  }
+
+  &__res { padding: 16px; border-left: 5px solid var(--border); transition: all 0.3s ease;
+    &--ok { border-left-color: var(--success, #1a7f37); .ppl__punto { background: var(--success, #1a7f37); } }
+    &--info { border-left-color: var(--info, #0969da); .ppl__punto { background: var(--info, #0969da); } }
+    &--warn { border-left-color: var(--warning, #9a6700); .ppl__punto { background: var(--warning, #9a6700); } }
+    &--bad { border-left-color: var(--danger, #cf222e); background: var(--danger-bg); .ppl__punto { background: var(--danger, #cf222e); } }
+  }
+  &__res-head { display: flex; align-items: center; gap: 10px; }
+  &__punto { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  &__palabra { font-size: 20px; }
+  &__detalle { margin: 6px 0 0; color: var(--text-2); font-size: 13.5px; }
+  &__persona { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 14px; }
+  &__fotos { display: flex; flex-direction: column; gap: 8px; }
+  &__foto {
+    width: 240px; max-width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block;
+    border-radius: var(--radius-lg); border: 1px solid var(--border);
+    &--vacia { display: flex; align-items: center; justify-content: center; color: var(--text-3); font-size: 13px; text-align: center; padding: 8px; }
+  }
+  &__doc { padding: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; width: 120px; background: none; cursor: zoom-in; img { display: block; width: 100%; } }
+  &__doc-grande { display: block; margin-top: 12px; max-width: 100%; border-radius: 10px; border: 1px solid var(--border); cursor: zoom-out; }
+  &__datos {
+    flex: 1 1 220px; margin: 0; display: grid; gap: 10px; align-content: start;
+    div { display: flex; flex-direction: column; gap: 2px; }
+    dt { font-size: 12px; color: var(--text-3); }
+    dd { margin: 0; font-size: 14px; }
+  }
+  &__acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  &__no { color: var(--danger, #cf222e); }
+
+  &__dia { padding: 14px 16px; position: sticky; top: 16px; @media (max-width: 900px) { position: static; } }
+  &__dia-t { margin: 0 0 10px; font-size: 15px; }
+  &__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  &__chip {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); font-size: 12.5px; font-weight: 600;
+    i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    &--ok { color: var(--success, #1a7f37); }
+    &--warn { color: var(--warning, #9a6700); }
+    &--info { color: var(--info, #0969da); }
+    &--muted { color: var(--text-3); }
+  }
+  &__sub { margin: 14px 0 6px; font-size: 13px; color: var(--text-2); }
+  &__lista { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto;
+    li { display: flex; flex-direction: column; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+    small { color: var(--text-3); }
+  }
+  &__vacio { color: var(--text-3); }
+  &__vacio-card { padding: 28px; text-align: center; color: var(--text-3); }
+}

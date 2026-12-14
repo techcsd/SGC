@@ -180,8 +180,24 @@ export function presupuestoExcedido(tokensHoy: number, budgetTokensDia: number |
 }
 
 // ── 4) Dead-man / latido del listener ───────────────────────────────────────
-const ESTADOS_LATIDO_MALO = new Set(["sesion_cerrada", "posible_baneo"]);
+// EI1 — antes solo `sesion_cerrada` y `posible_baneo` contaban como malos: `esperando_qr` (nadie volvió a vincular el
+// número tras el cierre de sesión) se consideró «sano» un mes entero. Ahora cualquier estado distinto de `conectado` es malo.
+const ESTADOS_LATIDO_MALO = new Set(["sesion_cerrada", "posible_baneo", "esperando_qr", "desconectado"]);
 const VENTANA_LATIDO_MS = 10 * 60 * 1000; // 10 minutos
+
+export type ClasificacionListener = "ok" | "necesita_vincular" | "sin_conexion" | "sesion_cerrada" | "posible_baneo";
+
+/** EI1 — nombre claro del estado del listener (lo que se le dice a una persona, no a un programador). */
+export function clasificarListener(estado: string, ultimoLatidoEn: string | null, ahoraMs: number = Date.now()): ClasificacionListener {
+  if (!ultimoLatidoEn) return "sin_conexion";
+  const t = new Date(ultimoLatidoEn).getTime();
+  if (!Number.isFinite(t) || (ahoraMs - t) > VENTANA_LATIDO_MS) return "sin_conexion";
+  if (estado === "esperando_qr") return "necesita_vincular";
+  if (estado === "sesion_cerrada") return "sesion_cerrada";
+  if (estado === "posible_baneo") return "posible_baneo";
+  if (estado === "desconectado") return "sin_conexion";
+  return "ok";
+}
 
 export function latidoCaido(estado: string, ultimoLatidoEn: string | null, ahoraMs: number = Date.now()): boolean {
   if (ESTADOS_LATIDO_MALO.has(estado)) return true;
@@ -189,6 +205,35 @@ export function latidoCaido(estado: string, ultimoLatidoEn: string | null, ahora
   const t = new Date(ultimoLatidoEn).getTime();
   if (!Number.isFinite(t)) return true;
   return (ahoraMs - t) > VENTANA_LATIDO_MS;
+}
+
+export type AccionLatido = "alertar" | "recordar" | "recuperado" | "nada";
+
+/** Hora local de República Dominicana (UTC-4, sin horario de verano). */
+export function horaRD(ahoraMs: number): number {
+  return new Date(ahoraMs - 4 * 3600 * 1000).getUTCHours();
+}
+
+/**
+ * EI11 — alerta POR CAMBIO DE ESTADO (no por tiempo): 1 correo al caer, 1 recordatorio cada `recordatorioHoras`
+ * (solo a partir de las 8:00 a. m. RD) mientras siga caído, 1 correo al recuperarse.
+ * `ultimo` = último aviso registrado de ese equipo (caído/recordatorio con su clasificación, o recuperado).
+ */
+export function decidirAccionLatido(p: {
+  clasificacion: ClasificacionListener;
+  ultimo: { codigo: "listener_latido_caido" | "listener_recuperado"; clasificacion?: string | null; en: string } | null;
+  ahoraMs: number;
+  recordatorioHoras: number;
+}): AccionLatido {
+  const { clasificacion, ultimo, ahoraMs } = p;
+  const estabaCaido = ultimo?.codigo === "listener_latido_caido";
+  if (clasificacion === "ok") return estabaCaido ? "recuperado" : "nada";
+  if (!estabaCaido) return "alertar";
+  if (ultimo?.clasificacion && ultimo.clasificacion !== clasificacion) return "alertar"; // cambió la causa
+  const desde = new Date(ultimo!.en).getTime();
+  const horas = Number.isFinite(desde) ? (ahoraMs - desde) / 3600000 : Infinity;
+  if (horas >= Math.max(p.recordatorioHoras, 1) && horaRD(ahoraMs) >= 8) return "recordar";
+  return "nada";
 }
 
 // ── 5) Límite diario de visión ──────────────────────────────────────────────

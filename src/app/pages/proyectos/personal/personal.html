@@ -5,6 +5,7 @@
   </div>
   <div class="page-header__actions">
     <!-- DB5 — levantamiento diario + export + registro rápido con IA -->
+    <a class="sgc-btn sgc-btn--ghost" routerLink="/proyectos/personal/pase-lista">{{ 'Pase de lista' | t }}</a>
     <a class="sgc-btn sgc-btn--ghost" routerLink="/proyectos/personal/levantamiento">{{ 'Levantamiento de hoy' | t }}</a>
     <!-- ED — vista de vetados -->
     <a class="sgc-btn sgc-btn--ghost" routerLink="/proyectos/personal/vetados">{{ 'Vetados' | t }}@if (vetadosCount()) { ({{ vetadosCount() }}) }</a>
@@ -43,6 +44,9 @@
     <app-icon name="search" [size]="16" />
     <input type="search" class="sgc-input" [placeholder]="'Buscar por nombre, documento, cargo o carnet…' | t"
            [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" [attr.aria-label]="i18n.t('Buscar personal')" />
+    @if (busqueda()) {
+      <button type="button" class="pob-filtros__search-clear" (click)="busqueda.set('')" [attr.aria-label]="i18n.t('Borrar búsqueda')">×</button>
+    }
   </div>
   <app-filter-select [label]="'Obra' | t" [options]="obrasOpt()" [value]="filObra()" (valueChange)="filObra.set($event)" [placeholder]="'Todas' | t" />
   <app-filter-select [label]="'Cargo' | t" [options]="cargosOpt()" [value]="filCargo()" (valueChange)="filCargo.set($event)" />
@@ -52,6 +56,10 @@
   <app-filter-select [label]="'Aseguramiento' | t" [options]="aseguradoOpt" [value]="filAsegurado()" (valueChange)="filAsegurado.set($event)" [searchable]="false" />
   @if (cuadrillas().length) {
     <app-filter-select [label]="'Cuadrilla' | t" [options]="cuadrillaOpt()" [value]="filCuadrilla()" (valueChange)="filCuadrilla.set($event)" />
+  }
+  <!-- EI6 — «Ver prueba» a la vista en la barra (admin); misma preferencia global -->
+  @if (puedeVerPrueba()) {
+    <button type="button" class="pob-filtros__prueba" [class.pob-filtros__prueba--on]="verPruebaOn()" [attr.aria-pressed]="verPruebaOn()" (click)="alternarPrueba()">{{ 'Ver prueba' | t }}</button>
   }
   @if (filtrosActivos() > 0) {
     <button type="button" class="pob-filtros__clear" (click)="limpiarFiltros()">{{ 'Limpiar' | t }} ({{ filtrosActivos() }})</button>
@@ -113,6 +121,26 @@
           <button type="button" class="sgc-btn sgc-btn--primary" (click)="registrar()">+ {{ 'Registrar personal' | t }}</button>
         }
       }
+      <!-- EI6 — coincidencias que existen pero los filtros esconden (con el porqué) -->
+      @if (coincidenciasOcultas().length) {
+        <div class="pob-ocultas" role="status">
+          <span class="pob-ocultas__title">
+            {{ coincidenciasOcultas().length }} {{ (coincidenciasOcultas().length === 1 ? 'coincidencia oculta' : 'coincidencias ocultas') | t }}
+          </span>
+          @for (c of coincidenciasOcultas().slice(0, 3); track c.p.id) {
+            <div class="pob-ocultas__row">
+              <b>{{ c.p.nombre }} {{ c.p.apellido }}</b>
+              @if (vetoDe(c.p.id)) { <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> }
+              @if (c.p.es_prueba) { <span class="sgc-badge sgc-badge--warning">{{ 'PRUEBA' | t }}</span> }
+              <span class="pob-ocultas__why">{{ c.motivos.join(' · ') }}@if (obraDe(c.p.proyecto_id)) { · {{ obraDe(c.p.proyecto_id) }} }</span>
+              <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="mostrarCoincidencia(c.p)">{{ 'Mostrar coincidencia' | t }}</button>
+            </div>
+          }
+          <div class="pob-ocultas__acts">
+            <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="limpiarFiltros()">{{ 'Limpiar filtros' | t }}</button>
+          </div>
+        </div>
+      }
     </div>
   } @else {
     <div class="sgc-card">
@@ -173,6 +201,9 @@
           @if (ocultosPrueba() > 0) {
             · {{ ocultosPrueba() }} {{ 'de prueba ocultos' | t }}
             @if (puedeVerPrueba()) { (<button type="button" class="pob-pie__link" (click)="mostrarPrueba()">{{ 'mostrar' | t }}</button>) }
+          }
+          @if (busqueda() && coincidenciasOcultas().length) {
+            · {{ coincidenciasOcultas().length }} {{ (coincidenciasOcultas().length === 1 ? 'coincidencia oculta por filtros' : 'coincidencias ocultas por filtros') | t }}
           }
         </span>
       </div>

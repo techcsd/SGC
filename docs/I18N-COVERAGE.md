@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11066/11067 literales de 208 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11148/11149 literales de 208 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -113,7 +113,7 @@
 | inventario/conduce | enforce | 186 | 186 | 0 | 100% |
 | inventario/conduce-externo-ficha | enforce | 36 | 36 | 0 | 100% |
 | inventario/conduce-externo-form | enforce | 63 | 63 | 0 | 100% |
-| inventario/conduces | enforce | 34 | 34 | 0 | 100% |
+| inventario/conduces | enforce | 35 | 35 | 0 | 100% |
 | inventario/conduces-externos | enforce | 15 | 15 | 0 | 100% |
 | inventario/conduces-por-implementar | enforce | 15 | 15 | 0 | 100% |
 | inventario/confirmaciones | enforce | 27 | 27 | 0 | 100% |
@@ -166,7 +166,7 @@
 | proyectos/historial | enforce | 15 | 15 | 0 | 100% |
 | proyectos/kpi | enforce | 27 | 27 | 0 | 100% |
 | proyectos/lista | enforce | 164 | 164 | 0 | 100% |
-| proyectos/personal | enforce | 319 | 319 | 0 | 100% |
+| proyectos/personal | enforce | 383 | 383 | 0 | 100% |
 | reuniones/reunion-ficha | enforce | 50 | 50 | 0 | 100% |
 | reuniones/reuniones-lista | enforce | 56 | 56 | 0 | 100% |
 | rrhh/activos | enforce | 41 | 41 | 0 | 100% |
@@ -212,6 +212,6 @@
 | tecnologia/qa | enforce | 77 | 77 | 0 | 100% |
 | tecnologia/reportes-errores | enforce | 59 | 59 | 0 | 100% |
 | tecnologia/resumen-operaciones | enforce | 74 | 74 | 0 | 100% |
-| tecnologia/whatsapp | enforce | 185 | 185 | 0 | 100% |
+| tecnologia/whatsapp | enforce | 202 | 202 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |

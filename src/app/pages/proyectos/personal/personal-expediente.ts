@@ -101,6 +101,21 @@ export class PersonalExpediente implements OnInit {
   error = signal('');
   saving = signal(false);
   lightboxUrl = signal<string | null>(null);
+  // EI8 — visor en galería (← →, descarga) sobre las fotos que sí existen.
+  visorIdx = signal<number | null>(null);
+  private visorTipos = computed(() => this.fotosGuia.filter((g) => !!this.fotos()[g.tipo]).map((g) => g.tipo));
+  visorUrls = computed(() => this.visorTipos().map((t) => this.fotos()[t]));
+  fotosCargadas = computed(() => this.visorTipos().length);
+  visorTitulo = computed(() => {
+    const i = this.visorIdx();
+    const p = this.personal();
+    const g = i === null ? null : this.fotosGuia.find((x) => x.tipo === this.visorTipos()[i]);
+    return g ? `${p?.nombre ?? ''} ${p?.apellido ?? ''} — ${this.i18n.t(g.label)}`.trim() : '';
+  });
+  abrirVisor(tipo: FotoTipo) {
+    const i = this.visorTipos().indexOf(tipo);
+    if (i >= 0) this.visorIdx.set(i);
+  }
   // AZ1 — documento firmado (snapshot congelado) que se está viendo.
   docVer = signal<PersonalFirma | null>(null);
 
@@ -220,13 +235,15 @@ export class PersonalExpediente implements OnInit {
     }
   }
 
+  // EI9 — modo de impresión del carnet (hoja carta por omisión).
+  modoImpresion = signal<'carta' | 'cr80' | 'lote'>('carta');
   async imprimirCarnet() {
     const p = this.personal();
     if (!p) return;
     if (this.veto()) return; // ED — no se imprime carnet de una persona vetada
     // CE5 — registra la reimpresión (rastro) y luego imprime.
     try { if (p.carnet_numero) await this.service.registrarReimpresion(p.id); } catch { /* no bloquea */ }
-    void this.carnet()?.imprimir();
+    void this.carnet()?.imprimir(this.modoImpresion());
   }
 
   // CE9 — admin: marcar/desmarcar prueba.

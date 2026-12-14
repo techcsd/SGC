@@ -113,6 +113,7 @@ export class Conduces implements OnInit {
   origenFilter = signal<string>('');      // AP4 — obra ORIGEN
   choferFilter = signal<string>('');
   responsableFilter = signal<string>(''); // AP4 — persona (emisor/chofer/receptor)
+  estadoFilter = signal<string>('');      // EI-H4 — filtro por estado (sugerencia de Raykler 09-dic)
   desde = signal<string>('');
   hasta = signal<string>('');
 
@@ -199,6 +200,7 @@ export class Conduces implements OnInit {
     const origen = this.origenFilter();
     const chofer = this.choferFilter();
     const responsable = this.responsableFilter();
+    const estado = this.estadoFilter();
     const desde = this.desde();
     const hasta = this.hasta();
     return this.rows().filter((r) => {
@@ -206,6 +208,7 @@ export class Conduces implements OnInit {
       if (obra && r.proyecto_id !== obra) return false;
       if (origen && r.origen_proyecto_id !== origen) return false;
       if (chofer && r.conductor !== chofer) return false;
+      if (estado && r.estado !== estado) return false;
       if (
         responsable &&
         r.emisor_id !== responsable &&
@@ -244,6 +247,7 @@ export class Conduces implements OnInit {
       !!this.origenFilter() ||
       !!this.choferFilter() ||
       !!this.responsableFilter() ||
+      !!this.estadoFilter() ||
       !!this.desde() ||
       !!this.hasta(),
   );
@@ -383,6 +387,16 @@ export class Conduces implements OnInit {
     this.currentPage.set(1);
     this.guardarEstado();
   }
+  /** EI-H4 — estados que existen en la lista actual (para no ofrecer opciones vacías). */
+  estadosPresentes = computed(() => {
+    const set = new Set(this.rows().map((r) => r.estado as string));
+    return Object.keys(this.ESTADO_LABELS).filter((k) => set.has(k));
+  });
+  onEstado(value: string) {
+    this.estadoFilter.set(value);
+    this.currentPage.set(1);
+    this.guardarEstado();
+  }
   onResponsable(value: string) {
     this.responsableFilter.set(value);
     this.currentPage.set(1);
@@ -405,6 +419,7 @@ export class Conduces implements OnInit {
     this.origenFilter.set('');
     this.choferFilter.set('');
     this.responsableFilter.set('');
+    this.estadoFilter.set('');
     this.desde.set('');
     this.hasta.set('');
     this.currentPage.set(1);

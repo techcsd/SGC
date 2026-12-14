@@ -1,12 +1,22 @@
 .pob-back { font-size: 13px; color: var(--sgc-text-muted); text-decoration: none; &:hover { text-decoration: underline; } }
 
+// EI8/EI10 — dos columnas: datos + evidencia + firmas a la izquierda; carnet fijo arriba a la derecha.
+// Los drawers (vetar / eliminar) viven FUERA de esta cuadrícula: antes ocupaban celdas y empujaban el carnet.
 .pob-exp {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: minmax(0, 1fr) 340px;
   gap: 16px;
+  align-items: start;
   margin-bottom: 16px;
   @media (max-width: 900px) { grid-template-columns: 1fr; }
 }
+.pob-exp__main { display: flex; flex-direction: column; gap: 16px; min-width: 0; .pob-exp__block { margin-bottom: 0; } }
+.pob-exp__side {
+  position: sticky;
+  top: 16px;
+  @media (max-width: 900px) { position: static; order: 2; }
+}
+.pob-exp__evid-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; h3 { margin: 0 0 12px; } }
 
 .pob-exp__datos { padding: 18px; }
 .pob-exp__head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
@@ -44,16 +54,22 @@
 
 .pob-galeria {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
   gap: 14px;
 }
 .pob-galeria__item {
   margin: 0;
-  img { width: 100%; height: 160px; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); cursor: zoom-in; }
+  img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); display: block; }
   figcaption { font-size: 12px; color: var(--sgc-text-muted); margin-top: 6px; text-align: center; }
 }
+.pob-galeria__btn {
+  display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px;
+  transition: all 0.15s ease;
+  &:hover img { border-color: var(--brand); }
+  &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+}
 .pob-galeria__missing {
-  width: 100%; height: 160px; border-radius: 10px; border: 1px dashed var(--border-strong);
+  width: 100%; aspect-ratio: 3 / 4; border-radius: 10px; border: 1px dashed var(--border-strong);
   display: flex; align-items: center; justify-content: center; color: var(--text-3); font-size: 12px;
 }
 
@@ -110,3 +126,4 @@
   max-width: 440px;
   .sgc-input { width: 100%; margin: 12px 0; }
 }
+.pob-exp__modo { max-width: 240px; }

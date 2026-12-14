@@ -3,11 +3,11 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { envRequerido } from "../_shared/env.ts";
 import { resolverSttConfig, transcribirAudio } from "../_shared/stt.ts";
 import { llamarClaude, extraerJson, MODELO_WA_DEFECTO } from "../_shared/claude.ts";
-import { enviarAlerta } from "../_shared/alertas.ts";
+import { enviarAlerta, enviarResumenPendientes } from "../_shared/alertas.ts";
 import { EXTRACCION_SYSTEM_PROMPT } from "./prompts/extraccion.ts";
 import { construirResumenSystemPrompt } from "./prompts/resumen.ts";
 import {
-  esMensajeBajoSenal, validarHallazgos, validarCierres, presupuestoExcedido, latidoCaido,
+  esMensajeBajoSenal, validarHallazgos, validarCierres, presupuestoExcedido, latidoCaido, clasificarListener, decidirAccionLatido, horaRD,
   visionLimiteAlcanzado, construirPromptExtraccion, type MensajeParaPrompt, type HallazgoAbiertoParaPrompt,
 } from "./logica.ts";
 
@@ -395,48 +395,85 @@ async function handleExtraccion(sb: Any) {
 }
 
 // ── revisar_latido (dead-man del listener) ──────────────────────────────────
-async function alertoRecientementePorHost(sb: Any, host: string): Promise<boolean> {
-  const hace10min = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  const { count } = await sb.from("wa_eventos").select("id", { count: "exact", head: true })
-    .eq("codigo", "listener_latido_caido").eq("detalle->>host", host).gte("creado_en", hace10min);
-  return (count ?? 0) > 0;
-}
-
-async function ultimaAlertaFueDeHostCaido(sb: Any, host: string): Promise<boolean> {
-  const { data } = await sb.from("wa_eventos").select("codigo").eq("detalle->>host", host)
+// EI11 — alertas POR CAMBIO DE ESTADO (lógica pura en logica.ts → decidirAccionLatido): 1 correo al caer,
+// 1 recordatorio cada `recordatorio_latido_horas` (desde las 8 a. m. RD) y 1 correo al volver. Antes: uno cada
+// 10 minutos mientras siguiera caído (~144/día por entorno).
+async function ultimoAvisoDeHost(sb: Any, host: string): Promise<{ codigo: "listener_latido_caido" | "listener_recuperado"; clasificacion?: string | null; en: string } | null> {
+  const { data } = await sb.from("wa_eventos").select("codigo,detalle,creado_en").eq("detalle->>host", host)
     .in("codigo", ["listener_latido_caido", "listener_recuperado"])
     .order("creado_en", { ascending: false }).limit(1).maybeSingle();
-  return data?.codigo === "listener_latido_caido";
+  if (!data) return null;
+  return { codigo: data.codigo, clasificacion: data.detalle?.clasificacion ?? null, en: data.creado_en };
 }
 
+const CAUSA_TEXTO: Record<string, { asunto: string; explicacion: string; pasos: string }> = {
+  necesita_vincular: {
+    asunto: "Compa en WhatsApp necesita volver a vincularse",
+    explicacion: "WhatsApp cerró la sesión del número y nadie lo ha vuelto a vincular, así que Compa no está leyendo los grupos.",
+    pasos: "Entra al SGC › Tecnología › Compa en WhatsApp › Estado: ahí aparece el código para vincular el número (solo Administración/Tecnología).",
+  },
+  sesion_cerrada: {
+    asunto: "WhatsApp cerró la sesión de Compa",
+    explicacion: "WhatsApp desvinculó el dispositivo. Hay que volver a vincular el número.",
+    pasos: "Entra al SGC › Tecnología › Compa en WhatsApp › Estado y sigue los pasos para vincular.",
+  },
+  posible_baneo: {
+    asunto: "Posible bloqueo del número de Compa en WhatsApp",
+    explicacion: "WhatsApp pudo haber restringido el número. Conviene no insistir hasta revisarlo.",
+    pasos: "Revisa Tecnología › Compa en WhatsApp › Estado y avisa a Tecnología antes de volver a vincular.",
+  },
+  sin_conexion: {
+    asunto: "La laptop del listener de WhatsApp no tiene conexión",
+    explicacion: "El equipo que lee WhatsApp no ha dado señal en más de 10 minutos (apagado, dormido o sin internet).",
+    pasos: "Revisa que la laptop esté encendida, enchufada y con internet.",
+  },
+};
+
 async function handleRevisarLatido(sb: Any) {
-  const { data: hosts, error } = await sb.from("wa_listener_estado").select("host,estado,ultimo_latido_en");
+  const { data: hosts, error } = await sb.from("wa_listener_estado").select("*");
   if (error) {
     console.error("[wa-extract] error leyendo wa_listener_estado:", error);
     await logEvento(sb, "alerta", "wa_extract_error", { paso: "revisar_latido", error: String(error.message ?? error).slice(0, 500) });
     return json({ ok: false, error: "No se pudo revisar el latido del listener." }, 500);
   }
+  const { data: cfg } = await sb.from("wa_config").select("recordatorio_latido_horas").eq("id", true).maybeSingle();
+  const recordatorioHoras = Number(cfg?.recordatorio_latido_horas) > 0 ? Number(cfg.recordatorio_latido_horas) : 24;
+  const ahora = Date.now();
+
+  // EI11 — resumen de lo retenido por el tope diario (una vez al día, a partir de las 8 a. m. RD).
+  if (horaRD(ahora) === 8) await enviarResumenPendientes(sb).catch(() => {});
 
   const resultados: Any[] = [];
   for (const h of (hosts ?? []) as Any[]) {
-    const caido = latidoCaido(h.estado, h.ultimo_latido_en);
-    if (caido) {
-      if (!(await alertoRecientementePorHost(sb, h.host))) {
-        await enviarAlerta(sb, {
-          nivel: "alerta",
-          titulo: `WhatsApp listener (${h.host}) sin latido`,
-          detalleHtml: `<p>El listener de WhatsApp (<b>${h.host}</b>) no ha dado señal de vida en más de 10 minutos, o reportó un estado problemático (<b>${h.estado}</b>).</p>`,
-          detalleTexto: `El listener de WhatsApp (${h.host}) no ha dado señal de vida en más de 10 minutos, o reportó estado ${h.estado}.`,
-        }).catch(() => {});
-        await logEvento(sb, "alerta", "listener_latido_caido", { host: h.host, estado: h.estado, ultimo_latido_en: h.ultimo_latido_en });
-      }
-      resultados.push({ host: h.host, caido: true });
-    } else {
-      if (await ultimaAlertaFueDeHostCaido(sb, h.host)) {
-        await logEvento(sb, "info", "listener_recuperado", { host: h.host, estado: h.estado });
-      }
-      resultados.push({ host: h.host, caido: false });
+    if (h.retirado) { resultados.push({ host: h.host, retirado: true }); continue; }
+    const clasificacion = clasificarListener(h.estado, h.ultimo_latido_en, ahora);
+    const ultimo = await ultimoAvisoDeHost(sb, h.host);
+    const accion = decidirAccionLatido({ clasificacion, ultimo, ahoraMs: ahora, recordatorioHoras });
+    if (accion === "alertar" || accion === "recordar") {
+      const t = CAUSA_TEXTO[clasificacion] ?? CAUSA_TEXTO.sin_conexion;
+      const desde = ultimo?.codigo === "listener_latido_caido" ? ultimo.en : new Date(ahora).toISOString();
+      await enviarAlerta(sb, {
+        nivel: "alerta",
+        clave: `listener:${h.host}:${clasificacion}`,
+        titulo: `${accion === "recordar" ? "Sigue así: " : ""}${t.asunto} (${h.host})`,
+        detalleHtml: `<p>${t.explicacion}</p><p>${t.pasos}</p><p><small>Último latido: ${h.ultimo_latido_en ?? "nunca"} · estado reportado: ${h.estado}. Para no llenar tu correo, este aviso no se repite hasta mañana (o hasta que vuelva a funcionar).</small></p>`,
+        detalleTexto: `${t.asunto} (${h.host}). ${t.explicacion}`,
+      }).catch(() => {});
+      await logEvento(sb, "alerta", "listener_latido_caido", { host: h.host, estado: h.estado, clasificacion, tipo: accion, ultimo_latido_en: h.ultimo_latido_en, desde });
+    } else if (accion === "recuperado") {
+      const horasCaido = ultimo ? Math.max(0, Math.round((ahora - new Date(ultimo.en).getTime()) / 36e5)) : 0;
+      await enviarAlerta(sb, {
+        nivel: "alerta",
+        clave: `listener:${h.host}:recuperado`,
+        titulo: `Compa en WhatsApp volvió a funcionar (${h.host})`,
+        detalleHtml: `<p>El listener volvió a dar señal${horasCaido ? ` después de ${horasCaido} h` : ""}. No hace falta hacer nada.</p>`,
+        detalleTexto: `Compa en WhatsApp volvió a funcionar (${h.host}).`,
+      }).catch(() => {});
+      await logEvento(sb, "info", "listener_recuperado", { host: h.host, estado: h.estado, horas_caido: horasCaido });
+      // el código de vinculación ya no sirve
+      await sb.from("wa_vinculacion").delete().eq("host", h.host);
     }
+    resultados.push({ host: h.host, clasificacion, accion });
   }
   return json({ ok: true, hosts: resultados });
 }

@@ -1,0 +1,167 @@
+// EI2 — Personal vetado: filtros en una fila + lista en filas. Solo tokens v2.
+.pob-back { font-size: 13px; color: var(--text-2); text-decoration: none; &:hover { text-decoration: underline; } }
+
+.vet-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  margin-bottom: 16px;
+
+  &__search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 260px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    border-radius: var(--radius-lg);
+    padding: 8px 12px;
+    input.sgc-input {
+      flex: 1;
+      width: auto;
+      border: none;
+      background: none;
+      padding: 0;
+      outline: none;
+      font-size: 13px;
+      &:focus { box-shadow: none; }
+    }
+  }
+  &__x {
+    border: none;
+    background: none;
+    color: var(--text-2);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: var(--radius-sm);
+    &:hover { color: var(--text-3); background: var(--surface); }
+  }
+  &__obra { flex: 0 1 220px; min-width: 160px; }
+}
+
+// Selector segmentado Vigentes / Levantados / Todos
+.vet-seg {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  overflow: hidden;
+  &__btn {
+    border: none;
+    background: none;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-2);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+    &:hover { background: var(--surface-2); }
+    &--on { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+    &:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+  }
+  &__n { font-size: 11.5px; background: var(--surface-3); border-radius: var(--radius-pill); padding: 1px 7px; }
+}
+
+.vet-prueba {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+  padding: 7px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  &::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot-neutral); }
+  &--on { border-color: var(--brand); color: var(--brand); &::before { background: var(--brand); } }
+}
+
+.vet-vacio {
+  padding: 32px;
+  text-align: center;
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  &__title { margin: 0; font-weight: 600; }
+}
+
+.vet-lista { display: grid; gap: 12px; }
+
+.vet-fila {
+  display: grid;
+  grid-template-columns: 40px minmax(150px, 220px) 1fr auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px 16px;
+  &--levantado { opacity: 0.8; }
+  &__quien { display: grid; gap: 2px; min-width: 0; }
+  &__nom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  &__doc { font-size: 12.5px; }
+  &__detalle { display: grid; gap: 6px; min-width: 0; }
+  &__motivo { margin: 0; font-size: 13.5px; overflow-wrap: anywhere; }
+  &__meta { margin: 0; font-size: 12px; }
+  &__obras { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
+  &__acc { align-self: center; }
+}
+
+.vet-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+// Motivo/estado como insignia punto + palabra
+.vet-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 12.5px;
+  font-weight: 600;
+  &__dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dot-danger); }
+  &--off { background: var(--surface-2); color: var(--text-2); .vet-estado__dot { background: var(--dot-neutral); } }
+}
+
+.vet-chip {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  text-decoration: none;
+  transition: all 0.15s ease;
+  &:hover { border-color: var(--brand); color: var(--brand); }
+}
+
+@media (max-width: 900px) {
+  .vet-fila {
+    grid-template-columns: 40px 1fr;
+    &__detalle, &__acc { grid-column: 1 / -1; }
+    &__acc { justify-self: start; }
+  }
+  .vet-filtros__obra { flex: 1 1 100%; }
+}
+@media (max-width: 480px) {
+  .vet-seg { width: 100%; &__btn { flex: 1; justify-content: center; padding: 8px 6px; } }
+}

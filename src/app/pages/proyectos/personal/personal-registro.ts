@@ -15,15 +15,15 @@ import { SignaturePad } from '../../../../shared/ui/signature-pad/signature-pad'
 import { PersonalCarnet } from './personal-carnet';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import {
-  Cargo, PersonalObra, FOTOS_GUIA, FotoTipo,
+  Cargo, PersonalObra, FOTOS_REGISTRO, FOTOS_ENTREGA_CARNET, FotoTipo,
   NACIONALIDADES, TIPOS_DOCUMENTO, NACIONALIDAD_LABEL,
 } from '../../../../shared/models/personal-obra.model';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
-import { VetoPersonalService, esErrorPersonaVetada, motivoDeErrorVeto } from '../../../../shared/services/veto-personal.service';
+import { VetoPersonalService, esErrorPersonaVetada, motivoDeErrorVeto, datosDeErrorVeto, vetoIdDeErrorVeto } from '../../../../shared/services/veto-personal.service';
 import { VetoBloqueoDrawer } from '../../../../shared/components/veto/veto-bloqueo-drawer';
 import { VetoBanner } from '../../../../shared/components/veto/veto-banner';
-import { VetoCategoria, VetoInfo } from '../../../../shared/models/veto-personal.model';
+import { VetoCategoria, VetoInfo, VETO_MOTIVO_EXCEPCION_MIN, vetoCoincideTexto } from '../../../../shared/models/veto-personal.model';
 
 /** AR1 — Wizard de registro de personal: datos → fotos guiadas → firma → carnet → resumen. */
 @Component({
@@ -43,25 +43,69 @@ export class PersonalRegistro implements OnInit {
   private user = inject(UserService);
   private vetoSvc = inject(VetoPersonalService);
 
-  // ED — veto: consulta preventiva al escribir el documento (patrón del aviso CE16) y bloqueo al guardar.
+  // ED/EI5 — veto: consulta preventiva (documento, nombre completo, teléfono) y bloqueo antes de guardar.
   vetoAviso = signal<VetoInfo | null>(null);
   vetoPosible = signal<string[]>([]);
   vetoBloqueo = signal<{ nombre: string; categoria: VetoCategoria | null; motivo: string | null } | null>(null);
+  /** EI5 — el servidor bloqueará este registro: qué dato coincide y con qué veto. */
+  vetoCoincide = signal<{ datos: string[]; vetoId: string | null; nombre: string } | null>(null);
+  readonly vetoCoincideTexto = vetoCoincideTexto;
+  readonly motivoExcepcionMin = VETO_MOTIVO_EXCEPCION_MIN;
+  puedeVetar = computed(() => this.user.puedeVetar());
+  verVeto = signal(false);
+  excepcionAbierta = signal(false);
+  excepcionMotivo = signal('');
+  excepcionBusy = signal(false);
+  excepcionError = signal('');
+  excepcionValida = computed(() => this.excepcionMotivo().trim().length >= VETO_MOTIVO_EXCEPCION_MIN);
+
   async verificarVeto() {
     const v = this.form.getRawValue();
     const num = v.documento_numero?.trim() || null;
-    if (!num && !v.nombre?.trim()) { this.vetoAviso.set(null); this.vetoPosible.set([]); return; }
+    const tel = v.telefono?.trim() || null;
+    const nombreCompleto = `${v.nombre ?? ''} ${v.apellido ?? ''}`.trim();
+    if (!num && !tel && !nombreCompleto) { this.limpiarVeto(); return; }
     try {
-      const r = await this.vetoSvc.consultar(v.tipo_documento ?? 'cedula', num, v.nombre ?? null, v.apellido ?? null, 'registro');
+      const r = await this.vetoSvc.consultar(v.tipo_documento ?? 'cedula', num, v.nombre ?? null, v.apellido ?? null, 'registro', tel, v.proyecto_id ?? null);
       this.vetoAviso.set(r.vetado ? r.veto : null);
-      this.vetoPosible.set(r.vetado ? [] : r.posible_coincidencia.map((c) => c.nombre));
+      this.vetoPosible.set([]);
+      if (r.bloquea) {
+        const c = r.coincidencias?.[0];
+        this.vetoCoincide.set({ datos: r.coincide_por ?? [], vetoId: r.veto?.id ?? c?.veto_id ?? null, nombre: r.veto?.nombre ?? c?.nombre ?? '' });
+      } else {
+        this.vetoCoincide.set(null);
+      }
     } catch { /* sin acceso de lectura: el trigger igual bloquea al guardar */ }
+  }
+  private limpiarVeto() {
+    this.vetoAviso.set(null); this.vetoPosible.set([]); this.vetoCoincide.set(null);
+  }
+  /** EI5 — «Es otra persona»: excepción con motivo, y se vuelve a verificar. */
+  async marcarOtraPersona() {
+    const c = this.vetoCoincide();
+    if (!c?.vetoId || !this.excepcionValida()) return;
+    const v = this.form.getRawValue();
+    this.excepcionBusy.set(true);
+    this.excepcionError.set('');
+    try {
+      await this.vetoSvc.crearExcepcion(c.vetoId, this.excepcionMotivo().trim(), v.tipo_documento ?? 'cedula',
+        v.documento_numero?.trim() || null, v.nombre ?? null, v.apellido ?? null);
+      this.excepcionAbierta.set(false);
+      this.excepcionMotivo.set('');
+      this.vetoBloqueo.set(null);
+      await this.verificarVeto();
+    } catch (e) {
+      this.excepcionError.set(e instanceof Error ? e.message : this.i18n.t('No se pudo guardar la excepción.'));
+    } finally {
+      this.excepcionBusy.set(false);
+    }
   }
   private fb = inject(FormBuilder);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
 
-  readonly fotosGuia = FOTOS_GUIA;
+  readonly fotosGuia = FOTOS_REGISTRO;
+  readonly fotosEntrega = FOTOS_ENTREGA_CARNET;
   readonly nacionalidades = NACIONALIDADES;
   readonly tiposDocumento = TIPOS_DOCUMENTO;
   readonly esAdmin = this.user.hasRole('admin');
@@ -145,7 +189,7 @@ export class PersonalRegistro implements OnInit {
 
   fotosCompletas = computed(() => {
     const prev = this.fotoPreview();
-    return FOTOS_GUIA.every((g) => !!prev[g.tipo]);
+    return FOTOS_REGISTRO.every((g) => !!prev[g.tipo]);
   });
 
   /** EG4 — los selectores de obra/cargo muestran «Cargando…» hasta que llegan los catálogos. */
@@ -312,13 +356,20 @@ export class PersonalRegistro implements OnInit {
         tarifa_hora: v.tarifa_hora != null && Number.isFinite(Number(v.tarifa_hora)) ? Number(v.tarifa_hora) : null,
       };
       const actual = this.personal();
-      // ED — consulta preventiva: una persona vetada no se registra (el trigger lo bloquea igual).
-      if (!actual && payload.documento_numero) {
+      // ED/EI5 — consulta preventiva: una persona vetada (por documento, nombre completo o teléfono) no se registra.
+      if (!actual && (payload.documento_numero || payload.telefono || payload.apellido)) {
         try {
-          const r = await this.vetoSvc.consultar(payload.tipo_documento!, payload.documento_numero, payload.nombre, payload.apellido ?? null, 'registro');
+          const r = await this.vetoSvc.consultar(payload.tipo_documento!, payload.documento_numero ?? null, payload.nombre, payload.apellido ?? null, 'registro', payload.telefono ?? null, payload.proyecto_id ?? null);
+          if (r.bloquea && !(r.vetado && r.veto)) {
+            void this.vetoSvc.registrarIntento(payload.tipo_documento!, payload.documento_numero ?? null, payload.proyecto_id ?? null, 'registro');
+            await this.verificarVeto();
+            this.saving.set(false);
+            return;
+          }
           if (r.vetado && r.veto) {
-            void this.vetoSvc.registrarIntento(payload.tipo_documento!, payload.documento_numero, payload.proyecto_id ?? null, 'registro');
+            void this.vetoSvc.registrarIntento(payload.tipo_documento!, payload.documento_numero ?? null, payload.proyecto_id ?? null, 'registro');
             this.vetoBloqueo.set({ nombre: r.veto.nombre, categoria: r.veto.categoria, motivo: r.veto.motivo });
+            await this.verificarVeto();
             this.saving.set(false);
             return;
           }
@@ -347,6 +398,9 @@ export class PersonalRegistro implements OnInit {
         const v = this.form.getRawValue();
         void this.vetoSvc.registrarIntento(v.tipo_documento ?? 'cedula', v.documento_numero?.trim() || null, v.proyecto_id ?? null, 'registro');
         this.vetoBloqueo.set({ nombre: `${v.nombre ?? ''} ${v.apellido ?? ''}`.trim(), categoria: null, motivo: motivoDeErrorVeto(e) });
+        // EI5 — el servidor dice QUÉ coincidió (sin motivo): se muestra en el banner del formulario.
+        const datos = datosDeErrorVeto(e);
+        if (datos.length) this.vetoCoincide.set({ datos, vetoId: vetoIdDeErrorVeto(e), nombre: `${v.nombre ?? ''} ${v.apellido ?? ''}`.trim() });
         return;
       }
       this.error.set(e instanceof Error ? e.message : 'No se pudieron guardar los datos.');

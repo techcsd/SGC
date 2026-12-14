@@ -1066,8 +1066,8 @@
     },
     {
       "pantalla": "inventario/conduces",
-      "total": 34,
-      "cubiertos": 34,
+      "total": 35,
+      "cubiertos": 35,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1596,8 +1596,8 @@
     },
     {
       "pantalla": "proyectos/personal",
-      "total": 319,
-      "cubiertos": 319,
+      "total": 383,
+      "cubiertos": 383,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -2056,8 +2056,8 @@
     },
     {
       "pantalla": "tecnologia/whatsapp",
-      "total": 185,
-      "cubiertos": 185,
+      "total": 202,
+      "cubiertos": 202,
       "sin": 0,
       "pct": 100,
       "enScope": true,

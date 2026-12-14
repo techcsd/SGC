@@ -3,11 +3,18 @@ import QRCode from 'qrcode';
 import { PersonalObra, NACIONALIDAD_LABEL } from '../../../../shared/models/personal-obra.model';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 
+export type ModoImpresion = 'carta' | 'cr80' | 'lote';
+
+/** Escapa texto de usuario antes de meterlo en el HTML de impresión. */
+function esc(v: string): string {
+  return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 /**
- * AR1/CE3/CE5 — Carnet imprimible del personal de obra.
- * CE3: logo BLANCO sobre la cabecera navy (el negro no se leía).
- * CE5: impresión a tamaño CR80 real (85.60 × 53.98 mm) frente y dorso, con sangrado y
- *   marcas de corte; opción "Hoja A4 con 8" para imprimir en lote; foto 3:4 o iniciales;
+ * AR1/CE3/CE5/EI3b/EI9 — Carnet imprimible del personal de obra.
+ * EI3b: sin banda azul ni logo; solo la parte blanca con foto, datos, número y QR grande.
+ * EI9: impresión en UNA hoja carta (A4 opcional) con frente y dorso a tamaño real CR80 lado a lado y
+ *   línea de corte; modo «impresora de carnets» (2 páginas CR80 exactas) y modo lote (4 pares por hoja).
  *   QR verificable a /verificar/<carnet> (página pública mínima).
  */
 @Component({
@@ -22,8 +29,6 @@ export class PersonalCarnet {
   fotoDataUrl = input<string | null>(null);
   verifyUrl = input<string>('');
 
-  // CE3 — logo blanco (alfa preservado, 2×) para contraste sobre la cabecera navy.
-  readonly logoSrc = 'assets/imgs/logos/csd-no-bg-logo-white.png';
   readonly nacionalidadLabel = NACIONALIDAD_LABEL;
 
   qr = signal<string>('');
@@ -33,7 +38,7 @@ export class PersonalCarnet {
     effect(() => {
       const url = this.verifyUrl();
       if (url) {
-        void QRCode.toDataURL(url, { width: 300, margin: 0 }).then((d) => this.qr.set(d), () => undefined);
+        void QRCode.toDataURL(url, { width: 400, margin: 0 }).then((d) => this.qr.set(d), () => undefined);
       }
     });
   }
@@ -44,116 +49,97 @@ export class PersonalCarnet {
     return (n + a).toUpperCase() || n.toUpperCase() || '?';
   }
 
-  private async toDataUrl(src: string): Promise<string> {
-    try {
-      const res = await fetch(src);
-      const blob = await res.blob();
-      return await new Promise((resolve) => {
-        const r = new FileReader();
-        r.onloadend = () => resolve(typeof r.result === 'string' ? r.result : '');
-        r.readAsDataURL(blob);
-      });
-    } catch {
-      return '';
-    }
-  }
-
-  // ── CSS compartido por impresión individual y en lote (CR80 + sangrado + marcas) ──
-  private estilosCR80(): string {
+  // ── CSS de impresión: carta (normal), CR80 (impresora de carnets) y lote ──
+  private estilos(modo: ModoImpresion, papel: 'letter' | 'A4'): string {
+    const pagina =
+      modo === 'cr80'
+        ? '@page { size: 85.6mm 53.98mm; margin: 0; }'
+        : `@page { size: ${papel === 'A4' ? 'A4' : 'letter'}; margin: 12mm; }`;
     return `
       * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      body { font-family: 'Inter', Arial, Helvetica, sans-serif; background: #e9eef3; }
-      /* CR80 real = 85.60 × 53.98 mm. 2 mm de sangrado por lado → caja de corte interior. */
-      .sheet { display: flex; flex-wrap: wrap; gap: 10mm; padding: 10mm; justify-content: center; }
-      .card-wrap { position: relative; width: 89.6mm; height: 57.98mm; padding: 2mm; } /* bleed box */
-      .crop { position: absolute; width: 3mm; height: 3mm; border-color: #111; }
-      .crop.tl { top: 0; left: 0; border-top: .2mm solid; border-left: .2mm solid; }
-      .crop.tr { top: 0; right: 0; border-top: .2mm solid; border-right: .2mm solid; }
-      .crop.bl { bottom: 0; left: 0; border-bottom: .2mm solid; border-left: .2mm solid; }
-      .crop.br { bottom: 0; right: 0; border-bottom: .2mm solid; border-right: .2mm solid; }
-      .card { width: 85.6mm; height: 53.98mm; background: #fff; border-radius: 3mm; overflow: hidden;
-              display: flex; flex-direction: column; box-shadow: 0 0 0 .1mm #ccc; }
-      .top { background: #1e3a5f; color: #fff; padding: 2.4mm 3mm; display: flex; align-items: center; gap: 2mm; }
-      .top img { height: 6mm; }
-      .top b { font-size: 3mm; letter-spacing: .04em; }
-      .top small { display: block; font-size: 2.1mm; color: #f8b24a; }
-      .body { flex: 1; padding: 2.6mm 3mm; display: flex; gap: 3mm; }
-      .foto { width: 21mm; height: 28mm; border-radius: 1.5mm; object-fit: cover; background: #eef1f4; flex-shrink: 0; }
-      .ini { width: 21mm; height: 28mm; border-radius: 1.5mm; background: #1e3a5f; color: #fff; flex-shrink: 0;
+      body { font-family: 'Inter', Arial, Helvetica, sans-serif; background: #fff; color: #1a1a1a; }
+      ${pagina}
+      .card { position: relative; width: 85.6mm; height: 53.98mm; background: #fff; border-radius: 3mm; overflow: hidden;
+              border: .2mm solid #bbb; break-inside: avoid; page-break-inside: avoid; flex-shrink: 0; }
+      .foto { position: absolute; left: 3.5mm; top: 3.5mm; width: 22mm; height: 29mm; border-radius: 1.5mm; object-fit: cover; background: #eef1f4; }
+      .ini { position: absolute; left: 3.5mm; top: 3.5mm; width: 22mm; height: 29mm; border-radius: 1.5mm; background: #1e3a5f; color: #fff;
              display: flex; align-items: center; justify-content: center; font-size: 10mm; font-weight: 700; }
-      .info { flex: 1; min-width: 0; }
-      .nom { font-size: 3.6mm; font-weight: 700; line-height: 1.15; margin-bottom: 1.4mm; color: #121212; }
+      .info { position: absolute; left: 28.5mm; right: 3.5mm; top: 3.5mm; }
+      .nom { font-size: 3.8mm; font-weight: 700; line-height: 1.15; margin-bottom: 1.4mm; color: #121212; }
       .row { font-size: 2.5mm; margin: .5mm 0; color: #333; }
       .row span { color: #888; }
-      .foot { display: flex; align-items: center; justify-content: space-between; padding: 1.6mm 3mm; border-top: .2mm dashed #ccc; }
-      .num { font-size: 3mm; font-weight: 700; color: #f97316; }
-      .foot small { font-size: 1.9mm; color: #888; }
-      .qr { width: 15mm; height: 15mm; }
-      /* Dorso */
-      .back { justify-content: center; align-items: center; text-align: center; padding: 4mm; flex-direction: column; gap: 2mm; }
+      .numbox { position: absolute; left: 3.5mm; bottom: 4mm; }
+      .num { font-size: 3.2mm; font-weight: 700; color: #f97316; }
+      .numbox small { font-size: 1.9mm; color: #888; }
+      .qr { position: absolute; right: 3.5mm; bottom: 3.5mm; width: 19mm; height: 19mm; }
+      .back { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4mm; gap: 2mm; }
       .back .qrbig { width: 24mm; height: 24mm; }
       .back p { font-size: 2.4mm; color: #333; line-height: 1.3; }
-      .back .legal { font-size: 2.1mm; color: #888; }
-      @page { size: 85.6mm 53.98mm; margin: 0; }
-      @media print { body { background: #fff; } .sheet { gap: 0; padding: 0; } .card-wrap { padding: 0; } .crop { display: none; } }
+      .back .legal { font-size: 2.1mm; color: #777; }
+      .par { display: flex; gap: 6mm; align-items: center; justify-content: center; break-inside: avoid; page-break-inside: avoid; }
+      .par .card { outline: .25mm dashed #999; outline-offset: 1.2mm; }
+      .nota { text-align: center; font-size: 3mm; color: #555; margin-bottom: 8mm; }
+      .lote { display: flex; flex-direction: column; gap: 4mm; align-items: center; }
+      ${modo === 'cr80' ? '.card { border: none; border-radius: 0; } .pagina { page-break-after: always; } .pagina:last-child { page-break-after: auto; }' : ''}
     `;
   }
 
-  private caraFrente(p: PersonalObra, logo: string, foto: string, qr: string): string {
-    const cargo = p.cargo ? `${p.cargo.nombre} · ${p.cargo.codigo}` : '—';
-    const nac = this.nacionalidadLabel[p.nacionalidad] ?? p.nacionalidad;
+  private caraFrente(p: PersonalObra, foto: string, qr: string): string {
+    const cargo = p.cargo ? `${esc(p.cargo.nombre)} · ${esc(p.cargo.codigo)}` : '—';
+    const nac = esc(this.nacionalidadLabel[p.nacionalidad] ?? p.nacionalidad);
     const fotoHtml = foto
       ? `<img class="foto" src="${foto}" alt="">`
-      : `<div class="ini">${this.iniciales(p)}</div>`;
+      : `<div class="ini">${esc(this.iniciales(p))}</div>`;
     return `<div class="card">
-      <div class="top">${logo ? `<img src="${logo}" alt="">` : ''}<div><b>CONSTRUCTORA SD</b><small>CARNET DE PERSONAL DE OBRA</small></div></div>
-      <div class="body">
-        ${fotoHtml}
-        <div class="info">
-          <div class="nom">${p.nombre} ${p.apellido ?? ''}</div>
-          <div class="row"><span>Cargo:</span> ${cargo}</div>
-          <div class="row"><span>Obra:</span> ${p.proyecto?.nombre ?? '—'}</div>
-          <div class="row"><span>Nacionalidad:</span> ${nac}</div>
-          <div class="row"><span>Documento:</span> ${p.documento_numero ?? '—'}</div>
-        </div>
+      ${fotoHtml}
+      <div class="info">
+        <div class="nom">${esc(p.nombre)} ${esc(p.apellido ?? '')}</div>
+        <div class="row"><span>Cargo:</span> ${cargo}</div>
+        <div class="row"><span>Obra:</span> ${esc(p.proyecto?.nombre ?? '—')}</div>
+        <div class="row"><span>Nacionalidad:</span> ${nac}</div>
+        <div class="row"><span>Documento:</span> ${esc(p.documento_numero ?? '—')}</div>
       </div>
-      <div class="foot">
-        <div><div class="num">${p.carnet_numero ?? 'SIN CARNET'}</div><small>Verifica escaneando el código</small></div>
-        ${qr ? `<img class="qr" src="${qr}" alt="QR">` : ''}
-      </div>
+      <div class="numbox"><div class="num">${esc(p.carnet_numero ?? 'SIN CARNET')}</div><small>Verifica escaneando el código</small></div>
+      ${qr ? `<img class="qr" src="${qr}" alt="QR">` : ''}
     </div>`;
   }
 
   private caraDorso(p: PersonalObra, qr: string, telefono: string): string {
+    // EI-H5 — sin teléfono configurado se omite la frase «llama al…» (antes imprimía un relleno).
+    const llama = telefono ? ` Si lo encuentras, llama al ${esc(telefono)}.` : '';
     return `<div class="card back">
       ${qr ? `<img class="qrbig" src="${qr}" alt="QR">` : ''}
-      <p><b>${p.carnet_numero ?? ''}</b></p>
-      <p class="legal">Este carnet es propiedad de Constructora SD. Si lo encuentras, llama al ${telefono}.</p>
+      <p><b>${esc(p.carnet_numero ?? '')}</b></p>
+      <p class="legal">Este carnet es propiedad de Constructora SD.${llama}</p>
       <p class="legal">Válido mientras el portador esté activo en la obra.</p>
     </div>`;
   }
 
-  private wrap(inner: string): string {
-    return `<div class="card-wrap"><span class="crop tl"></span><span class="crop tr"></span><span class="crop bl"></span><span class="crop br"></span>${inner}</div>`;
-  }
-
-  /** CE5 — impresión de UN carnet: frente + dorso a tamaño CR80 con marcas de corte. */
-  async imprimir(telefono = '(809) 000-0000') {
+  /** HTML de impresión (público para probarlo: carta/A4 = 1 hoja; CR80 = 2 páginas exactas). */
+  construirHtmlImpresion(modo: ModoImpresion, foto: string, qr: string, telefono = '', papel: 'letter' | 'A4' = 'letter'): string {
     const p = this.personal();
-    const logo = await this.toDataUrl(this.logoSrc);
-    const foto = this.fotoDataUrl() || '';
-    const qr = this.qr();
-    const win = window.open('', '_blank', 'width=520,height=700');
-    if (!win) return;
-    const html = `<!doctype html><html><head><meta charset="utf-8"><title>Carnet ${p.nombre} ${p.apellido ?? ''}</title>
-      <style>${this.estilosCR80()}</style></head><body>
-      <div class="sheet">
-        ${this.wrap(this.caraFrente(p, logo, foto, qr))}
-        ${this.wrap(this.caraDorso(p, qr, telefono))}
-      </div>
+    const frente = this.caraFrente(p, foto, qr);
+    const dorso = this.caraDorso(p, qr, telefono);
+    const nota = '<p class="nota">Imprimir al 100 %, sin ajustar a la página. Recortar por la línea punteada.</p>';
+    let cuerpo: string;
+    if (modo === 'cr80') {
+      cuerpo = `<div class="pagina">${frente}</div><div class="pagina">${dorso}</div>`;
+    } else if (modo === 'lote') {
+      cuerpo = `${nota}<div class="lote">${Array.from({ length: 4 }, () => `<div class="par">${frente}${dorso}</div>`).join('')}</div>`;
+    } else {
+      cuerpo = `${nota}<div class="par">${frente}${dorso}</div>`;
+    }
+    return `<!doctype html><html><head><meta charset="utf-8"><title>Carnet ${esc(p.nombre)} ${esc(p.apellido ?? '')}</title>
+      <style>${this.estilos(modo, papel)}</style></head><body>${cuerpo}
       <script>window.onload=function(){setTimeout(function(){window.print();},300);};</script>
       </body></html>`;
-    win.document.write(html);
+  }
+
+  /** EI9 — imprime el carnet: hoja carta (por omisión), impresora de carnets CR80 o lote de 4 pares. */
+  async imprimir(modo: ModoImpresion = 'carta', telefono = '') {
+    const win = window.open('', '_blank', 'width=900,height=700');
+    if (!win) return;
+    win.document.write(this.construirHtmlImpresion(modo, this.fotoDataUrl() || '', this.qr(), telefono));
     win.document.close();
   }
 }

@@ -546,3 +546,20 @@ html.motion-reduced .wa__panel { animation: none; }
   .wa__msg-row { flex-wrap: wrap; }
   .wa__msg-texto { width: 100%; order: 10; }
 }
+
+// EI1 — banner global y tarjeta grande de estado del listener
+.wa__banner-listener {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 14px; margin-bottom: 14px;
+  border: 1px solid var(--danger, #c0392b); background: var(--danger-bg, rgba(192, 57, 43, 0.08));
+  border-radius: 10px; font-size: 13.5px;
+}
+.wa__listener--grande { padding: 16px; border-radius: 12px; border: 1px solid var(--border); }
+.wa__listener--mal { border-color: var(--danger, #c0392b); }
+.wa__pasos { margin: 8px 0 0 18px; padding: 0; font-size: 13px; display: grid; gap: 4px; }
+.wa__vincular {
+  display: grid; justify-items: center; gap: 6px; margin: 10px 0; padding: 12px;
+  background: #fff; // tokens-allow-dark — el QR necesita fondo blanco para escanearse
+  border-radius: 10px; width: fit-content;
+}
+.wa__vincular-codigo { font-family: var(--font-mono, monospace); font-size: 20px; letter-spacing: 0.2em; font-weight: 700; color: #111; } // tokens-allow-dark

@@ -61,6 +61,13 @@ export const proyectosRoutes: Routes = [
     title: 'Levantamiento de hoy',
   },
   {
+    // EI3 — Pase de lista con carnet (escáner del ingeniero). Antes del ':id'.
+    path: 'personal/pase-lista',
+    canActivate: [submoduloGuard('proyectos.personal')],
+    loadComponent: () => import('./personal/personal-pase-lista').then((m) => m.PersonalPaseLista),
+    title: 'Pase de lista',
+  },
+  {
     // ED — Vetados (lectura para quien ve personal; levantar = proyectos.vetos operar). Antes del ':id'.
     path: 'personal/vetados',
     canActivate: [submoduloGuard('proyectos.vetos')],

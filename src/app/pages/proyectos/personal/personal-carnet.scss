@@ -1,60 +1,39 @@
-.carnet {
-  // BE5 — carnet imprimible: "papel" fijo (blanco + tinta) en AMBOS temas, con la
-  // banda superior oscura intencional (estilo credencial). No lo invierte el tema
-  // oscuro; imprime igual. // tokens-allow-dark
-  --surface: #ffffff;
-  --text: #1a1a1a;
-  --text-2: #555555;
-  --text-3: #777777;
-  --border: #dddddd;
+// EI3b — carnet CR80 sin banda: "papel" fijo (blanco + tinta) en AMBOS temas, no lo invierte el tema
+// oscuro; imprime igual. // tokens-allow-dark
+// Todas las medidas salen de --u (px por mm) para que la pantalla sea idéntica a la hoja impresa.
+@function mm($n) { @return calc(var(--u) * #{$n}); }
 
-  width: 340px;
+.carnet {
+  --u: 3.9719px; // 340 px / 85.6 mm
+  position: relative;
+  width: mm(85.6);
   max-width: 100%;
+  height: mm(53.98);
   background: #fff;
-  border-radius: 14px;
-  overflow: hidden;
+  color: #1a1a1a;
+  border-radius: mm(3);
   border: 1px solid #ddd;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  overflow: hidden;
 
-  &__top {
-    background: #1a2e44; // tokens-allow-dark — banda oscura de credencial (intencional)
-    color: #fff;
-    padding: 12px 14px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    b { font-size: 13px; letter-spacing: 0.04em; }
-    small { display: block; font-size: 10px; color: var(--accent-hover); }
-  }
-  &__logo { height: 30px; width: auto; }
-
-  &__body { padding: 14px; display: flex; gap: 12px; }
   &__foto {
-    width: 96px;
-    height: 116px;
-    border-radius: 8px;
+    position: absolute; left: mm(3.5); top: mm(3.5);
+    width: mm(22); height: mm(29);
+    border-radius: mm(1.5);
     object-fit: cover;
     background: #f0f0f0;
     border: 1px solid #ddd;
-    &--empty { display: flex; align-items: center; justify-content: center; font-size: 11px; color: #999; }
-    // CE5 — sin foto: iniciales sobre navy (no un cuadro vacío).
+    // sin foto: iniciales (no un cuadro vacío)
     &--ini {
       display: flex; align-items: center; justify-content: center;
-      background: #1e3a5f; color: #fff; font-size: 40px; font-weight: 700; border: none;
+      background: #1e3a5f; color: #fff; font-size: mm(10); font-weight: 700; border: none;
     }
   }
-  &__info { flex: 1; min-width: 0; }
-  &__nom { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
-  &__row { font-size: 12px; margin: 2px 0; span { color: #777; } }
-
-  &__foot {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 14px 14px;
-    border-top: 1px dashed #ddd;
-  }
-  &__num { font-size: 13px; font-weight: 700; color: var(--brand); }
-  &__hint { font-size: 10px; color: #777; }
-  &__qr { width: 74px; height: 74px; }
+  &__info { position: absolute; left: mm(28.5); right: mm(3.5); top: mm(3.5); min-width: 0; }
+  &__nom { font-size: mm(3.8); font-weight: 700; line-height: 1.15; margin-bottom: mm(1.4); }
+  &__row { font-size: mm(2.5); margin: mm(0.5) 0; color: #333; span { color: #777; } }
+  &__num-box { position: absolute; left: mm(3.5); bottom: mm(4); }
+  &__num { font-size: mm(3.2); font-weight: 700; color: #f97316; }
+  &__hint { font-size: mm(1.9); color: #777; }
+  &__qr { position: absolute; right: mm(3.5); bottom: mm(3.5); width: mm(19); height: mm(19); }
 }
