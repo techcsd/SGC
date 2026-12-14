@@ -488,6 +488,11 @@ export class TecWhatsapp implements OnInit, OnDestroy {
   private timerCuenta: ReturnType<typeof setInterval> | null = null;
 
   private async refrescarVinculacion() {
+    // Mientras algún equipo no esté conectado se vuelve a leer su estado: la página no debe quedarse con un «desconectado»
+    // viejo (p. ej. abierta durante un reinicio) y nunca mostrar el QR/código que ya llegó.
+    if (this.listenersActivos().some((l) => l.estado !== 'conectado')) {
+      try { this.waListenerEstados.set(await this.waService.listenerEstado()); } catch { /* se reintenta en 8 s */ }
+    }
     if (!this.puedeVincular() || !this.listenersActivos().some((l) => l.estado === 'esperando_qr')) { this.vinculacion.set(null); return; }
     const v = (await this.waService.vinculacionVigente())[0];
     if (!v) { this.vinculacion.set(null); return; }
