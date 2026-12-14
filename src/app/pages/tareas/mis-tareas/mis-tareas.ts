@@ -46,14 +46,35 @@ export class MisTareas implements OnInit, OnDestroy {
     () => this.tareas().filter((t) => t.estado === 'pendiente' || t.estado === 'en_progreso').length,
   );
 
+  private destroyed = false;
+
   async ngOnInit() {
     await this.load();
+    if (this.destroyed) return;
     // Live-refresh when any of my tasks changes state elsewhere (no manual reload).
-    this.channel = this.tareasService.subscribeTareas(() => void this.load());
+    this.channel = this.tareasService.subscribeTareas(() => void this.recargar());
   }
 
   ngOnDestroy() {
+    this.destroyed = true;
     if (this.channel) void this.tareasService.unsubscribe(this.channel);
+  }
+
+  /** Recarga silenciosa (realtime): sin skeleton y sin borrar la lista si falla. */
+  private async recargar() {
+    const userId = this.userService.profile()?.id;
+    if (!userId) return;
+    try {
+      const lista = await this.tareasService.getAsignadasA(userId);
+      this.tareas.set(lista);
+      const abierta = this.detailTarea();
+      if (abierta) {
+        const nueva = lista.find((t) => t.id === abierta.id);
+        if (nueva) this.detailTarea.set(nueva);
+      }
+    } catch {
+      // error transitorio de una recarga en vivo: se conserva la lista actual
+    }
   }
 
   private async load() {
