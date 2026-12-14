@@ -7479,6 +7479,31 @@
           "d": "Nuevo filtro por estado en la lista de conduces."
         }
       ]
+    },
+    "1.245.1": {
+      "titulo": "Revisar en Odoo: artículos enlazados a productos archivados, y teléfono en la importación de personal",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Revisar en Odoo",
+          "d": "Nueva sección que lista los artículos de SGC enlazados a un producto archivado en Odoo (por eso SGC no puede mostrar su existencia real), con descarga en el Excel para Chai."
+        },
+        {
+          "t": "mejora",
+          "m": "Importar personal",
+          "d": "El Excel acepta una columna opcional TELEFONO; se guarda y se cruza con las personas vetadas, igual que el documento y el nombre."
+        },
+        {
+          "t": "arreglo",
+          "m": "Pase de lista",
+          "d": "Cuando alguien reporta «No es la persona de la foto», el aviso llega también a los responsables de la obra, no solo a quien registró a la persona."
+        },
+        {
+          "t": "arreglo",
+          "m": "Requisiciones",
+          "d": "El artículo «CUBETA de DESMOLDANTE PREMIUM» se unió con «TANQUE DESMOLDANTE PREMIUM» para que muestre la existencia real de Odoo; la búsqueda por el nombre anterior sigue funcionando."
+        }
+      ]
     }
   }
 }
