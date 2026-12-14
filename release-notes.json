@@ -7504,6 +7504,21 @@
           "d": "El artículo «CUBETA de DESMOLDANTE PREMIUM» se unió con «TANQUE DESMOLDANTE PREMIUM» para que muestre la existencia real de Odoo; la búsqueda por el nombre anterior sigue funcionando."
         }
       ]
+    },
+    "1.245.2": {
+      "titulo": "Compa en WhatsApp: la pestaña Estado muestra el código de vinculación al instante",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Compa en WhatsApp",
+          "d": "La pestaña Estado ya no se queda con un estado viejo: si se abría mientras el equipo se reiniciaba, nunca mostraba el QR ni el código de 8 letras. Ahora se actualiza sola hasta que el equipo conecta."
+        },
+        {
+          "t": "mejora",
+          "m": "Idioma",
+          "d": "Revisión del Kreyòl de las pantallas nuevas (pase de lista, vetados, carnet, Revisar en Odoo) con los mismos términos del resto de la app."
+        }
+      ]
     }
   }
 }
