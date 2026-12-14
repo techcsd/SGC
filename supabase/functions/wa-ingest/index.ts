@@ -481,7 +481,8 @@ async function handleEvento(sb: Any, body: Any) {
   // EI1 — código de vinculación: efímero (60 s), solo en wa_vinculacion; NUNCA en wa_eventos ni en correos.
   if (codigo === "codigo_vinculacion") {
     const host = String(body?.host ?? detalle?.host ?? "default");
-    const venceMs = Math.min(Math.max(Number(detalle?.vence_en_s) || 60, 10), 120) * 1000;
+    // QR ~60 s; el código de emparejamiento de 8 letras dura ~3 min (tope 180 s).
+    const venceMs = Math.min(Math.max(Number(detalle?.vence_en_s) || 60, 10), 180) * 1000;
     await sb.from("wa_vinculacion").upsert({
       host,
       qr: typeof detalle?.qr === "string" ? detalle.qr.slice(0, 4000) : null,

@@ -3,6 +3,18 @@
   "pctHt": 100,
   "filas": [
     {
+      "pantalla": "inventario/revision-odoo",
+      "total": 19,
+      "cubiertos": 18,
+      "sin": 1,
+      "pct": 95,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": [
+        "· Odoo"
+      ]
+    },
+    {
       "pantalla": "tecnologia/odoo-conciliacion",
       "total": 59,
       "cubiertos": 58,
@@ -1252,16 +1264,6 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
-      "faltantes": []
-    },
-    {
-      "pantalla": "inventario/revision-odoo",
-      "total": 15,
-      "cubiertos": 15,
-      "sin": 0,
-      "pct": 100,
-      "enScope": true,
-      "enforce": false,
       "faltantes": []
     },
     {

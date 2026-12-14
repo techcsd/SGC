@@ -59,6 +59,7 @@ export interface ImportPersonalRow {
   nacionalidad: string;
   tipo_documento: string;
   documento_numero: string | null;
+  telefono?: string | null; // EI3c — opcional
   cargo_id: string | null;
   cuadrilla?: string | null; // AV4 — eje TECNICO
   // CG2 — texto crudo del cargo (TECNICO/OCUPACION): el servidor resuelve/aprende si cargo_id viene null.
