@@ -58,6 +58,8 @@ export class RequisicionItemsMapper {
   categorias = input<Categoria[]>([]);
   /** Stock disponible por articulo_id en el almacén elegido (para decidir despacho vs compra). */
   stock = input<Record<string, number>>({});
+  /** EI12 — texto «N en otro almacén» cuando el almacén elegido no tiene existencia. */
+  hayEnOtros = input<(articuloId: string | null) => string | null>(() => null);
   /** DB9 — avance por renglón (solicitado/despachado/cubierto/pendiente). Cuando está,
    *  la cantidad se siembra con el PENDIENTE real (el pedido menos lo despachado y lo
    *  cubierto por material llegado a la obra), no con el solicitado — era la causa del

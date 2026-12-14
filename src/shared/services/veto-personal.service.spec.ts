@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, it, expect, vi } from 'vitest';
-import { VetoPersonalService, esErrorPersonaVetada, motivoDeErrorVeto } from './veto-personal.service';
+import { VetoPersonalService, esErrorPersonaVetada, motivoDeErrorVeto, datosDeErrorVeto, vetoIdDeErrorVeto } from './veto-personal.service';
 import { SupabaseService } from '../../app/core/services/supabase.service';
-import { VETO_CATEGORIAS, VETO_MOTIVO_MIN, vetoCategoriaLabel } from '../models/veto-personal.model';
+import { VETO_CATEGORIAS, VETO_MOTIVO_MIN, vetoCategoriaLabel, vetoCoincideTexto } from '../models/veto-personal.model';
 
 function crear(rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: unknown }>) {
   TestBed.configureTestingModule({
@@ -63,5 +63,35 @@ describe('ED — VetoPersonalService', () => {
     await svc.listar('vigente', null, '  juan ');
     expect(rpc).toHaveBeenCalledWith('personal_obra_veto_consultar_lote', { p_rows: [{ tipo_documento: 'cedula', documento_numero: '001' }], p_proyecto_id: 'o1' });
     expect(rpc).toHaveBeenCalledWith('personal_obra_vetos_listar', { p_estado: 'vigente', p_proyecto_id: null, p_buscar: 'juan' });
+  });
+});
+
+describe('EI5 — coincidencias del veto', () => {
+  it('el trigger dice QUÉ dato coincidió (coincide:...) y no se confunde con un motivo', () => {
+    const err = { message: 'persona_vetada', details: 'coincide:nombre,telefono', hint: 'veto-123' };
+    expect(datosDeErrorVeto(err)).toEqual(['nombre', 'telefono']);
+    expect(motivoDeErrorVeto(err)).toBeNull();
+    expect(vetoIdDeErrorVeto(err)).toBe('veto-123');
+    expect(datosDeErrorVeto({ details: 'un motivo cualquiera' })).toEqual([]);
+  });
+
+  it('vetoCoincideTexto junta documento/dígitos y traduce a lenguaje de persona', () => {
+    expect(vetoCoincideTexto(['documento', 'documento_digitos', 'nombre'])).toBe('documento, nombre completo');
+    expect(vetoCoincideTexto(['telefono'])).toBe('teléfono');
+    expect(vetoCoincideTexto(null)).toBe('');
+  });
+
+  it('consultar manda teléfono y obra; crearExcepcion llama al RPC con el veto y el motivo', async () => {
+    const rpc = vi.fn(async () => ({ data: 'exc-1', error: null }));
+    const svc = crear(rpc);
+    await svc.consultar('cedula', '001', 'Ana', 'Pérez', 'registro', '809-555-0100', 'o1');
+    expect(rpc).toHaveBeenCalledWith('personal_obra_veto_consultar', {
+      p_tipo: 'cedula', p_numero: '001', p_nombre: 'Ana', p_apellido: 'Pérez', p_contexto: 'registro', p_telefono: '809-555-0100', p_proyecto_id: 'o1',
+    });
+    const id = await svc.crearExcepcion('v1', 'es un homónimo verificado', 'cedula', '002', 'Ana', 'Pérez');
+    expect(id).toBe('exc-1');
+    expect(rpc).toHaveBeenCalledWith('personal_obra_veto_excepcion_crear', {
+      p_veto_id: 'v1', p_motivo: 'es un homónimo verificado', p_tipo: 'cedula', p_numero: '002', p_nombre: 'Ana', p_apellido: 'Pérez',
+    });
   });
 });

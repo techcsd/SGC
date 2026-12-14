@@ -123,3 +123,25 @@
   &__slot-label { font-size: 13px; font-weight: 600; color: var(--text-1); }
   &__slot-ayuda { font-size: 11.5px; color: var(--text-3); }
 }
+
+// EI7 — bloque «Entrega del carnet» del paso Resumen
+.pob-entrega {
+  margin-top: 18px;
+  text-align: left;
+  h3 { font-size: 14px; margin: 0 0 10px; }
+}
+
+// EI5 — bloqueo por coincidencia con un veto
+.pob-veto-bloqueo {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--dot-danger, var(--danger));
+  border-radius: var(--radius-lg, 12px);
+  background: var(--danger-bg);
+  &__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  &__coincide { margin: 0; font-size: 13.5px; }
+  &__acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  &__exc { display: grid; gap: 6px; label { font-size: 12.5px; font-weight: 600; } }
+}

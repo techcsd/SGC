@@ -16,6 +16,8 @@ export const VETO_CATEGORIAS: { value: VetoCategoria; label: string }[] = [
 ];
 
 export const VETO_MOTIVO_MIN = 15;
+/** EI5 — mínimo del motivo de «Es otra persona». */
+export const VETO_MOTIVO_EXCEPCION_MIN = 10;
 /** Código estable que devuelven el trigger (mensaje) y los importadores (campo `codigo`). */
 export const PERSONA_VETADA = 'persona_vetada';
 
@@ -33,10 +35,34 @@ export interface VetoInfo {
   vetado_at: string;
 }
 
+/** EI5 — dato que identifica a la persona y coincidió con un veto vigente. */
+export type VetoDatoCoincide = 'documento' | 'documento_digitos' | 'nombre' | 'telefono';
+
+export const VETO_DATO_LABEL: Record<VetoDatoCoincide, string> = {
+  documento: 'documento',
+  documento_digitos: 'documento',
+  nombre: 'nombre completo',
+  telefono: 'teléfono',
+};
+
+/** «nombre completo, documento» a partir de los datos que coincidieron (sin repetidos). */
+export function vetoCoincideTexto(datos: readonly string[] | null | undefined): string {
+  const out: string[] = [];
+  for (const d of datos ?? []) {
+    const l = VETO_DATO_LABEL[d as VetoDatoCoincide] ?? d;
+    if (!out.includes(l)) out.push(l);
+  }
+  return out.join(', ');
+}
+
 export interface VetoConsulta {
   vetado: boolean;
   veto: VetoInfo | null;
   posible_coincidencia: { veto_id: string; nombre: string; categoria: VetoCategoria; tiene_documento: boolean }[];
+  /** EI5 — true si el servidor bloqueará el registro (documento, nombre completo o teléfono coinciden). */
+  bloquea?: boolean;
+  coincide_por?: VetoDatoCoincide[];
+  coincidencias?: { veto_id: string; nombre: string; categoria: VetoCategoria; dato: VetoDatoCoincide }[];
 }
 
 /** Persona vetada registrada (activa) en una obra. */
@@ -63,6 +89,7 @@ export interface VetoListado {
   motivo: string;
   estado: 'vigente' | 'levantado';
   vetado_at: string;
+  es_prueba?: boolean;
   vetado_por_nombre: string | null;
   levantado_at: string | null;
   levantado_motivo: string | null;

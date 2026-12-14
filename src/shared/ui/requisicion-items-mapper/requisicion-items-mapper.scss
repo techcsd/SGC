@@ -94,3 +94,6 @@
 
   &:hover { background: var(--sgc-surface-2, rgba(0, 0, 0, 0.03)); }
 }
+
+// EI12 — pista «hay en otros almacenes»
+.req-map-row__stock--otros { color: var(--sgc-text-muted); font-size: 12px; }

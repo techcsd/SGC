@@ -409,6 +409,17 @@ select.sgc-select {
   &::placeholder { color: var(--sgc-text-muted); }
 }
 textarea.sgc-input { min-height: 84px; resize: vertical; line-height: 1.5; }
+
+// EI4 — barra de búsqueda «píldora»: el contenedor (no el input, que va con outline:none)
+// muestra el foco, para que quien hace clic vea que ya está escribiendo ahí.
+// Se aplica a `.sgc-search-pill` y a cualquier contenedor `*__search` que envuelva un input.
+.sgc-search-pill:focus-within,
+[class$="__search"]:not(input):focus-within {
+  border-color: var(--brand);
+  box-shadow: var(--focus-ring);
+}
+.sgc-search-pill { transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+
 .sgc-input--sm, select.sgc-select.sgc-select--sm { padding-top: 7px; padding-bottom: 7px; font-size: 13px; }
 
 // ── Print ─────────────────────────────────────────────────

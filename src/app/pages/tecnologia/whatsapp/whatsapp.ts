@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import QRCode from 'qrcode';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -112,10 +113,10 @@ const SEGUIMIENTO_TONO: Record<WaSeguimiento, 'success' | 'info' | 'warning' | '
 
 const LISTENER_ESTADO_LABEL: Record<WaListenerEstado['estado'], string> = {
   conectado: 'Conectado',
-  esperando_qr: 'Esperando QR',
-  desconectado: 'Desconectado',
+  esperando_qr: 'Necesita vincular',
+  desconectado: 'Sin conexión',
   sesion_cerrada: 'Sesión cerrada',
-  posible_baneo: 'Posible baneo',
+  posible_baneo: 'Posible bloqueo',
 };
 
 /** Icono (AW12 — SVG, nunca emoji) por tipo de mensaje; usado como chip de
@@ -189,7 +190,7 @@ const ESTADO_TONO: Record<WhatsappMensajeEstado, 'success' | 'info' | 'warning' 
   styleUrl: './whatsapp.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class TecWhatsapp implements OnInit {
+export class TecWhatsapp implements OnInit, OnDestroy {
   private service = inject(WhatsappCompaService);
   private waService = inject(WaGruposService);
   private proyectosService = inject(ProyectosService);
@@ -468,6 +469,55 @@ export class TecWhatsapp implements OnInit {
 
   // DB2 — heartbeat del listener externo, eventos, uso de IA y config (grupos).
   waListenerEstados = signal<WaListenerEstado[]>([]);
+
+  // EI1/EI11 — tarjetas de estado honestas por equipo (sin retirados) y banner global.
+  listenersActivos = computed(() => this.waListenerEstados().filter((l) => !l.retirado));
+  listenerProblema = computed(() => this.listenersActivos().find((l) => this.listenerSalud(l) !== 'success') ?? null);
+  /** EI1 — «desde hace N días/horas» en lenguaje simple. */
+  desdeHace(l: WaListenerEstado): string {
+    const desde = new Date(l.estado_desde ?? l.ultimo_latido_en).getTime();
+    const h = Math.max(0, Math.round((Date.now() - desde) / 3600000));
+    if (h < 1) return this.i18n.t('hace menos de 1 hora');
+    if (h < 48) return this.i18n.t('hace {n} h', { n: h });
+    return this.i18n.t('hace {n} días', { n: Math.round(h / 24) });
+  }
+  puedeVincular = computed(() => this.users.hasRole('admin') || this.users.esTecnologia());
+  vinculacion = signal<{ host: string; qrImg: string; codigo: string | null; venceMs: number } | null>(null);
+  vinculacionSeg = signal(0);
+  private timerVinculacion: ReturnType<typeof setInterval> | null = null;
+  private timerCuenta: ReturnType<typeof setInterval> | null = null;
+
+  private async refrescarVinculacion() {
+    if (!this.puedeVincular() || !this.listenersActivos().some((l) => l.estado === 'esperando_qr')) { this.vinculacion.set(null); return; }
+    const v = (await this.waService.vinculacionVigente())[0];
+    if (!v) { this.vinculacion.set(null); return; }
+    const qrImg = v.qr ? await QRCode.toDataURL(v.qr, { width: 240, margin: 1 }).catch(() => '') : '';
+    this.vinculacion.set({ host: v.host, qrImg, codigo: v.codigo, venceMs: new Date(v.vence_en).getTime() });
+  }
+  private iniciarVinculacion() {
+    if (this.timerVinculacion) return;
+    void this.refrescarVinculacion();
+    this.timerVinculacion = setInterval(() => void this.refrescarVinculacion(), 8000);
+    this.timerCuenta = setInterval(() => {
+      const v = this.vinculacion();
+      this.vinculacionSeg.set(v ? Math.max(0, Math.round((v.venceMs - Date.now()) / 1000)) : 0);
+      if (v && v.venceMs <= Date.now()) this.vinculacion.set(null);
+    }, 1000);
+  }
+  ngOnDestroy() {
+    if (this.timerVinculacion) clearInterval(this.timerVinculacion);
+    if (this.timerCuenta) clearInterval(this.timerCuenta);
+  }
+  async retirarEquipo(l: WaListenerEstado) {
+    if (!confirm(this.i18n.t('¿Retirar el equipo {host}? Dejará de enviar alertas.', { host: l.host }))) return;
+    try {
+      await this.waService.retirarListener(l.host);
+      this.waListenerEstados.update((a) => a.map((x) => (x.host === l.host ? { ...x, retirado: true } : x)));
+      this.toast.success(this.i18n.t('Equipo retirado'));
+    } catch {
+      this.toast.error(this.i18n.t('No se pudo retirar el equipo'));
+    }
+  }
   waEventos = signal<WaEvento[]>([]);
   waUsoIaDiario = signal<WaUsoIaDia[]>([]);
   waConfig = signal<WaConfig | null>(null);
@@ -537,6 +587,7 @@ export class TecWhatsapp implements OnInit {
       this.estadoEdge.set(edge);
       this.estadoResumen.set(resumen);
       this.waListenerEstados.set(listeners);
+      this.iniciarVinculacion();
       this.waEventos.set(eventos);
       this.waUsoIaDiario.set(usoIa);
       this.waConfig.set(config);

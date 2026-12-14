@@ -33,10 +33,10 @@
       </label>
       <label class="pob-rapido__slot" [class.pob-rapido__slot--ok]="fotoPersonaPreview()">
         <input type="file" accept="image/*" capture="environment" hidden (change)="onFotoRapida('persona', $event)" />
-        @if (fotoPersonaPreview()) { <img [src]="fotoPersonaPreview()" alt="{{ 'Persona con documento' | t }}" /> } @else {
+        @if (fotoPersonaPreview()) { <img [src]="fotoPersonaPreview()" alt="{{ 'Persona con su cédula' | t }}" /> } @else {
           <app-icon name="upload" [size]="22" />
         }
-        <span class="pob-rapido__slot-label">{{ '2 · Persona con el documento' | t }}</span>
+        <span class="pob-rapido__slot-label">{{ '2 · Persona con su cédula' | t }}</span>
         <span class="pob-rapido__slot-ayuda">{{ 'Documento junto a la cara, rostro visible' | t }}</span>
       </label>
     </div>
@@ -87,11 +87,11 @@
     <div class="form-row">
       <div class="sgc-field">
         <label for="nombre">{{ 'Nombre *' | t }}</label>
-        <input id="nombre" class="sgc-input" formControlName="nombre" />
+        <input id="nombre" class="sgc-input" formControlName="nombre" (blur)="verificarVeto()" />
       </div>
       <div class="sgc-field">
         <label for="apellido">{{ 'Apellido' | t }}</label>
-        <input id="apellido" class="sgc-input" formControlName="apellido" />
+        <input id="apellido" class="sgc-input" formControlName="apellido" (blur)="verificarVeto()" />
       </div>
     </div>
     <div class="form-row">
@@ -115,7 +115,7 @@
     <div class="form-row">
       <div class="sgc-field">
         <label for="tel">{{ 'Teléfono' | t }}</label>
-        <input id="tel" class="sgc-input" formControlName="telefono" />
+        <input id="tel" class="sgc-input" formControlName="telefono" (blur)="verificarVeto()" />
       </div>
       <div class="sgc-field sgc-field--grow">
         <label for="dom">{{ 'Domicilio' | t }}</label>
@@ -132,14 +132,34 @@
         <input id="notas" class="sgc-input" formControlName="notas" />
       </div>
     </div>
-    <!-- ED — veto: aviso preventivo -->
-    @if (vetoAviso(); as v) {
-      <app-veto-banner [categoria]="v.categoria" [motivo]="v.motivo" [vetadoPor]="v.vetado_por_nombre" [vetadoAt]="v.vetado_at" [titulo]="v.nombre" />
-    } @else if (vetoPosible().length > 0) {
-      <div class="pob-form__dup" role="alert">
-        <strong>{{ 'Posible coincidencia con una persona vetada (mismo nombre, sin documento que lo confirme):' | t }}</strong>
-        <ul>@for (n of vetoPosible(); track n) { <li>{{ n }}</li> }</ul>
-        <p class="text-muted">{{ 'Verifica con Legal o Recursos Humanos antes de registrarla.' | t }}</p>
+    <!-- ED/EI5 — veto: bloqueo preventivo por documento, nombre completo o teléfono -->
+    @if (vetoCoincide(); as c) {
+      <div class="pob-veto-bloqueo" role="alert">
+        <div class="pob-veto-bloqueo__head">
+          <span class="sgc-badge sgc-badge--danger">{{ 'BLOQUEADO' | t }}</span>
+          <strong>{{ 'Registro bloqueado: coincide con una persona vetada' | t }}</strong>
+        </div>
+        <p class="pob-veto-bloqueo__coincide">{{ 'Coincide' | t }}: <b>{{ vetoCoincideTexto(c.datos) }}</b>@if (c.nombre) { · {{ c.nombre }} }</p>
+        <div class="pob-veto-bloqueo__acts">
+          @if (vetoAviso()) {
+            <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="verVeto.set(!verVeto())">{{ 'Ver el veto' | t }}</button>
+          }
+          @if (puedeVetar() && c.vetoId) {
+            <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="excepcionAbierta.set(!excepcionAbierta())">{{ 'Es otra persona (con motivo)' | t }}</button>
+          }
+        </div>
+        @if (verVeto() && vetoAviso(); as v) {
+          <app-veto-banner [categoria]="v.categoria" [motivo]="v.motivo" [vetadoPor]="v.vetado_por_nombre" [vetadoAt]="v.vetado_at" [titulo]="v.nombre" />
+        }
+        @if (excepcionAbierta()) {
+          <div class="pob-veto-bloqueo__exc">
+            <label for="exc-motivo">{{ 'Motivo (mínimo 10 caracteres)' | t }}</label>
+            <textarea id="exc-motivo" class="sgc-input" rows="2" [ngModel]="excepcionMotivo()" (ngModelChange)="excepcionMotivo.set($event)" [ngModelOptions]="{ standalone: true }"></textarea>
+            @if (excepcionError()) { <p class="page-error" role="alert">{{ excepcionError() }}</p> }
+            <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="!excepcionValida() || excepcionBusy()" (click)="marcarOtraPersona()">{{ 'Confirmar: es otra persona' | t }}</button>
+          </div>
+        }
+        <p class="text-muted">{{ 'Si crees que es un error, contacta a Legal o a Recursos Humanos.' | t }}</p>
       </div>
     }
     <!-- CE16 — aviso de posible duplicado por documento -->
@@ -157,7 +177,7 @@
       </div>
     }
     <div class="pob-form__foot">
-      <button type="submit" class="sgc-btn sgc-btn--primary" [disabled]="saving()">
+      <button type="submit" class="sgc-btn sgc-btn--primary" [disabled]="saving() || (vetoCoincide() !== null && !personal())">
         {{ saving() ? 'Guardando…' : 'Guardar y continuar' }}
       </button>
     </div>
@@ -168,7 +188,7 @@
 @if (paso() === 2) {
   <section class="sgc-card pob-form">
     <p class="pob-form__hint">
-      {{ 'Captura las 5 fotos de evidencia.' | t }}
+      {{ 'Captura las 3 fotos de evidencia.' | t }}
       @if (esAdmin) { {{ 'Como administrador puedes elegir de la galería.' | t }} } @else { {{ 'Se toman con la cámara.' | t }} }
     </p>
     <div class="pob-fotos">
@@ -314,6 +334,34 @@
       <!-- BN6 — el carnet vive dentro del expediente; mostrarlo aquí para que no haya que adivinarlo. -->
       @if (p.carnet_numero) {
         <app-personal-carnet [personal]="p" [fotoDataUrl]="personaDataUrl()" [verifyUrl]="verifyUrl" />
+      }
+      <!-- EI7 — entrega del carnet: estas 2 fotos solo tienen sentido con el carnet ya emitido (opcional) -->
+      @if (p.carnet_numero) {
+        <div class="pob-entrega">
+          <h3>{{ 'Entrega del carnet (opcional)' | t }}</h3>
+          <div class="pob-fotos">
+            @for (g of fotosEntrega; track g.tipo) {
+              <div class="pob-foto" [class.is-done]="fotoPreview()[g.tipo]">
+                <div class="pob-foto__prev">
+                  @if (fotoPreview()[g.tipo]; as url) { <img [src]="url" [alt]="i18n.t(g.label)" /> }
+                  @else { <span class="pob-foto__ph"><app-icon name="camera" [size]="28" /></span> }
+                </div>
+                <div class="pob-foto__meta">
+                  <strong>{{ g.label | t }}</strong>
+                  <small>{{ g.ayuda | t }}</small>
+                </div>
+                <label class="sgc-btn sgc-btn--secondary pob-foto__btn">
+                  {{ (fotoPreview()[g.tipo] ? 'Reemplazar' : 'Tomar foto') | t }}
+                  @if (esAdmin) {
+                    <input type="file" accept="image/*" hidden (change)="onFoto(g.tipo, $event)" [disabled]="subiendo()" />
+                  } @else {
+                    <input type="file" accept="image/*" capture="environment" hidden (change)="onFoto(g.tipo, $event)" [disabled]="subiendo()" />
+                  }
+                </label>
+              </div>
+            }
+          </div>
+        </div>
       }
       <div class="pob-form__foot pob-form__foot--split">
         @if (p.carnet_numero) {

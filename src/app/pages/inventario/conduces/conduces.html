@@ -86,6 +86,15 @@
     </select>
   </div>
 
+  <div class="sgc-field filters-bar__select">
+    <select [value]="estadoFilter()" (change)="onEstado($any($event.target).value)" aria-label="{{ 'Filtrar por estado' | t }}">
+      <option value="">{{ 'Todos los estados' | t }}</option>
+      @for (e of estadosPresentes(); track e) {
+        <option [value]="e">{{ $any(ESTADO_LABELS)[e] | t }}</option>
+      }
+    </select>
+  </div>
+
   <div class="sgc-field">
     <input type="date" [value]="desde()" (change)="onDesde($any($event.target).value)" aria-label="{{ 'Desde' | t }}" title="{{ 'Desde' | t }}" />
   </div>

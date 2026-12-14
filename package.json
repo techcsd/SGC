@@ -1,6 +1,6 @@
 {
   "name": "sgc",
-  "version": "1.244.2",
+  "version": "1.245.0",
   "scripts": {
     "ng": "ng",
     "gen-version": "node scripts/gen-version.mjs",
@@ -51,6 +51,7 @@
     "dompurify": "^3.4.15",
     "heic2any": "^0.0.4",
     "highlight.js": "^11.12.0",
+    "jsqr": "^1.4.0",
     "jszip": "^3.10.2",
     "mammoth": "^1.12.0",
     "marked": "^18.0.13",

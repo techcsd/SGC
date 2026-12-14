@@ -1,32 +1,22 @@
 @if (personal(); as p) {
+  <!-- EI3b — carnet sin la banda azul: solo la parte blanca con foto, datos y QR grande -->
   <div class="carnet">
-    <div class="carnet__top">
-      <img [src]="logoSrc" alt="Constructora SD" class="carnet__logo" />
-      <div>
-        <b>CONSTRUCTORA SD</b>
-        <small>{{ 'CARNET DE PERSONAL DE OBRA' | t }}</small>
-      </div>
+    @if (fotoDataUrl()) {
+      <img class="carnet__foto" [src]="fotoDataUrl()" alt="{{ 'Foto' | t }}" />
+    } @else {
+      <div class="carnet__foto carnet__foto--ini">{{ iniciales(p) }}</div>
+    }
+    <div class="carnet__info">
+      <div class="carnet__nom">{{ p.nombre }} {{ p.apellido }}</div>
+      <div class="carnet__row"><span>{{ 'Cargo:' | t }}</span> {{ p.cargo ? p.cargo.nombre + ' · ' + p.cargo.codigo : '—' }}</div>
+      <div class="carnet__row"><span>{{ 'Obra:' | t }}</span> {{ p.proyecto?.nombre ?? '—' }}</div>
+      <div class="carnet__row"><span>{{ 'Nacionalidad:' | t }}</span> {{ (nacionalidadLabel[p.nacionalidad] ?? p.nacionalidad) | t }}</div>
+      <div class="carnet__row"><span>{{ 'Documento:' | t }}</span> {{ p.documento_numero ?? '—' }}</div>
     </div>
-    <div class="carnet__body">
-      @if (fotoDataUrl()) {
-        <img class="carnet__foto" [src]="fotoDataUrl()" alt="{{ 'Foto' | t }}" />
-      } @else {
-        <div class="carnet__foto carnet__foto--ini">{{ iniciales(p) }}</div>
-      }
-      <div class="carnet__info">
-        <div class="carnet__nom">{{ p.nombre }} {{ p.apellido }}</div>
-        <div class="carnet__row"><span>{{ 'Cargo:' | t }}</span> {{ p.cargo ? p.cargo.nombre + ' · ' + p.cargo.codigo : '—' }}</div>
-        <div class="carnet__row"><span>{{ 'Obra:' | t }}</span> {{ p.proyecto?.nombre ?? '—' }}</div>
-        <div class="carnet__row"><span>{{ 'Nacionalidad:' | t }}</span> {{ (nacionalidadLabel[p.nacionalidad] ?? p.nacionalidad) | t }}</div>
-        <div class="carnet__row"><span>{{ 'Documento:' | t }}</span> {{ p.documento_numero ?? '—' }}</div>
-      </div>
+    <div class="carnet__num-box">
+      <div class="carnet__num">{{ p.carnet_numero ?? ('SIN CARNET' | t) }}</div>
+      <div class="carnet__hint">{{ 'Verifica escaneando el código' | t }}</div>
     </div>
-    <div class="carnet__foot">
-      <div>
-        <div class="carnet__num">{{ p.carnet_numero ?? ('SIN CARNET' | t) }}</div>
-        <div class="carnet__hint">{{ 'Verifica escaneando el código' | t }}</div>
-      </div>
-      @if (qr()) { <img class="carnet__qr" [src]="qr()" alt="{{ 'Código QR de verificación' | t }}" /> }
-    </div>
+    @if (qr()) { <img class="carnet__qr" [src]="qr()" alt="{{ 'Código QR de verificación' | t }}" /> }
   </div>
 }

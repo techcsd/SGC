@@ -389,6 +389,19 @@ export class Requisiciones implements OnInit {
     }
   }
 
+  /** EI12 — «0 aquí» no es «no hay»: dice dónde SÍ hay existencia de ese artículo (otros almacenes ya cargados). */
+  hayEnOtros = (articuloId: string | null): string | null => {
+    if (!articuloId) return null;
+    const actual = this.bodegaId();
+    const partes: string[] = [];
+    for (const b of this.bodegasDespacho()) {
+      if (b.id === actual) continue;
+      const q = this.stockCache()[b.id]?.[articuloId] ?? 0;
+      if (q > 0) partes.push(`${q} en ${b.nombre}`);
+    }
+    return partes.length ? partes.slice(0, 3).join(' · ') : null;
+  };
+
   /** BS1 — precarga perezosa de la cobertura de todos los almacenes al abrir el select. */
   precargarCoberturas(): void {
     for (const b of this.bodegasDespacho()) void this.cargarStockBodega(b.id);
@@ -694,6 +707,7 @@ export class Requisiciones implements OnInit {
   onBodegaAprob(id: string) {
     this.bodegaId.set(id);
     void this.loadStock(id);
+    this.precargarCoberturas(); // EI12 — para poder decir dónde sí hay existencia
   }
 
   itemsCount(r: SolicitudMaterial): number {

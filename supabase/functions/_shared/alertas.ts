@@ -11,6 +11,7 @@
 // (latido del listener, presupuesto de tokens agotado).
 
 import { enviarCorreo } from "./correo.ts";
+import { esDev } from "./entorno.ts";
 
 // deno-lint-ignore no-explicit-any
 type SB = any;
@@ -53,15 +54,47 @@ async function enviarTelegramAlerta(texto: string): Promise<void> {
   }
 }
 
+/** Tope diario de correos de alerta de infraestructura (EI11). */
+export const TOPE_ALERTAS_DIA = 20;
+
 export async function enviarAlerta(sb: SB, opts: {
   nivel: "alerta" | "critico";
   titulo: string;
   detalleHtml: string;
   detalleTexto: string;
+  /** Clave estable (p. ej. host + causa) para el registro del tope diario. */
+  clave?: string;
 }): Promise<void> {
+  // EI11 — en dev NO se manda correo ni Telegram de infraestructura (el spam de fin de semana salía también de dev,
+  // redirigido a Tecnología con [DEV → …]); solo queda el registro en wa_eventos. Se reactiva con ALERTAS_DEV=1.
+  if (esDev() && Deno.env.get("ALERTAS_DEV") !== "1") return;
   const prefijo = opts.nivel === "critico" ? "🔴 CRÍTICO" : "🟠 ALERTA";
+  const asunto = `${prefijo} — ${opts.titulo}`;
+  // EI11 — tope global: máx. TOPE_ALERTAS_DIA correos/día; el resto se acumula y sale en un resumen al día siguiente.
+  try {
+    const { data: puede } = await sb.rpc("alerta_infra_puede_enviar", { p_clave: opts.clave ?? opts.titulo, p_asunto: asunto, p_tope: TOPE_ALERTAS_DIA });
+    if (puede === false) return;
+  } catch (e) {
+    console.error("[alertas] no se pudo consultar el tope (se envía igual):", e);
+  }
   await Promise.all([
-    enviarCorreoAlerta(sb, `${prefijo} — ${opts.titulo}`, `<h2>${esc(opts.titulo)}</h2>${opts.detalleHtml}`),
-    enviarTelegramAlerta(`${prefijo} — ${opts.titulo}\n${opts.detalleTexto}`),
+    enviarCorreoAlerta(sb, asunto, `<h2>${esc(opts.titulo)}</h2>${opts.detalleHtml}`),
+    enviarTelegramAlerta(`${asunto}
+${opts.detalleTexto}`),
   ]);
+}
+
+/** EI11 — un solo resumen con las alertas que no salieron por el tope de días anteriores. */
+export async function enviarResumenPendientes(sb: SB): Promise<number> {
+  if (esDev() && Deno.env.get("ALERTAS_DEV") !== "1") return 0;
+  const { data } = await sb.rpc("alerta_infra_tomar_pendientes");
+  const filas = (data ?? []) as { clave: string; asunto: string | null; creado_en: string }[];
+  if (!filas.length) return 0;
+  const lista = filas.slice(0, 50).map((f) => `<li>${esc(f.asunto ?? f.clave)} <small>(${esc(f.creado_en)})</small></li>`).join("");
+  await enviarCorreoAlerta(
+    sb,
+    `🟠 ALERTA — Resumen: ${filas.length} alertas de infraestructura retenidas por el tope diario`,
+    `<h2>Resumen de alertas retenidas</h2><p>Ayer se alcanzó el tope de ${TOPE_ALERTAS_DIA} correos de alerta. Estas ${filas.length} quedaron en espera:</p><ul>${lista}</ul>`,
+  );
+  return filas.length;
 }

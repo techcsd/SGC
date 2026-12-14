@@ -7419,6 +7419,66 @@
           "d": "Los indicadores del Dashboard ahora llegan en una sola consulta en vez de más de veinte, así que la pantalla abre más rápido. Los números y lo que ve cada rol no cambian."
         }
       ]
+    },
+    "1.245.0": {
+      "titulo": "Personal de obra: pase de lista con carnet, vetados y carnet imprimible",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Personal de obra",
+          "d": "Nueva pantalla «Pase de lista»: el ingeniero escanea el carnet (cámara o lector) y ve si la persona es de su obra, con su foto para comparar la cara, y la marca presente del día."
+        },
+        {
+          "t": "nuevo",
+          "m": "Personal vetado",
+          "d": "Si una persona nueva coincide con una vetada por documento, nombre o teléfono, el sistema bloquea el registro y dice qué coincide. Quien puede vetar puede indicar con un motivo que es otra persona."
+        },
+        {
+          "t": "mejora",
+          "m": "Personal vetado",
+          "d": "La pantalla de vetados se rehízo: filtros en una fila, búsqueda mientras escribes, lista ordenada y estado vacío que explica qué está oculto."
+        },
+        {
+          "t": "mejora",
+          "m": "Personal de obra",
+          "d": "La barra de búsqueda ahora se resalta al hacer clic, tiene botón para borrar y, si lo que buscas está oculto por un filtro o por ser de prueba, te lo dice y te deja mostrarlo."
+        },
+        {
+          "t": "mejora",
+          "m": "Personal de obra",
+          "d": "El registro pide 3 fotos (persona, documento y pared). Las fotos de la entrega del carnet se piden al final, cuando el carnet ya existe."
+        },
+        {
+          "t": "mejora",
+          "m": "Personal de obra",
+          "d": "En el expediente, las fotos y el carnet quedan a la vista y bien ubicados; las fotos se abren con flechas."
+        },
+        {
+          "t": "mejora",
+          "m": "Carnet",
+          "d": "El carnet ya no lleva la banda azul y tiene el código QR más grande. Imprimir sale en una sola hoja carta, con opción para impresora de carnets o una hoja de varios."
+        },
+        {
+          "t": "arreglo",
+          "m": "Compa en WhatsApp",
+          "d": "Si Compa deja de leer los grupos, la pantalla Estado lo dice con claridad y muestra cómo volver a vincularlo."
+        },
+        {
+          "t": "arreglo",
+          "m": "Alertas",
+          "d": "Los avisos de «sin latido» ya no llenan el correo: llega uno al caer, un recordatorio al día y uno al volver, con un máximo de 20 por día."
+        },
+        {
+          "t": "arreglo",
+          "m": "Requisiciones",
+          "d": "Al aprobar, si un artículo no tiene existencia en el almacén elegido, se indica en qué otros almacenes sí hay."
+        },
+        {
+          "t": "mejora",
+          "m": "Conduces",
+          "d": "Nuevo filtro por estado en la lista de conduces."
+        }
+      ]
     }
   }
 }

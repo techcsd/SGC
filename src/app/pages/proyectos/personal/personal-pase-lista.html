@@ -1,0 +1,139 @@
+<div class="page-header">
+  <div>
+    <a routerLink="/proyectos/personal" class="pob-back">← {{ 'Personal de obra' | t }}</a>
+    <h1 class="page-title">{{ 'Pase de lista' | t }}</h1>
+    <p class="page-subtitle">{{ 'Escanea el carnet de cada trabajador: el sistema confirma que es de esta obra, te muestra su foto para comparar la cara y lo marca presente hoy.' | t }}</p>
+  </div>
+  <div class="page-header__actions">
+    <button type="button" class="sgc-btn sgc-btn--ghost" (click)="toggleSonido()" [attr.aria-pressed]="sonido()">
+      {{ (sonido() ? 'Sonido: activado' : 'Sonido: apagado') | t }}
+    </button>
+    <a class="sgc-btn sgc-btn--ghost" routerLink="/proyectos/personal/levantamiento" [queryParams]="obraId() ? { obra: obraId() } : null">{{ 'Levantamiento de hoy' | t }}</a>
+  </div>
+</div>
+
+@if (error()) { <div class="page-error" role="alert">{{ error() }}</div> }
+
+<div class="sgc-card ppl__filtros">
+  <label class="sgc-field ppl__obra">
+    <span>{{ 'Obra' | t }}</span>
+    <select class="sgc-select" [ngModel]="obraId()" (ngModelChange)="elegirObra($event)">
+      <option value="" disabled>{{ 'Seleccionar obra…' | t }}</option>
+      @for (o of obras(); track o.id) { <option [value]="o.id">{{ o.nombre }}</option> }
+    </select>
+  </label>
+  @if (lev()) {
+    <div class="ppl__contador" role="status" aria-live="polite">
+      <b>{{ presentes().length }} / {{ total() }}</b> {{ 'presentes' | t }}
+      @if (cerrado()) { <span class="ppl__cerrado">· {{ 'Día cerrado' | t }}</span> }
+    </div>
+  }
+</div>
+
+@if (obraId()) {
+  <div class="ppl">
+    <!-- Escáner + resultado -->
+    <div class="ppl__main">
+      <section class="sgc-card ppl__scan">
+        <div class="ppl__entrada">
+          <input type="text" class="sgc-input" [ngModel]="texto()" (ngModelChange)="texto.set($event)" (keydown.enter)="enviarTexto()"
+                 [placeholder]="'Lector de carnets o escribe el número (CSD-000009) y Enter' | t" [attr.aria-label]="i18n.t('Número de carnet')" autocomplete="off" />
+          <button type="button" class="sgc-btn sgc-btn--secondary" (click)="enviarTexto()" [disabled]="!texto().trim() || procesando()">{{ 'Verificar' | t }}</button>
+          @if (!camaraActiva()) {
+            <button type="button" class="sgc-btn sgc-btn--primary" (click)="iniciarCamara()">{{ 'Escanear con la cámara' | t }}</button>
+          } @else {
+            <button type="button" class="sgc-btn sgc-btn--ghost" (click)="detenerCamara()">{{ 'Apagar cámara' | t }}</button>
+          }
+        </div>
+        @if (camaraError()) { <p class="ppl__aviso" role="alert">{{ camaraError() }}</p> }
+        @if (camaraActiva()) {
+          <div class="ppl__visor">
+            <video #video playsinline muted></video>
+            <span class="ppl__mira" aria-hidden="true"></span>
+          </div>
+        }
+      </section>
+
+      @if (res(); as r) {
+        @if (ui(); as u) {
+          <section class="sgc-card ppl__res" [class]="'sgc-card ppl__res ppl__res--' + u.tono" role="status" aria-live="assertive">
+            <div class="ppl__res-head">
+              <span class="ppl__punto" aria-hidden="true"></span>
+              <strong class="ppl__palabra">{{ u.palabra | t }}</strong>
+            </div>
+            <p class="ppl__detalle">{{ u.detalle | t }}</p>
+            @if (r.resultado === 'ya_marcado' && r.marcado_por) {
+              <p class="ppl__detalle">{{ 'Marcado por' | t }} {{ r.marcado_por }}</p>
+            }
+            @if (r.nombre) {
+              <div class="ppl__persona">
+                <div class="ppl__fotos">
+                  @if (fotoPersona(); as f) {
+                    <img class="ppl__foto" [src]="f" [alt]="'Foto del registro' | t" />
+                  } @else {
+                    <div class="ppl__foto ppl__foto--vacia">{{ (r.foto_persona_path ? 'Cargando foto…' : 'Sin foto del registro') | t }}</div>
+                  }
+                  @if (fotoDocumento(); as d) {
+                    <button type="button" class="ppl__doc" (click)="docAmpliado.set(!docAmpliado())" [attr.aria-label]="i18n.t('Ampliar documento')">
+                      <img [src]="d" [alt]="'Foto del documento' | t" />
+                    </button>
+                  }
+                </div>
+                <dl class="ppl__datos">
+                  <div><dt>{{ 'Nombre' | t }}</dt><dd>{{ r.nombre }} {{ r.apellido }}</dd></div>
+                  <div><dt>{{ 'Cargo' | t }}</dt><dd>{{ r.cargo ?? '—' }}</dd></div>
+                  <div><dt>{{ 'Obra del carnet' | t }}</dt><dd>{{ r.obra_real?.nombre ?? '—' }}</dd></div>
+                  @if (r.documento_numero) { <div><dt>{{ 'Documento' | t }}</dt><dd>{{ r.documento_numero }}</dd></div> }
+                  <div><dt>{{ 'Carnet' | t }}</dt><dd>{{ r.carnet_numero }}</dd></div>
+                  @if (r.aseguramiento_estado) {
+                    <div><dt>{{ 'Seguro' | t }}</dt><dd>{{ r.aseguramiento_estado === 'asegurado' ? ('Asegurado' | t) : ('Sin seguro' | t) }}</dd></div>
+                  }
+                  @if (r.tiene_contrato !== null && r.tiene_contrato !== undefined) {
+                    <div><dt>{{ 'Contrato' | t }}</dt><dd>{{ r.tiene_contrato ? ('Con contrato' | t) : ('Sin contrato' | t) }}</dd></div>
+                  }
+                  @if (r.veto_categoria) { <div><dt>{{ 'Motivo del veto' | t }}</dt><dd>{{ r.veto_categoria }}</dd></div> }
+                </dl>
+              </div>
+              @if (docAmpliado() && fotoDocumento()) {
+                <img class="ppl__doc-grande" [src]="fotoDocumento()!" [alt]="'Foto del documento' | t" (click)="docAmpliado.set(false)" />
+              }
+            }
+            <div class="ppl__acciones">
+              <button type="button" class="sgc-btn sgc-btn--primary" (click)="siguiente()">{{ 'Escanear el siguiente' | t }}</button>
+              @if (r.personal_id && (r.resultado === 'misma_obra' || r.resultado === 'ya_marcado')) {
+                <button type="button" class="sgc-btn sgc-btn--ghost ppl__no" (click)="noEsLaPersona()">{{ 'No es la persona de la foto' | t }}</button>
+              }
+            </div>
+          </section>
+        }
+      }
+    </div>
+
+    <!-- Lista del día -->
+    <aside class="sgc-card ppl__dia" [attr.aria-label]="i18n.t('Lista del día')">
+      <h2 class="ppl__dia-t">{{ 'Hoy en la obra' | t }}</h2>
+      <div class="ppl__chips">
+        <span class="ppl__chip ppl__chip--ok"><i></i>{{ presentes().length }} {{ 'presentes' | t }}</span>
+        <span class="ppl__chip ppl__chip--warn"><i></i>{{ faltan().length }} {{ 'faltan' | t }}</span>
+        <span class="ppl__chip ppl__chip--info"><i></i>{{ nuevos().length }} {{ 'nuevos' | t }}</span>
+        <span class="ppl__chip ppl__chip--muted"><i></i>{{ otraObra().length }} {{ 'de otra obra' | t }}</span>
+      </div>
+      <h3 class="ppl__sub">{{ 'Faltan por marcar' | t }}</h3>
+      <ul class="ppl__lista">
+        @for (p of faltan(); track p.personal_id) {
+          <li>{{ p.nombre }} {{ p.apellido }} <small>{{ p.cargo }}</small></li>
+        } @empty {
+          <li class="ppl__vacio">{{ 'Nadie falta por marcar.' | t }}</li>
+        }
+      </ul>
+      @if (otraObra().length) {
+        <h3 class="ppl__sub">{{ 'No marcados en esta sesión' | t }}</h3>
+        <ul class="ppl__lista">
+          @for (o of otraObra(); track $index) { <li>{{ o.nombre }} <small>{{ o.obra }}</small></li> }
+        </ul>
+      }
+    </aside>
+  </div>
+} @else {
+  <div class="sgc-card ppl__vacio-card">{{ 'Elige la obra para empezar el pase de lista.' | t }}</div>
+}
