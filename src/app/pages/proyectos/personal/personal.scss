@@ -15,6 +15,7 @@
     background: var(--sgc-surface-2, #f0f1f4);
     border-radius: 9px;
     padding: 8px 11px;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
     app-icon { opacity: .5; }
     // El input hereda la piel `.sgc-input` (guard CL1/CO11) pero esta barra de
     // búsqueda tiene su propio look de "pill" plano: anulamos borde/fondo propios.
@@ -29,6 +30,18 @@
       font-size: 13px;
       &:focus { box-shadow: none; }
     }
+  }
+  // EI4 — botón «Borrar ×» dentro de la barra de búsqueda
+  &__search-clear {
+    border: none;
+    background: none;
+    color: var(--sgc-text-muted, #6b7280);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 6px;
+    &:hover { color: var(--sgc-text); background: var(--sgc-surface); }
   }
   &__clear {
     border: none;
@@ -216,4 +229,35 @@
 @media (max-width: 768px) {
   .pob-progreso { flex-direction: column; align-items: stretch; }
   .pob-pie { flex-direction: column; align-items: flex-start; gap: 4px; }
+}
+
+// EI6 — coincidencias ocultas por filtros
+.pob-ocultas {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border, #d6d9df);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  text-align: left;
+  display: grid;
+  gap: 8px;
+  &__title { font-weight: 600; font-size: 13.5px; }
+  &__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 13px; }
+  &__why { color: var(--sgc-text-muted); font-size: 12.5px; }
+  &__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+}
+.pob-filtros__prueba {
+  border: 1px solid var(--border, #d6d9df);
+  background: var(--surface, #fff);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+  color: var(--sgc-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+  &::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--sgc-text-muted); }
+  &--on { border-color: var(--brand); &::before { background: var(--brand); } }
 }

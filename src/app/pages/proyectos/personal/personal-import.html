@@ -152,10 +152,10 @@
       <!-- ED — filas vetadas: se rechazarán al importar (no tumban el lote) -->
       @if (vetados().length) {
         <div class="page-error" role="alert">
-          <strong>{{ i18n.t('{n} fila(s) con personas vetadas: no se importarán.', { n: vetados().length }) }}</strong>
+          <strong>{{ i18n.t('{n} fila(s) bloqueadas por coincidir con personas vetadas: no se importarán.', { n: vetados().length }) }}</strong>
           <ul>
             @for (v of vetados(); track v.documento) {
-              <li><span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> {{ v.nombre }} · {{ v.documento }} — {{ v.motivo }}</li>
+              <li><span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> {{ v.nombre }} · {{ v.documento }} @if (v.coincide_por?.length) { · {{ 'Coincide' | t }}: {{ coincideTexto(v.coincide_por) }} } — {{ v.motivo }}</li>
             }
           </ul>
           <p class="text-muted">{{ 'Para dudas, contacta a Legal o a Recursos Humanos.' | t }}</p>

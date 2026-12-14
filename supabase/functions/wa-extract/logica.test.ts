@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import {
   esMensajeBajoSenal, validarHallazgo, validarHallazgos, validarCierre, validarCierres,
   presupuestoExcedido, latidoCaido, visionLimiteAlcanzado, construirPromptExtraccion,
+  clasificarListener, decidirAccionLatido, horaRD,
 } from "./logica.ts";
 
 // ── esMensajeBajoSenal ───────────────────────────────────────────────────────
@@ -238,4 +239,48 @@ Deno.test("validarCierres — descarta inválidos y conserva válidos", () => {
   ];
   const out = validarCierres(arr, abiertos);
   assertEquals(out.length, 2);
+});
+
+// ── EI1 / EI11 — clasificación y alertas por cambio de estado ────────────────
+const AHORA = Date.UTC(2026, 11, 14, 15, 0, 0); // 11:00 a. m. RD
+const reciente = new Date(AHORA - 60_000).toISOString();
+
+Deno.test("clasificarListener — esperando_qr ya NO es sano: 'necesita_vincular'", () => {
+  assertEquals(clasificarListener("esperando_qr", reciente, AHORA), "necesita_vincular");
+  assertEquals(latidoCaido("esperando_qr", reciente, AHORA), true);
+});
+
+Deno.test("clasificarListener — cada estado tiene su nombre", () => {
+  assertEquals(clasificarListener("conectado", reciente, AHORA), "ok");
+  assertEquals(clasificarListener("sesion_cerrada", reciente, AHORA), "sesion_cerrada");
+  assertEquals(clasificarListener("posible_baneo", reciente, AHORA), "posible_baneo");
+  assertEquals(clasificarListener("desconectado", reciente, AHORA), "sin_conexion");
+  assertEquals(clasificarListener("conectado", new Date(AHORA - 3_600_000).toISOString(), AHORA), "sin_conexion");
+  assertEquals(clasificarListener("conectado", null, AHORA), "sin_conexion");
+});
+
+Deno.test("decidirAccionLatido — primera caída alerta", () => {
+  assertEquals(decidirAccionLatido({ clasificacion: "sin_conexion", ultimo: null, ahoraMs: AHORA, recordatorioHoras: 24 }), "alertar");
+});
+
+Deno.test("decidirAccionLatido — sigue caído a los 5 min: NO repite (antes mandaba uno cada 5-10 min)", () => {
+  const ultimo = { codigo: "listener_latido_caido" as const, clasificacion: "sin_conexion", en: new Date(AHORA - 5 * 60_000).toISOString() };
+  assertEquals(decidirAccionLatido({ clasificacion: "sin_conexion", ultimo, ahoraMs: AHORA, recordatorioHoras: 24 }), "nada");
+});
+
+Deno.test("decidirAccionLatido — recordatorio a las 24 h (y no antes de las 8 a. m. RD)", () => {
+  const ultimo = { codigo: "listener_latido_caido" as const, clasificacion: "sin_conexion", en: new Date(AHORA - 25 * 3_600_000).toISOString() };
+  assertEquals(decidirAccionLatido({ clasificacion: "sin_conexion", ultimo, ahoraMs: AHORA, recordatorioHoras: 24 }), "recordar");
+  const madrugada = Date.UTC(2026, 11, 14, 8, 0, 0); // 4:00 a. m. RD
+  const ultimo2 = { codigo: "listener_latido_caido" as const, clasificacion: "sin_conexion", en: new Date(madrugada - 30 * 3_600_000).toISOString() };
+  assertEquals(horaRD(madrugada), 4);
+  assertEquals(decidirAccionLatido({ clasificacion: "sin_conexion", ultimo: ultimo2, ahoraMs: madrugada, recordatorioHoras: 24 }), "nada");
+});
+
+Deno.test("decidirAccionLatido — cambia la causa: avisa de nuevo; recuperación: un solo correo", () => {
+  const ultimo = { codigo: "listener_latido_caido" as const, clasificacion: "sin_conexion", en: new Date(AHORA - 60_000).toISOString() };
+  assertEquals(decidirAccionLatido({ clasificacion: "necesita_vincular", ultimo, ahoraMs: AHORA, recordatorioHoras: 24 }), "alertar");
+  assertEquals(decidirAccionLatido({ clasificacion: "ok", ultimo, ahoraMs: AHORA, recordatorioHoras: 24 }), "recuperado");
+  const rec = { codigo: "listener_recuperado" as const, en: reciente };
+  assertEquals(decidirAccionLatido({ clasificacion: "ok", ultimo: rec, ahoraMs: AHORA, recordatorioHoras: 24 }), "nada");
 });

@@ -152,6 +152,18 @@ export interface WaListenerEstado {
   mensajes_enviados_24h: number | null;
   reconexiones_24h: number | null;
   detalle: Record<string, unknown>;
+  /** EI11 — equipo dado de baja: no alerta. */
+  retirado?: boolean;
+  /** EI1 — desde cuándo está en el estado actual. */
+  estado_desde?: string | null;
+}
+
+/** EI1 — código efímero (60 s) para vincular el número desde el SGC. */
+export interface WaVinculacion {
+  host: string;
+  qr: string | null;
+  codigo: string | null;
+  vence_en: string;
 }
 
 export interface WaEvento {
@@ -444,6 +456,19 @@ export class WaGruposService {
     const { data, error } = await this.supabase.client.from('wa_listener_estado').select('*').order('host');
     if (error) throw error;
     return (data ?? []) as WaListenerEstado[];
+  }
+
+  /** EI1 — código de vinculación vigente (solo lo devuelve la RLS a admin/Tecnología y mientras no haya vencido). */
+  async vinculacionVigente(): Promise<WaVinculacion[]> {
+    const { data, error } = await this.supabase.client.from('wa_vinculacion').select('host,qr,codigo,vence_en').gt('vence_en', new Date().toISOString());
+    if (error) return [];
+    return (data ?? []) as WaVinculacion[];
+  }
+
+  /** EI11 — retirar (o reactivar) un equipo: deja de alertar. */
+  async retirarListener(host: string, retirado = true): Promise<void> {
+    const { error } = await this.supabase.client.rpc('wa_listener_retirar', { p_host: host, p_retirado: retirado });
+    if (error) throw error;
   }
 
   async eventosRecientes(limite = 20): Promise<WaEvento[]> {

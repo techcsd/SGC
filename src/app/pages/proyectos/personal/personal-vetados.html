@@ -5,63 +5,93 @@
     <p class="page-subtitle">{{ 'Personas que la empresa no quiere en sus obras. Su registro está bloqueado en todas las obras.' | t }}</p>
   </div>
   <div class="page-header__actions">
-    <button type="button" class="sgc-btn sgc-btn--ghost" (click)="exportarExcel()" [disabled]="!vetos().length">{{ 'Descargar Excel' | t }}</button>
+    <button type="button" class="sgc-btn sgc-btn--secondary" (click)="exportarExcel()" [disabled]="!vetos().length">{{ 'Descargar Excel' | t }}</button>
   </div>
 </div>
 
-<div class="sgc-card">
-  <div class="sgc-field">
-    <label for="vet-buscar">{{ 'Buscar por nombre o documento' | t }}</label>
-    <input id="vet-buscar" type="search" class="sgc-input" [ngModel]="busqueda()" (ngModelChange)="busqueda.set($event)" (keyup.enter)="cargar()" />
+<!-- Filtros en una fila: filtran mientras escribes / eliges (sin botón «Buscar») -->
+<section class="sgc-card vet-filtros">
+  <div class="vet-filtros__search sgc-search-pill">
+    <input type="search" class="sgc-input" [ngModel]="busquedaInput()" (ngModelChange)="onBuscar($event)"
+           [placeholder]="'Buscar por nombre o documento…' | t" [attr.aria-label]="i18n.t('Buscar por nombre o documento')" />
+    @if (busquedaInput()) {
+      <button type="button" class="vet-filtros__x" (click)="limpiarBusqueda()" [attr.aria-label]="i18n.t('Borrar búsqueda')">×</button>
+    }
   </div>
-  <div class="sgc-field">
-    <label for="vet-estado">{{ 'Estado' | t }}</label>
-    <select id="vet-estado" class="sgc-select" [ngModel]="estado()" (ngModelChange)="estado.set($event); cargar()">
-      <option value="vigente">{{ 'Vigentes' | t }}</option>
-      <option value="levantado">{{ 'Levantados' | t }}</option>
-      <option value="todos">{{ 'Todos' | t }}</option>
-    </select>
+  <div class="vet-seg" role="group" [attr.aria-label]="i18n.t('Estado')">
+    <button type="button" class="vet-seg__btn" [class.vet-seg__btn--on]="estado() === 'vigente'" [attr.aria-pressed]="estado() === 'vigente'" (click)="estado.set('vigente')">
+      {{ 'Vigentes' | t }} <span class="vet-seg__n">{{ conteos().vigente }}</span>
+    </button>
+    <button type="button" class="vet-seg__btn" [class.vet-seg__btn--on]="estado() === 'levantado'" [attr.aria-pressed]="estado() === 'levantado'" (click)="estado.set('levantado')">
+      {{ 'Levantados' | t }} <span class="vet-seg__n">{{ conteos().levantado }}</span>
+    </button>
+    <button type="button" class="vet-seg__btn" [class.vet-seg__btn--on]="estado() === 'todos'" [attr.aria-pressed]="estado() === 'todos'" (click)="estado.set('todos')">
+      {{ 'Todos' | t }} <span class="vet-seg__n">{{ conteos().todos }}</span>
+    </button>
   </div>
-  <div class="sgc-field">
-    <label for="vet-obra">{{ 'Obra donde está registrado' | t }}</label>
-    <select id="vet-obra" class="sgc-select" [ngModel]="obraId()" (ngModelChange)="obraId.set($event); cargar()">
-      <option value="">{{ 'Todas las obras' | t }}</option>
-      @for (o of obras(); track o.id) { <option [value]="o.id">{{ o.nombre }}</option> }
-    </select>
-  </div>
-  <button type="button" class="sgc-btn sgc-btn--secondary" (click)="cargar()">{{ 'Buscar' | t }}</button>
-</div>
+  <select class="sgc-select vet-filtros__obra" [ngModel]="obraId()" (ngModelChange)="setObra($event)" [attr.aria-label]="i18n.t('Obra donde está registrado')">
+    <option value="">{{ 'Todas las obras' | t }}</option>
+    @for (o of obras(); track o.id) { <option [value]="o.id">{{ o.nombre }}</option> }
+  </select>
+  @if (puedeVerPrueba()) {
+    <button type="button" class="vet-prueba" [class.vet-prueba--on]="verPrueba()" [attr.aria-pressed]="verPrueba()" (click)="alternarPrueba()">{{ 'Ver prueba' | t }}</button>
+  }
+</section>
 
 @if (loading()) {
   <div class="sgc-card"><app-skeleton variant="list" [rows]="5" /></div>
 } @else if (error()) {
   <app-error-state [error]="error()" pantalla="los vetos" (retry)="cargar()" />
 } @else if (!vetos().length) {
-  <div class="sgc-card"><p class="text-muted">{{ 'No hay personas vetadas con estos filtros.' | t }}</p></div>
+  <!-- Vacío honesto: dice si hay vetos de prueba escondidos -->
+  <div class="sgc-card vet-vacio">
+    <p class="vet-vacio__title">{{ 'No hay personas vetadas con estos filtros.' | t }}</p>
+    @if (ocultosPruebaCoinciden() > 0) {
+      <p class="text-muted">{{ ocultosPruebaCoinciden() }} {{ (ocultosPruebaCoinciden() === 1 ? 'veto de prueba oculto' : 'vetos de prueba ocultos') | t }}.</p>
+      @if (puedeVerPrueba()) {
+        <button type="button" class="sgc-btn sgc-btn--secondary" (click)="mostrarPrueba()">{{ 'Mostrar vetos de prueba' | t }}</button>
+      }
+    }
+  </div>
 } @else {
-  @for (v of vetos(); track v.id) {
-    <section class="sgc-card">
-      <h2>{{ v.nombre }} <span class="text-muted">{{ v.documento ?? '' }}</span>
-        @if (v.estado === 'vigente') { <span class="sgc-badge sgc-badge--danger">{{ 'VETADO' | t }}</span> }
-        @else { <span class="sgc-badge sgc-badge--neutral">{{ 'Veto levantado' | t }}</span> }
-      </h2>
-      <app-veto-banner [categoria]="v.categoria" [motivo]="v.motivo" [vetadoPor]="v.vetado_por_nombre" [vetadoAt]="v.vetado_at">
-        @if (v.estado === 'levantado') {
-          <p><strong>{{ 'Se levantó' | t }}:</strong> {{ v.levantado_motivo }} · {{ fecha(v.levantado_at) }}</p>
-        }
-      </app-veto-banner>
-      @if (v.obras_activas.length) {
-        <p><strong>{{ 'Registrado en' | t }}:</strong>
-          @for (o of v.obras_activas; track o.personal_id) {
-            <a [routerLink]="['/proyectos/personal', o.personal_id]">{{ o.proyecto_nombre }}</a>{{ $last ? '' : ' · ' }}
+  <div class="vet-lista">
+    @for (v of vetos(); track v.id) {
+      <article class="sgc-card vet-fila" [class.vet-fila--levantado]="v.estado === 'levantado'">
+        <span class="vet-avatar" aria-hidden="true">{{ iniciales(v.nombre) }}</span>
+        <div class="vet-fila__quien">
+          <div class="vet-fila__nom">
+            <strong>{{ v.nombre }}</strong>
+            @if (v.es_prueba) { <span class="sgc-badge sgc-badge--warning">{{ 'PRUEBA' | t }}</span> }
+          </div>
+          <span class="vet-fila__doc text-muted">{{ v.documento ?? ('Sin documento' | t) }}</span>
+        </div>
+        <div class="vet-fila__detalle">
+          <span class="vet-estado" [class.vet-estado--off]="v.estado === 'levantado'">
+            <span class="vet-estado__dot" aria-hidden="true"></span>
+            {{ (v.estado === 'vigente' ? 'Vetado' : 'Veto levantado') | t }} · {{ categoriaLabel(v.categoria) | t }}
+          </span>
+          <p class="vet-fila__motivo">{{ v.motivo }}</p>
+          <p class="vet-fila__meta text-muted">
+            {{ 'Vetado por' | t }} {{ v.vetado_por_nombre ?? '—' }} · {{ fecha(v.vetado_at) }}
+            @if (v.estado === 'levantado') { <br />{{ 'Se levantó' | t }}: {{ v.levantado_motivo }} · {{ fecha(v.levantado_at) }} }
+          </p>
+          @if (v.obras_activas.length) {
+            <p class="vet-fila__obras">
+              <span class="text-muted">{{ 'Registrado en' | t }}</span>
+              @for (o of v.obras_activas; track o.personal_id) {
+                <a [routerLink]="['/proyectos/personal', o.personal_id]" class="vet-chip">{{ o.proyecto_nombre }}</a>
+              }
+            </p>
           }
-        </p>
-      }
-      @if (v.estado === 'vigente' && puedeVetar()) {
-        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="levantarCtx.set(v)">{{ 'Levantar veto' | t }}</button>
-      }
-    </section>
-  }
+        </div>
+        @if (v.estado === 'vigente' && puedeVetar()) {
+          <div class="vet-fila__acc">
+            <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="levantarCtx.set(v)">{{ 'Levantar veto' | t }}</button>
+          </div>
+        }
+      </article>
+    }
+  </div>
 }
 
 <app-veto-accion-drawer

@@ -20,7 +20,8 @@
   <div class="sgc-card"><app-skeleton variant="list" [rows]="6" /></div>
 } @else if (personal(); as p) {
   <div class="pob-exp">
-    <!-- Datos + carnet -->
+   <div class="pob-exp__main">
+    <!-- Datos -->
     <section class="sgc-card pob-exp__datos">
       <div class="pob-exp__head">
         <div>
@@ -97,30 +98,6 @@
       }
     </section>
 
-    <!-- ED — vetar / levantar veto -->
-    <app-veto-accion-drawer
-      [open]="vetoDrawer() !== null"
-      [modo]="vetoDrawer() === 'levantar' ? 'levantar' : 'vetar'"
-      [nombre]="p.nombre + ' ' + (p.apellido ?? '')"
-      [personalId]="p.id"
-      [vetoId]="veto()?.id ?? null"
-      (closed)="vetoDrawer.set(null)"
-      (hecho)="vetoHecho()" />
-
-    <!-- CE9 — confirmación de eliminación escribiendo el nombre (CF3: form-drawer) -->
-    <app-form-drawer title="{{ 'Eliminar registro' | t }}" [open]="confirmarEliminar()" (closed)="confirmarEliminar.set(false)">
-      <div class="pob-exp__confirm">
-        <h3>{{ i18n.t('Eliminar a {nombre} {apellido}', { nombre: p.nombre, apellido: p.apellido ?? '' }) }}</h3>
-        <p class="text-muted">{{ 'Se mueve a la papelera (recuperable 30 días). Escribe el nombre completo para confirmar.' | t }}</p>
-        <input type="text" class="sgc-input" placeholder="{{ p.nombre }} {{ p.apellido }}"
-               [value]="nombreConfirmacion()" (input)="nombreConfirmacion.set($any($event.target).value)" />
-        <div class="pob-docmodal__actions">
-          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="confirmarEliminar.set(false)">{{ 'Cancelar' | t }}</button>
-          <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm pob-exp__danger" [disabled]="saving()" (click)="eliminar()">{{ 'Eliminar' | t }}</button>
-        </div>
-      </div>
-    </app-form-drawer>
-
     <!-- AX2 — Acceso a la app por cédula (solo capataces) -->
     @if (esCapataz()) {
       <section class="sgc-card pob-exp__acceso">
@@ -147,83 +124,121 @@
       </section>
     }
 
-    <!-- Carnet -->
-    <section class="sgc-card pob-exp__carnet">
-      <h3 class="pob-exp__sub">{{ 'Carnet' | t }}</h3>
-      <app-personal-carnet [personal]="p" [fotoDataUrl]="personaDataUrl()" [verifyUrl]="verifyUrl" />
-      <div class="pob-exp__carnet-acc">
-        @if (!p.carnet_numero) {
-          <button type="button" class="sgc-btn sgc-btn--primary" (click)="emitirCarnet()" [disabled]="saving() || !!veto()">{{ 'Emitir carnet' | t }}</button>
-        } @else {
-          @if (!veto()) {
-            <button type="button" class="sgc-btn sgc-btn--primary" (click)="imprimirCarnet()">{{ 'Imprimir / PDF' | t }}</button>
-          } @else {
-            <span class="sgc-badge sgc-badge--danger">{{ 'Persona vetada: no se imprime su carnet' | t }}</span>
-          }
-          <button type="button" class="sgc-btn sgc-btn--secondary" (click)="emitirCarnet()" [disabled]="saving() || !!veto()">{{ 'Reemitir' | t }}</button>
+    <!-- Galería de evidencia (EI8/EI10): justo bajo los datos, 5 casillas 3:4 -->
+    <section class="sgc-card pob-exp__block pob-exp__evidencia">
+      <div class="pob-exp__evid-head">
+        <h3 class="pob-exp__sub">{{ 'Evidencia fotográfica' | t }}</h3>
+        <span class="text-muted">{{ fotosCargadas() }} {{ 'de' | t }} {{ fotosGuia.length }}</span>
+      </div>
+      <div class="pob-galeria">
+        @for (g of fotosGuia; track g.tipo; let i = $index) {
+          <figure class="pob-galeria__item">
+            @if (fotos()[g.tipo]; as url) {
+              <button type="button" class="pob-galeria__btn" (click)="abrirVisor(g.tipo)" [attr.aria-label]="i18n.t(g.label)">
+                <img [src]="url" [alt]="g.label | t" />
+              </button>
+            } @else {
+              <div class="pob-galeria__missing">{{ 'Sin foto' | t }}</div>
+            }
+            <figcaption>{{ g.label | t }}</figcaption>
+          </figure>
         }
       </div>
     </section>
+
+    <!-- Historial de firmas -->
+    <section class="sgc-card pob-exp__block">
+      <h3 class="pob-exp__sub">{{ 'Documentos firmados' | t }}</h3>
+      @if (!firmas().length) {
+        <p class="text-muted">{{ 'Sin documentos firmados.' | t }}</p>
+      } @else {
+        <div class="pob-firmas2">
+          @for (f of firmas(); track f.id) {
+            <div class="pob-firmas2__doc">
+              <div class="pob-firmas2__head">
+                <strong>{{ f.documento_nombre }}</strong>
+                <span class="pob-firmas2__actions">
+                  <span class="text-muted">{{ formatFecha(f.firmado_at) }}</span>
+                  @if (f.documento_html) {
+                    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verDoc(f)">{{ 'Ver documento' | t }}</button>
+                  }
+                </span>
+              </div>
+              <!-- CF1 — líneas de firma por rol -->
+              <ul class="pob-firmas2__lineas">
+                @for (l of lineasDe(f.id); track l.id) {
+                  <li>
+                    <span class="pob-firmas2__rol">{{ rolLabel[l.rol] }}</span>
+                    @if (esTestigo(l.rol) && l.firmante_nombre) {
+                      <span class="text-muted">{{ l.firmante_nombre }}{{ l.firmante_cedula ? ' · ' + l.firmante_cedula : '' }}</span>
+                    }
+                    <span [class]="estadoLineaClase(l)">{{ estadoLineaTxt(l) }}</span>
+                    @if (l.estado === 'pendiente' && l.rol !== 'trabajador' && esLegalOAdmin()) {
+                      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirFirmarLinea(f, l.rol)">{{ 'Registrar firma' | t }}</button>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+   </div>
+  <aside class="pob-exp__side">
+      <!-- Carnet -->
+      <section class="sgc-card pob-exp__carnet">
+        <h3 class="pob-exp__sub">{{ 'Carnet' | t }}</h3>
+        <app-personal-carnet [personal]="p" [fotoDataUrl]="personaDataUrl()" [verifyUrl]="verifyUrl" />
+        <div class="pob-exp__carnet-acc">
+          @if (!p.carnet_numero) {
+            <button type="button" class="sgc-btn sgc-btn--primary" (click)="emitirCarnet()" [disabled]="saving() || !!veto()">{{ 'Emitir carnet' | t }}</button>
+          } @else {
+            @if (!veto()) {
+              <select class="sgc-select pob-exp__modo" [value]="modoImpresion()" (change)="modoImpresion.set($any($event.target).value)" [attr.aria-label]="i18n.t('Tipo de impresión')">
+              <option value="carta">{{ 'Hoja carta (normal)' | t }}</option>
+              <option value="cr80">{{ 'Impresora de carnets (CR80)' | t }}</option>
+              <option value="lote">{{ 'Hoja con 8 carnets (lote)' | t }}</option>
+            </select>
+            <button type="button" class="sgc-btn sgc-btn--primary" (click)="imprimirCarnet()">{{ 'Imprimir / PDF' | t }}</button>
+            } @else {
+              <span class="sgc-badge sgc-badge--danger">{{ 'Persona vetada: no se imprime su carnet' | t }}</span>
+            }
+            <button type="button" class="sgc-btn sgc-btn--secondary" (click)="emitirCarnet()" [disabled]="saving() || !!veto()">{{ 'Reemitir' | t }}</button>
+          }
+        </div>
+      </section>
+  </aside>
   </div>
 
-  <!-- Galería de evidencia -->
-  <section class="sgc-card pob-exp__block">
-    <h3 class="pob-exp__sub">{{ 'Evidencia fotográfica' | t }}</h3>
-    <div class="pob-galeria">
-      @for (g of fotosGuia; track g.tipo) {
-        <figure class="pob-galeria__item">
-          @if (fotos()[g.tipo]; as url) {
-            <img [src]="url" [alt]="g.label" (click)="lightboxUrl.set(url)" />
-          } @else {
-            <div class="pob-galeria__missing">{{ 'Sin foto' | t }}</div>
-          }
-          <figcaption>{{ g.label }}</figcaption>
-        </figure>
-      }
-    </div>
-  </section>
+    <!-- ED — vetar / levantar veto -->
+    <app-veto-accion-drawer
+      [open]="vetoDrawer() !== null"
+      [modo]="vetoDrawer() === 'levantar' ? 'levantar' : 'vetar'"
+      [nombre]="p.nombre + ' ' + (p.apellido ?? '')"
+      [personalId]="p.id"
+      [vetoId]="veto()?.id ?? null"
+      (closed)="vetoDrawer.set(null)"
+      (hecho)="vetoHecho()" />
 
-  <!-- Historial de firmas -->
-  <section class="sgc-card pob-exp__block">
-    <h3 class="pob-exp__sub">{{ 'Documentos firmados' | t }}</h3>
-    @if (!firmas().length) {
-      <p class="text-muted">{{ 'Sin documentos firmados.' | t }}</p>
-    } @else {
-      <div class="pob-firmas2">
-        @for (f of firmas(); track f.id) {
-          <div class="pob-firmas2__doc">
-            <div class="pob-firmas2__head">
-              <strong>{{ f.documento_nombre }}</strong>
-              <span class="pob-firmas2__actions">
-                <span class="text-muted">{{ formatFecha(f.firmado_at) }}</span>
-                @if (f.documento_html) {
-                  <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verDoc(f)">{{ 'Ver documento' | t }}</button>
-                }
-              </span>
-            </div>
-            <!-- CF1 — líneas de firma por rol -->
-            <ul class="pob-firmas2__lineas">
-              @for (l of lineasDe(f.id); track l.id) {
-                <li>
-                  <span class="pob-firmas2__rol">{{ rolLabel[l.rol] }}</span>
-                  @if (esTestigo(l.rol) && l.firmante_nombre) {
-                    <span class="text-muted">{{ l.firmante_nombre }}{{ l.firmante_cedula ? ' · ' + l.firmante_cedula : '' }}</span>
-                  }
-                  <span [class]="estadoLineaClase(l)">{{ estadoLineaTxt(l) }}</span>
-                  @if (l.estado === 'pendiente' && l.rol !== 'trabajador' && esLegalOAdmin()) {
-                    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirFirmarLinea(f, l.rol)">{{ 'Registrar firma' | t }}</button>
-                  }
-                </li>
-              }
-            </ul>
-          </div>
-        }
+    <!-- CE9 — confirmación de eliminación escribiendo el nombre (CF3: form-drawer) -->
+    <app-form-drawer title="{{ 'Eliminar registro' | t }}" [open]="confirmarEliminar()" (closed)="confirmarEliminar.set(false)">
+      <div class="pob-exp__confirm">
+        <h3>{{ i18n.t('Eliminar a {nombre} {apellido}', { nombre: p.nombre, apellido: p.apellido ?? '' }) }}</h3>
+        <p class="text-muted">{{ 'Se mueve a la papelera (recuperable 30 días). Escribe el nombre completo para confirmar.' | t }}</p>
+        <input type="text" class="sgc-input" placeholder="{{ p.nombre }} {{ p.apellido }}"
+               [value]="nombreConfirmacion()" (input)="nombreConfirmacion.set($any($event.target).value)" />
+        <div class="pob-docmodal__actions">
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="confirmarEliminar.set(false)">{{ 'Cancelar' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm pob-exp__danger" [disabled]="saving()" (click)="eliminar()">{{ 'Eliminar' | t }}</button>
+        </div>
       </div>
-    }
-  </section>
+    </app-form-drawer>
 
-  @if (lightboxUrl(); as url) {
-    <app-lightbox [src]="url" alt="{{ 'Evidencia' | t }}" (closed)="lightboxUrl.set(null)" />
+
+  @if (visorIdx() !== null) {
+    <app-lightbox [images]="visorUrls()" [startIndex]="visorIdx()!" [title]="visorTitulo()" alt="{{ 'Evidencia' | t }}" (closed)="visorIdx.set(null)" />
   }
 
   <!-- AZ1 — documento firmado (snapshot congelado) (CF3: form-drawer compartido) -->

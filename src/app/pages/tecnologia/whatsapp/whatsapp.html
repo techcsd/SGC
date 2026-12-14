@@ -251,12 +251,12 @@
           <div class="wa__card wa__card--wide">
             <h3>{{ 'Puente de grupos (listener externo)' | t }}</h3>
             <p class="wa__card-sub">{{ 'Un programa aparte (no oficial) reenvía los mensajes de los grupos. Esto muestra si sigue vivo.' | t }}</p>
-            @if (!waListenerEstados().length) {
-              <p class="wa__card-sub">{{ 'Todavía no reportó ningún host.' | t }}</p>
+            @if (!listenersActivos().length) {
+              <p class="wa__card-sub">{{ 'Todavía no reportó ningún equipo.' | t }}</p>
             } @else {
               <div class="wa__listeners">
-                @for (l of waListenerEstados(); track l.host) {
-                  <div class="wa__listener">
+                @for (l of listenersActivos(); track l.host) {
+                  <div class="wa__listener wa__listener--grande" [class.wa__listener--mal]="listenerSalud(l) !== 'success'">
                     <span class="wa__listener-dot" [class.wa__listener-dot--success]="listenerSalud(l) === 'success'"
                           [class.wa__listener-dot--warning]="listenerSalud(l) === 'warning'"
                           [class.wa__listener-dot--danger]="listenerSalud(l) === 'danger'" aria-hidden="true"></span>
@@ -265,12 +265,39 @@
                       <span class="sgc-badge" [class.sgc-badge--success]="listenerSalud(l) === 'success'"
                             [class.sgc-badge--warning]="listenerSalud(l) === 'warning'"
                             [class.sgc-badge--danger]="listenerSalud(l) === 'danger'">
-                        {{ listenerEstadoLabel[l.estado] | t }}
+                        {{ (l.estado === 'conectado' && listenerSalud(l) !== 'success' ? 'Sin conexión' : listenerEstadoLabel[l.estado]) | t }}
                       </span>
+                      <span class="wa__card-sub">{{ 'En este estado' | t }} {{ desdeHace(l) }}</span>
                       <span class="wa__card-sub">{{ 'Último latido: {fecha}' | t:{ fecha: fmtRelativa(l.ultimo_latido_en) } }}</span>
+                      @if (l.ultimo_mensaje_en) { <span class="wa__card-sub">{{ 'Último mensaje recibido: {fecha}' | t:{ fecha: fmtRelativa(l.ultimo_mensaje_en) } }}</span> }
                       @if (l.cola_pendiente) { <span class="wa__card-sub">{{ 'Cola pendiente: {n}' | t:{ n: l.cola_pendiente } }}</span> }
                       @if (l.mensajes_enviados_24h !== null) { <span class="wa__card-sub">{{ 'Mensajes en 24h: {n}' | t:{ n: l.mensajes_enviados_24h } }}</span> }
                       @if (l.reconexiones_24h) { <span class="wa__card-sub wa__card-sub--danger">{{ 'Reconexiones en 24h: {n}' | t:{ n: l.reconexiones_24h } }}</span> }
+                      @if (l.estado === 'esperando_qr' || l.estado === 'sesion_cerrada') {
+                        <ol class="wa__pasos">
+                          <li>{{ 'En el teléfono del número: WhatsApp › Dispositivos vinculados › Vincular un dispositivo.' | t }}</li>
+                          <li>{{ 'Escanea el código de abajo (o usa «Vincular con número de teléfono» y escribe el código de 8 letras).' | t }}</li>
+                          <li>{{ 'Esta tarjeta cambia a «Funcionando» sola cuando termine.' | t }}</li>
+                        </ol>
+                      }
+                      @if (l.estado === 'esperando_qr') {
+                        @if (puedeVincular()) {
+                          @if (vinculacion(); as v) {
+                            <div class="wa__vincular">
+                              @if (v.qrImg) { <img [src]="v.qrImg" [alt]="'Código QR para vincular' | t" width="200" height="200" /> }
+                              @if (v.codigo) { <div class="wa__vincular-codigo">{{ v.codigo }}</div> }
+                              <small class="wa__card-sub">{{ 'Vence en {n} s' | t:{ n: vinculacionSeg() } }}</small>
+                            </div>
+                          } @else {
+                            <p class="wa__card-sub">{{ 'Esperando el código del equipo… (si el equipo está apagado o sin internet, no llegará: revisa primero que esté encendido).' | t }}</p>
+                          }
+                        } @else {
+                          <p class="wa__card-sub">{{ 'Pídele a Tecnología o Administración que vincule el número.' | t }}</p>
+                        }
+                      }
+                      @if (puedeVincular()) {
+                        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="retirarEquipo(l)">{{ 'Retirar este equipo' | t }}</button>
+                      }
                     </div>
                   </div>
                 }
@@ -482,6 +509,16 @@
   <!-- ═══════════════ RESÚMENES (DL5) ═══════════════ -->
   @if (tab() === 'resumenes') {
     <section class="wa__panel">
+      <!-- EI1 — Compa no está leyendo: nunca callar -->
+      @if (listenerProblema(); as lp) {
+        <div class="wa__banner-listener" role="status">
+          <span class="wa__listener-dot wa__listener-dot--danger" aria-hidden="true"></span>
+          <span>
+            @if (lp.estado === 'esperando_qr') { {{ 'Compa no está leyendo los grupos desde {desde}: necesita volver a vincularse.' | t:{ desde: desdeHace(lp) } }} } @else { {{ 'Compa no está leyendo los grupos ahora mismo ({estado}).' | t:{ estado: (listenerEstadoLabel[lp.estado] | t) } }} }
+          </span>
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="irA('estado')">{{ 'Ver estado' | t }}</button>
+        </div>
+      }
       <p class="wa__hint">{{ 'Recap diario (6:00 p. m., L–S) y semanal (sábado 6:30 p. m.) por grupo, con PDF.' | t }}</p>
 
       <div class="wa__filtros">
@@ -532,6 +569,16 @@
   <!-- ═══════════════ HALLAZGOS (DB2) ═══════════════ -->
   @if (tab() === 'hallazgos') {
     <section class="wa__panel">
+      <!-- EI1 — Compa no está leyendo: nunca callar -->
+      @if (listenerProblema(); as lp) {
+        <div class="wa__banner-listener" role="status">
+          <span class="wa__listener-dot wa__listener-dot--danger" aria-hidden="true"></span>
+          <span>
+            @if (lp.estado === 'esperando_qr') { {{ 'Compa no está leyendo los grupos desde {desde}: necesita volver a vincularse.' | t:{ desde: desdeHace(lp) } }} } @else { {{ 'Compa no está leyendo los grupos ahora mismo ({estado}).' | t:{ estado: (listenerEstadoLabel[lp.estado] | t) } }} }
+          </span>
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="irA('estado')">{{ 'Ver estado' | t }}</button>
+        </div>
+      }
       <div class="wa__filtros">
         <app-filter-select [label]="'Grupo' | t" [options]="grupoOptions()" [value]="filtroHallazgoGrupo()" (valueChange)="setFiltroHallazgoGrupo($event)" />
         <app-filter-select [label]="'Tipo' | t" [options]="hallazgoTipoOptions" [value]="filtroHallazgoTipo()" (valueChange)="setFiltroHallazgoTipo($event)" />

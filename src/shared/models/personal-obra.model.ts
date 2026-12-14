@@ -167,7 +167,7 @@ export const ASEGURAMIENTO_ESTADOS: { value: AseguramientoEstado; label: string 
   { value: 'desconocido', label: 'Sin dato' },
 ];
 
-/** Guía de las 5 fotos del expediente (orden + instrucción). */
+/** Guía de las 5 fotos del expediente (orden + instrucción). Al registrar solo se piden 3: ver FOTOS_REGISTRO. */
 export const FOTOS_GUIA: { tipo: FotoTipo; label: string; ayuda: string }[] = [
   { tipo: 'persona', label: 'Foto de la persona', ayuda: 'Rostro visible, de frente.' },
   { tipo: 'documento', label: 'Foto del documento', ayuda: 'Cédula o pasaporte, legible.' },
@@ -175,6 +175,11 @@ export const FOTOS_GUIA: { tipo: FotoTipo; label: string; ayuda: string }[] = [
   { tipo: 'carnet', label: 'Foto del carnet', ayuda: 'El carnet emitido, legible.' },
   { tipo: 'persona_carnet_cedula', label: 'Persona con carnet y cédula', ayuda: 'Sosteniendo el carnet y la cédula, rostro visible.' },
 ];
+
+/** EI7 — fotos que se piden AL REGISTRAR (aún no hay carnet): persona, documento, pared. */
+export const FOTOS_REGISTRO = FOTOS_GUIA.filter((g) => g.tipo === 'persona' || g.tipo === 'documento' || g.tipo === 'pared');
+/** EI7 — fotos de la ENTREGA del carnet (opcionales; se piden con el carnet ya emitido). */
+export const FOTOS_ENTREGA_CARNET = FOTOS_GUIA.filter((g) => g.tipo === 'carnet' || g.tipo === 'persona_carnet_cedula');
 
 export const NACIONALIDAD_LABEL: Record<string, string> = {
   dominicano: 'Dominicano',

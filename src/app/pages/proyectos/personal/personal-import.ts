@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { VetoPersonalService } from '../../../../shared/services/veto-personal.service';
-import { VetoCategoria } from '../../../../shared/models/veto-personal.model';
+import { VetoCategoria, vetoCoincideTexto } from '../../../../shared/models/veto-personal.model';
 import { PersonalObraService, ImportPersonalRow, ImportPersonalResultado, ImportPreview, CargoAlias } from '../../../../shared/services/personal-obra.service';
 import { ProyectosService, ObraRef } from '../../../../shared/services/proyectos.service';
 import { Cargo } from '../../../../shared/models/personal-obra.model';
@@ -79,7 +79,8 @@ export class PersonalImport implements OnInit {
   private svc = inject(PersonalObraService);
   private vetoSvc = inject(VetoPersonalService);
   // ED — filas del listado cuyo documento está vetado (se pintan en rojo en la vista previa).
-  vetados = signal<{ documento: string; nombre: string; categoria: VetoCategoria; motivo: string }[]>([]);
+  vetados = signal<{ documento: string; nombre: string; categoria: VetoCategoria; motivo: string; coincide_por?: string[] }[]>([]);
+  readonly coincideTexto = vetoCoincideTexto;
   vetadoDoc = (doc: string | null) => !!doc && this.vetados().some((v) => v.documento === doc);
   vetadoMotivo = (doc: string | null) => this.vetados().find((v) => v.documento === doc)?.motivo ?? '';
   private proyectosSvc = inject(ProyectosService);
@@ -478,7 +479,7 @@ export class PersonalImport implements OnInit {
       const rowsImp = this.buildRows();
       const pv = await this.svc.importPreview(obraId, rowsImp);
       try {
-        this.vetados.set(await this.vetoSvc.consultarLote(rowsImp.map((r) => ({ tipo_documento: r.tipo_documento, documento_numero: r.documento_numero })), obraId));
+        this.vetados.set(await this.vetoSvc.consultarLote(rowsImp.map((r) => ({ tipo_documento: r.tipo_documento, documento_numero: r.documento_numero, nombre: r.nombre, apellido: r.apellido ?? null })), obraId));
       } catch { this.vetados.set([]); }
       this.preview.set(pv);
       this.bajasChecked.set(new Set()); // las bajas se señalan; RRHH marca las que confirma

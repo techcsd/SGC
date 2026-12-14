@@ -451,12 +451,19 @@ async function handleHeartbeat(sb: Any, body: Any) {
     reconexiones_24h: Number.isFinite(Number(body?.reconexiones_24h)) ? Number(body.reconexiones_24h) : null,
     detalle: { uptime_s: body?.uptime_s ?? null },
   };
-  await sb.from("wa_listener_estado").upsert(fila, { onConflict: "host" });
+  // EI11 — solo se alerta al CAMBIAR de estado (antes: un correo por cada latido, cada 60 s, mientras estuviera mal).
+  const { data: previo } = await sb.from("wa_listener_estado").select("estado,estado_desde").eq("host", host).maybeSingle();
+  const cambio = !previo || previo.estado !== fila.estado;
+  const estado_desde = body?.desde ? String(body.desde) : (cambio ? new Date().toISOString() : (previo?.estado_desde ?? null));
+  await sb.from("wa_listener_estado").upsert({ ...fila, estado_desde }, { onConflict: "host" });
 
-  // Alerta inmediata en estados problemáticos (además de la vigilancia de latido por cron).
-  if (fila.estado === "sesion_cerrada" || fila.estado === "posible_baneo") {
+  // EI1 — al conectarse, el código de vinculación ya no sirve.
+  if (fila.estado === "conectado") await sb.from("wa_vinculacion").delete().eq("host", host).then(() => {}, () => {});
+
+  if (cambio && (fila.estado === "sesion_cerrada" || fila.estado === "posible_baneo")) {
     await enviarAlerta(sb, {
       nivel: "alerta",
+      clave: `listener-estado:${host}:${fila.estado}`,
       titulo: `WhatsApp listener (${host}): ${fila.estado}`,
       detalleHtml: `<p>El listener de WhatsApp reportó estado <b>${fila.estado}</b>.</p>`,
       detalleTexto: `El listener de WhatsApp reportó estado ${fila.estado}.`,
@@ -471,6 +478,19 @@ async function handleEvento(sb: Any, body: Any) {
   const nivel = ["info", "alerta", "critico"].includes(body?.nivel) ? body.nivel : "info";
   const codigo = String(body?.codigo ?? "evento_listener");
   const detalle = body?.detalle ?? {};
+  // EI1 — código de vinculación: efímero (60 s), solo en wa_vinculacion; NUNCA en wa_eventos ni en correos.
+  if (codigo === "codigo_vinculacion") {
+    const host = String(body?.host ?? detalle?.host ?? "default");
+    const venceMs = Math.min(Math.max(Number(detalle?.vence_en_s) || 60, 10), 120) * 1000;
+    await sb.from("wa_vinculacion").upsert({
+      host,
+      qr: typeof detalle?.qr === "string" ? detalle.qr.slice(0, 4000) : null,
+      codigo: typeof detalle?.codigo === "string" ? detalle.codigo.slice(0, 32) : null,
+      vence_en: new Date(Date.now() + venceMs).toISOString(),
+      creado_en: new Date().toISOString(),
+    }, { onConflict: "host" });
+    return json({ ok: true });
+  }
   await sb.from("wa_eventos").insert({ nivel, codigo, detalle });
   if (nivel === "alerta" || nivel === "critico") {
     await enviarAlerta(sb, {

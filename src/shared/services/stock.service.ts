@@ -63,14 +63,22 @@ export class StockService {
 
   /** T13b — stock disponible por artículo en una bodega (para el picker de salidas). */
   async getMapByBodega(bodegaId: string): Promise<Record<string, number>> {
-    const { data, error } = await this.supabase.client
-      .from('stock_por_bodega')
-      .select('articulo_id, cantidad')
-      .eq('bodega_id', bodegaId);
-    if (error) throw new Error(error.message);
+    // EI12 — se pagina (PostgREST corta cada respuesta en 1000 filas) y no se piden los renglones en 0:
+    // lo que no viene se entiende como 0.
     const map: Record<string, number> = {};
-    for (const r of (data ?? []) as { articulo_id: string; cantidad: number }[]) {
-      map[r.articulo_id] = Number(r.cantidad);
+    const PAGINA = 1000;
+    for (let desde = 0; ; desde += PAGINA) {
+      const { data, error } = await this.supabase.client
+        .from('stock_por_bodega')
+        .select('articulo_id, cantidad')
+        .eq('bodega_id', bodegaId)
+        .neq('cantidad', 0)
+        .order('articulo_id')
+        .range(desde, desde + PAGINA - 1);
+      if (error) throw new Error(error.message);
+      const fila = (data ?? []) as { articulo_id: string; cantidad: number }[];
+      for (const r of fila) map[r.articulo_id] = Number(r.cantidad);
+      if (fila.length < PAGINA) break;
     }
     return map;
   }
