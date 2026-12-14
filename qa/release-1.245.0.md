@@ -1,11 +1,11 @@
 # Release 1.245.0 — Ronda EI (14-dic-2026)
 
-- Equipo/tester: pendiente (Xaviel) — lo de abajo es la lista de prueba en dev.
+- Equipo/tester: Xaviel (aceptación) + Claude (pruebas automáticas y SQL). Xaviel aceptó el QA el 14-dic-2026 y pidió que Claude lo registrara; la lista de casillas de abajo NO se recorrió pantalla por pantalla antes de aceptar.
 - Qué se probó ya (por Claude): build completo con todos los guardianes, 692 pruebas unitarias, pruebas SQL en dev (EI5, EI3, EI11), pruebas Deno de `wa-extract` (41), medición de páginas con Playwright (carta 1, lote 1, CR80 2).
 - Versión de origen: 1.244.2
-- Resultado: pendiente de prueba humana en dev
-- Probado por: —
-- Fecha: —
+- Resultado: ACEPTADO por Xaviel (14-dic-2026), con las casillas manuales sin marcar: se prueban en prod/dev conforme se use cada pantalla
+- Probado por: Xaviel (aceptación explícita, registrada por Claude) · Claude (automático)
+- Fecha: 2026-12-14
 
 ## Casillas (cada ID, cómo probarlo en dev)
 
