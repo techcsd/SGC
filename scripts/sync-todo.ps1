@@ -18,7 +18,11 @@ param(
   [switch]$SinGrafo
 )
 
-$ErrorActionPreference = 'Stop'
+# 'Continue' (not 'Stop'): git/graphify write routine progress to stderr even
+# on success (e.g. fetch's "From github.com:..."), and in PS 5.1 a redirected
+# native-command stderr line becomes a terminating NativeCommandError under
+# 'Stop' -- all error handling below already uses $LASTEXITCODE, not exceptions.
+$ErrorActionPreference = 'Continue'
 
 # Arbol principal de cada repo (donde vive main/dev por defecto) + worktrees
 # que son SOLO para tener el grafo mas reciente (no participan del ff-only de
