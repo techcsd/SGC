@@ -7519,6 +7519,21 @@
           "d": "Revisión del Kreyòl de las pantallas nuevas (pase de lista, vetados, carnet, Revisar en Odoo) con los mismos términos del resto de la app."
         }
       ]
+    },
+    "1.245.3": {
+      "titulo": "Mis tareas y Gestión de tareas: actualización en vivo más estable",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Mis tareas",
+          "d": "Cuando una tarea cambia en otro lado, la lista se actualiza sin volver a la pantalla de carga y, si la red falla un momento, conserva lo que ya mostraba en vez de borrarlo."
+        },
+        {
+          "t": "arreglo",
+          "m": "Gestión de tareas",
+          "d": "Si cambia la cantidad de tareas mientras estás en una página que ya no existe, la lista te lleva a la última página; y al salir de la pantalla ya no queda una suscripción abierta."
+        }
+      ]
     }
   }
 }
