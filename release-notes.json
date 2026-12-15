@@ -7534,6 +7534,16 @@
           "d": "Si cambia la cantidad de tareas mientras estás en una página que ya no existe, la lista te lleva a la última página; y al salir de la pantalla ya no queda una suscripción abierta."
         }
       ]
+    },
+    "1.245.4": {
+      "titulo": "Expediente de personal: botones traducidos",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Personal",
+          "d": "Los botones «Marcar inactivo / Reactivar» y «Marcar / Quitar marca de prueba» del expediente ahora se ven en inglés y kreyòl según tu idioma."
+        }
+      ]
     }
   }
 }
