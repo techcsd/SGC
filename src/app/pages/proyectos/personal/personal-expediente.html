@@ -77,7 +77,7 @@
       <div class="pob-exp__acciones">
         <button type="button" class="sgc-btn sgc-btn--secondary" (click)="editar()">{{ 'Editar' | t }}</button>
         <button type="button" class="sgc-btn sgc-btn--secondary" (click)="toggleEstado()" [disabled]="saving()">
-          {{ p.estado === 'activo' ? 'Marcar inactivo' : 'Reactivar' }}
+          {{ (p.estado === 'activo' ? 'Marcar inactivo' : 'Reactivar') | t }}
         </button>
         <!-- ED — vetar (solo proyectos.vetos = operar) -->
         @if (puedeVetar() && !veto()) {
