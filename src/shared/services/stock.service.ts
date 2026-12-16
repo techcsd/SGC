@@ -25,7 +25,7 @@ export class StockService {
     for (let desde = 0; ; desde += PAGINA) {
       const { data, error } = await this.supabase.client
         .from('stock_por_bodega')
-        .select('*, bodega:bodegas(nombre, es_prueba)')
+        .select('*, bodega:bodegas(nombre, es_prueba, activo)')
         .neq('cantidad', 0)
         .order('bodega_id')
         .order('articulo_id')
@@ -42,13 +42,14 @@ export class StockService {
    *  "Mostrar datos de prueba" (misma regla que el resto de la web). Evita que 3 obras
    *  de prueba con 1,000 c/u inflen el "Stock actual" (web=3,000 vs app=0). */
   soloReales(rows: StockPorBodega[], verPrueba: boolean): StockPorBodega[] {
-    return verPrueba ? rows : rows.filter((r) => !r.bodega?.es_prueba);
+    // Los almacenes desactivados (p. ej. «(fusionado)») no existen en Odoo: su saldo viejo inflaba el «Stock actual».
+    return rows.filter((r) => r.bodega?.activo !== false && (verPrueba || !r.bodega?.es_prueba));
   }
 
   async getByArticulo(articuloId: string): Promise<StockPorBodega[]> {
     const { data, error } = await this.supabase.client
       .from('stock_por_bodega')
-      .select('*, bodega:bodegas(nombre, es_prueba)')
+      .select('*, bodega:bodegas(nombre, es_prueba, activo)')
       .eq('articulo_id', articuloId);
 
     if (error) throw new Error(error.message);

@@ -9897,7 +9897,7 @@
   "coincidencia oculta por filtros": "rezilta kache pa filt yo",
   "coincidencias ocultas por filtros": "rezilta kache pa filt yo",
   "Artículos enlazados a productos archivados en Odoo": "Atik ki lye ak pwodwi ki achive nan Odoo",
-  "SGC no puede mostrar la existencia real de estos artículos porque el producto de Odoo está archivado. Hay que reactivarlo en Odoo o unirlo con el producto vigente.": "SGC pa ka montre estòk reyèl atik sa yo paske pwodwi Odoo a achive. Fò yo reaktive l nan Odoo oswa fizyone l ak pwodwi aktif la.",
+  "El producto de Odoo de estos artículos está archivado. SGC sigue leyendo su existencia, pero conviene reactivarlo en Odoo o unirlo con el producto vigente para que no quede huérfano.": "Pwodwi Odoo pou atik sa yo achive. SGC toujou li estòk yo, men li pi bon pou reaktive l nan Odoo oswa fizyone l ak pwodwi aktyèl la pou li pa rete òfelen.",
   "Ningún artículo enlazado a un producto archivado.": "Pa gen okenn atik ki lye ak yon pwodwi ki achive.",
   "Lo que hay que depurar en Odoo para que el inventario sea el mismo en los dos lados: artículos duplicados, saldos negativos, almacenes sin vincular, cuarentenas que siguen activas y artículos enlazados a productos archivados.": "Sa ki dwe netwaye nan Odoo pou envantè a menm jan nan de kote yo: atik double, balans negatif, depo ki pa lye, karantèn ki toujou aktif ak atik ki lye ak pwodwi ki achive.",
   "Marcar inactivo": "Make inaktif",
