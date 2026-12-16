@@ -7554,6 +7554,21 @@
           "d": "El «Stock actual» de Artículos, Reportes y el Dashboard ya incluye todos los almacenes: antes solo se leían las primeras 1,000 filas de existencias y algunos artículos aparecían en 0 aunque Odoo y el almacén tuvieran unidades."
         }
       ]
+    },
+    "1.245.6": {
+      "titulo": "Stock actual sin almacenes desactivados",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "El «Stock actual» de Artículos y Reportes ya no suma el saldo viejo de almacenes desactivados o fusionados, y coincide con Odoo."
+        },
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "En «Revisar en Odoo», el aviso de productos archivados ahora explica correctamente que SGC sigue leyendo su existencia."
+        }
+      ]
     }
   }
 }
