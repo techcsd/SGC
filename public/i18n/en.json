@@ -9898,7 +9898,7 @@
   "coincidencia oculta por filtros": "match hidden by filters",
   "coincidencias ocultas por filtros": "matches hidden by filters",
   "Artículos enlazados a productos archivados en Odoo": "Items linked to archived Odoo products",
-  "SGC no puede mostrar la existencia real de estos artículos porque el producto de Odoo está archivado. Hay que reactivarlo en Odoo o unirlo con el producto vigente.": "SGC cannot show the real stock of these items because the Odoo product is archived. Reactivate it in Odoo or merge it with the current product.",
+  "El producto de Odoo de estos artículos está archivado. SGC sigue leyendo su existencia, pero conviene reactivarlo en Odoo o unirlo con el producto vigente para que no quede huérfano.": "The Odoo product for these items is archived. SGC still reads their stock, but it is best to reactivate it in Odoo or merge it with the current product so it is not left orphaned.",
   "Ningún artículo enlazado a un producto archivado.": "No item is linked to an archived product.",
   "Lo que hay que depurar en Odoo para que el inventario sea el mismo en los dos lados: artículos duplicados, saldos negativos, almacenes sin vincular, cuarentenas que siguen activas y artículos enlazados a productos archivados.": "What needs cleaning up in Odoo so inventory is the same on both sides: duplicate items, negative balances, unlinked warehouses, quarantines still active and items linked to archived products.",
   "Marcar inactivo": "Mark inactive",

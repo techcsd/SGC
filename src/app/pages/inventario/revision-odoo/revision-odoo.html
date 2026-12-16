@@ -55,7 +55,7 @@
     </section>
     <section class="sgc-card">
       <h2>{{ 'Artículos enlazados a productos archivados en Odoo' | t }} <span class="sgc-badge sgc-badge--neutral">{{ (r.vinculos_archivados ?? []).length }}</span></h2>
-      <p class="text-muted">{{ 'SGC no puede mostrar la existencia real de estos artículos porque el producto de Odoo está archivado. Hay que reactivarlo en Odoo o unirlo con el producto vigente.' | t }}</p>
+      <p class="text-muted">{{ 'El producto de Odoo de estos artículos está archivado. SGC sigue leyendo su existencia, pero conviene reactivarlo en Odoo o unirlo con el producto vigente para que no quede huérfano.' | t }}</p>
       @if (!(r.vinculos_archivados ?? []).length) { <p class="text-muted">{{ 'Ningún artículo enlazado a un producto archivado.' | t }}</p> }
       <ul>
         @for (v of r.vinculos_archivados ?? []; track v.odoo_product_id) {

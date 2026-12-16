@@ -27,3 +27,14 @@ describe('StockService.getAll', () => {
     expect(sb.llamadas).toEqual([[0, 999], [1000, 1999], [2000, 2999]]);
   });
 });
+
+describe('StockService.soloReales', () => {
+  const fila = (b: { es_prueba?: boolean; activo?: boolean }) => ({ articulo_id: 'a', bodega_id: 'b', cantidad: 5, bodega: { nombre: 'x', ...b } }) as never;
+  it('excluye almacenes desactivados (fusionados) y, sin ver pruebas, los de prueba', () => {
+    TestBed.configureTestingModule({ providers: [{ provide: SupabaseService, useValue: {} }] });
+    const s = TestBed.inject(StockService);
+    const rows = [fila({ activo: true }), fila({ activo: false }), fila({ es_prueba: true, activo: true })];
+    expect(s.soloReales(rows, false).length).toBe(1);
+    expect(s.soloReales(rows, true).length).toBe(2);
+  });
+});
