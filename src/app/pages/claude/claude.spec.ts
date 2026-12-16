@@ -337,4 +337,32 @@ describe('ClaudeModulo', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('app-error-state')).toBeTruthy();
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('Empieza aquí');
   });
+
+  it('EJ2: con ≥1 consulta real el paso «primera pregunta» se marca solo (sin casilla manual)', async () => {
+    TestBed.overrideProvider(SupabaseService, {
+      useValue: { client: { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null }) }) }) }), rpc: async () => ({ data: { conectado: true, preguntas_reales: 3, uso_skill: false } }) } } as unknown as SupabaseService,
+    });
+    const comp = TestBed.createComponent(ClaudeModulo).componentInstance;
+    await comp.cargarTodo();
+    expect(comp.preguntaHecha()).toBe(true);
+    expect(marcados).toContain('probo_pregunta');
+    expect(comp.pasosHechos()[1]).toBe(true);
+  });
+
+  it('EJ2: sin consultas reales el paso queda pendiente; «Ya las subí» o uso de skill completan el 4.º', async () => {
+    const comp = TestBed.createComponent(ClaudeModulo).componentInstance;
+    await comp.cargarTodo();
+    expect(comp.preguntaHecha()).toBe(false);
+    expect(comp.skillsSubidas()).toBe(false);
+    expect(comp.avance()).toBe(0);
+    comp.conexionInfo.set({ preguntas_reales: 0, uso_skill: true });
+    expect(comp.skillsSubidas()).toBe(true);
+    expect(comp.avance()).toBe(25);
+  });
+
+  it('EJ2: crear una skill en el SGC YA NO marca «subí mi primera skill» (eso es subirla a Claude)', async () => {
+    const comp = TestBed.createComponent(ClaudeModulo).componentInstance;
+    await comp.cargarTodo();
+    expect(marcados).not.toContain('subio_primera_skill');
+  });
 });

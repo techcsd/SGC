@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { envRequerido } from "../_shared/env.ts";
-import { buildStoreZip } from "../_shared/zip.ts";
+import { zipDePack, type ArchivoSkill } from "../_shared/claude-zips.ts";
 
 // ============================================================================
 // DM1 (ronda DM, PROMPT 140 F1) — DM-12: zip de un pack completo (Setup inicial
@@ -19,18 +19,21 @@ function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
 
-function leemeGeneral(nombrePack: string, items: string[]): string {
+function leemePack(nombrePack: string, skills: string[], otros: string[]): string {
   const fecha = new Date().toISOString().slice(0, 10);
   return [
-    `# ${nombrePack} — LEEME-INSTALAR (generado ${fecha})`,
+    `# ${nombrePack} (generado ${fecha})`,
     "",
-    "Este paquete trae:",
-    ...items.map((i) => `- ${i}`),
+    "Cada archivo `.zip` de esta carpeta es UNA skill, lista para subir tal cual (no lo descomprimas).",
     "",
-    "## Cómo instalarlo",
-    "1. Claude Desktop/claude.ai → Configuración → Capacidades → Skills → «Subir skill» (una carpeta por skill).",
-    "2. En el celular: comparte este archivo hacia la app de Claude.",
-    "3. Está bien que traiga skills que no uses todavía — revísalas cuando las necesites.",
+    "## Skills",
+    ...skills.map((i) => `- ${i}`),
+    ...(otros.length ? ["", "## Guías", ...otros.map((i) => `- ${i}`)] : []),
+    "",
+    "## Cómo subirlas a tu Claude",
+    "1. Abre Claude (claude.ai o Claude Desktop) → Configuración → Capacidades → Skills.",
+    "2. Toca «Subir skill» y elige uno de los `.zip` de esta carpeta. Repite con cada uno.",
+    "3. Actívala para tu cuenta. En el celular se sincroniza sola desde tu cuenta.",
     "",
     "**Regla de oro de datos:** no pegues en Claude cédulas, claves, contraseñas, datos de nómina ni contratos completos de terceros. Claude solo ve lo que tu usuario ya ve en el SGC.",
   ].join("\n");
@@ -59,14 +62,17 @@ async function manejar(req: Request): Promise<Response> {
     .order("orden");
 
   const svc = createClient(SUPABASE_URL, SERVICE_KEY);
-  const archivos: { name: string; data: Uint8Array }[] = [];
-  const nombresParaLeeme: string[] = [];
+  const notas: { name: string; data: Uint8Array }[] = [];
+  const skillsZip: ArchivoSkill[] = [];
+  const nombresSkills: string[] = [];
+  const nombresOtros: string[] = [];
+  const sinArchivo: string[] = [];
 
   for (const it of items ?? []) {
     if (it.tipo_item !== "skill") {
       if (it.contenido) {
-        archivos.push({ name: `${(it.titulo ?? "nota").replace(/[^a-z0-9-]+/gi, "-")}.md`, data: new TextEncoder().encode(it.contenido) });
-        nombresParaLeeme.push(it.titulo ?? "Nota");
+        notas.push({ name: `guias/${(it.titulo ?? "nota").replace(/[^a-z0-9-]+/gi, "-")}.md`, data: new TextEncoder().encode(it.contenido) });
+        nombresOtros.push(it.titulo ?? "Nota");
       }
       continue;
     }
@@ -80,17 +86,25 @@ async function manejar(req: Request): Promise<Response> {
       .eq("skill_id", skill.id)
       .eq("version", skill.version_actual)
       .maybeSingle();
-    if (!version) continue;
+    if (!version) { sinArchivo.push(skill.nombre); continue; }
     const { data: archivo } = await svc.storage.from("claude-skills").download(version.storage_path);
-    if (!archivo) continue;
+    if (!archivo) { sinArchivo.push(skill.nombre); continue; }
     const nombreArchivo = version.storage_path.split("/").pop() ?? `${skill.slug}.md`;
-    archivos.push({ name: `skills/${skill.slug}/${nombreArchivo}`, data: new Uint8Array(await archivo.arrayBuffer()) });
-    nombresParaLeeme.push(skill.nombre);
+    skillsZip.push({ slug: skill.slug, nombreArchivo, datos: new Uint8Array(await archivo.arrayBuffer()) });
+    nombresSkills.push(skill.nombre);
   }
 
-  archivos.unshift({ name: "LEEME-INSTALAR.md", data: new TextEncoder().encode(leemeGeneral(pack.nombre, nombresParaLeeme)) });
+  // EJ2 — nada de «zip vacío en silencio»: si ninguna skill tiene archivo, se dice la causa real.
+  if (skillsZip.length === 0 && notas.length === 0) {
+    return json({
+      error: sinArchivo.length
+        ? `Las skills de este paquete todavía no tienen archivo (${sinArchivo.join(", ")}). Ya avisamos a Tecnología.`
+        : "Este paquete no tiene contenido que puedas ver.",
+      codigo: sinArchivo.length ? "sin_archivo" : "vacio",
+    }, 404);
+  }
 
-  const zip = buildStoreZip(archivos);
+  const zip = zipDePack(skillsZip, leemePack(pack.nombre, nombresSkills, nombresOtros), notas);
   return new Response(zip, {
     status: 200,
     headers: { "Content-Type": "application/zip", "Content-Disposition": `attachment; filename="${pack.slug}.zip"` },

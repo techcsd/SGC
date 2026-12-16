@@ -2,13 +2,17 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, O
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { BovedaService } from '../../../../shared/services/boveda.service';
 import { ToastService } from '../../../../shared/services/toast.service';
-import { BovedaEntrada, BovedaAcceso, BovedaTipo, BovedaEstadoRotacion } from '../../../../shared/models/boveda.model';
+import { BovedaEntrada, BovedaAccesoFila, BovedaAccesosContadores, BovedaTipo, BovedaEstadoRotacion } from '../../../../shared/models/boveda.model';
 import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawer';
 import { Icon } from '../../../../shared/ui/icon/icon';
 import { FileUpload } from '../../../../shared/ui/file-upload/file-upload';
 import { UserPicker } from '../../../../shared/ui/user-picker/user-picker';
 import { Paginador } from '../../../../shared/components/paginador/paginador';
 import { formatTimestampDisplay } from '../../../../shared/utils/fecha.util';
+import { dispositivoLegible } from '../../../../shared/utils/user-agent.util';
+import { ExportExcel, ExportColumn } from '../../../../shared/components/export-excel/export-excel';
+import { TelemetryService } from '../../../../shared/services/telemetry.service';
+import { DatePipe } from '@angular/common';
 import {
   generarPassword, generarPassphrase, generarLlaveApi, generarSemilla2fa, etiquetaFortaleza,
 } from '../../../../shared/utils/boveda-generador.util';
@@ -22,6 +26,28 @@ const TIPO_LABEL: Record<BovedaTipo, string> = {
   cuenta: 'Cuenta web', api: 'Llave API / token', '2fa': 'Código 2FA', nota: 'Nota segura', archivo: 'Archivo',
 };
 
+/** EJ3 — texto en español de cada acción del registro, y su gravedad (punto de color). */
+const ACCION_INFO: Record<string, { label: string; nivel: 'alerta' | 'sensible' | 'normal' }> = {
+  abrir_sesion: { label: 'Abrió el Vault', nivel: 'normal' },
+  fallo_reautenticacion: { label: 'Contraseña incorrecta', nivel: 'alerta' },
+  bloqueo: { label: 'Bloqueo por intentos fallidos', nivel: 'alerta' },
+  revelar: { label: 'Reveló un secreto', nivel: 'sensible' },
+  copiar: { label: 'Copió un secreto', nivel: 'sensible' },
+  mostrar_semilla: { label: 'Mostró la semilla 2FA', nivel: 'sensible' },
+  codigo_2fa: { label: 'Pidió un código 2FA', nivel: 'sensible' },
+  crear: { label: 'Creó una entrada', nivel: 'normal' },
+  editar: { label: 'Editó una entrada', nivel: 'normal' },
+  eliminar: { label: 'Eliminó una entrada', nivel: 'normal' },
+  importar: { label: 'Importó entradas', nivel: 'normal' },
+};
+const PERIODOS = [
+  { id: '7', label: 'Últimos 7 días', dias: 7 },
+  { id: '30', label: 'Últimos 30 días', dias: 30 },
+  { id: '90', label: 'Últimos 90 días', dias: 90 },
+  { id: 'todo', label: 'Todo', dias: 0 },
+];
+const ACCESOS_POR_PAGINA = 50;
+
 function estadoRotacion(e: BovedaEntrada): BovedaEstadoRotacion {
   if (!e.rotar_cada_dias) return 'sin_rotacion';
   const base = new Date(e.ultima_rotacion ?? e.created_at).getTime();
@@ -34,7 +60,7 @@ function estadoRotacion(e: BovedaEntrada): BovedaEstadoRotacion {
 
 @Component({
   selector: 'app-admin-vault',
-  imports: [ReactiveFormsModule, FormDrawer, Icon, FileUpload, TranslatePipe, UserPicker, Paginador],
+  imports: [ReactiveFormsModule, FormDrawer, Icon, FileUpload, TranslatePipe, UserPicker, Paginador, ExportExcel, DatePipe],
   templateUrl: './vault.html',
   styleUrl: './vault.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,6 +68,7 @@ function estadoRotacion(e: BovedaEntrada): BovedaEstadoRotacion {
 export class AdminVault implements OnInit, OnDestroy {
   private boveda = inject(BovedaService);
   private toast = inject(ToastService);
+  private telemetry = inject(TelemetryService);
   protected i18n = inject(I18nService);
 
   formatTimestamp = formatTimestampDisplay;
@@ -122,9 +149,45 @@ export class AdminVault implements OnInit, OnDestroy {
   private timerOcultar: ReturnType<typeof setInterval> | null = null;
   private timer2fa: ReturnType<typeof setInterval> | null = null;
 
-  // ── Registro de accesos ─────────────────────────────────────────────────
+  // ── Registro de accesos (EJ3) ───────────────────────────────────────────
   accesosOpen = signal(false);
-  accesos = signal<BovedaAcceso[]>([]);
+  accesos = signal<BovedaAccesoFila[]>([]);
+  accesosTotal = signal(0);
+  accesosCargando = signal(false);
+  accesosError = signal('');
+  accesosContadores = signal<BovedaAccesosContadores | null>(null);
+  accesosPagina = signal(1);
+  accesoBuscar = signal('');
+  accesoAccion = signal('');
+  accesoUsuario = signal('');
+  accesoPeriodo = signal('30');
+  accesoEntrada = signal<{ id: string; nombre: string } | null>(null);
+  accesoDetalle = signal<BovedaAccesoFila | null>(null);
+  private buscarTimer: ReturnType<typeof setTimeout> | null = null;
+  readonly PERIODOS = PERIODOS;
+  readonly ACCIONES = Object.entries(ACCION_INFO).map(([id, i]) => ({ id, label: i.label }));
+  accesoInfo(accion: string) { return ACCION_INFO[accion] ?? { label: accion, nivel: 'normal' as const }; }
+  dispositivo = dispositivoLegible;
+  /** Personas que aparecen en lo cargado (para el filtro «Persona»). */
+  usuariosEnRegistro = signal<{ id: string; nombre: string }[]>([]);
+  accesosAgrupados = computed(() => {
+    const grupos: { dia: string; filas: BovedaAccesoFila[] }[] = [];
+    for (const a of this.accesos()) {
+      const dia = this.etiquetaDia(a.created_at);
+      const g = grupos[grupos.length - 1];
+      if (g && g.dia === dia) g.filas.push(a); else grupos.push({ dia, filas: [a] });
+    }
+    return grupos;
+  });
+  readonly exportAccesosCols: ExportColumn[] = [
+    { key: 'cuando', label: 'Fecha y hora', value: (r) => new Date((r as BovedaAccesoFila).created_at).toLocaleString('es-DO') },
+    { key: 'que', label: 'Qué pasó', value: (r) => this.accesoInfo((r as BovedaAccesoFila).accion).label },
+    { key: 'quien', label: 'Quién', value: (r) => (r as BovedaAccesoFila).usuario_nombre },
+    { key: 'entrada', label: 'Entrada', value: (r) => (r as BovedaAccesoFila).entrada_nombre ?? '' },
+    { key: 'desde', label: 'Desde', value: (r) => dispositivoLegible((r as BovedaAccesoFila).user_agent) },
+    { key: 'ip', label: 'IP', value: (r) => (r as BovedaAccesoFila).ip ?? '' },
+    { key: 'detalle', label: 'Detalle', value: (r) => (r as BovedaAccesoFila).detalle ?? '' },
+  ];
 
   async ngOnInit() {
     const vigente = await this.boveda.sesionVigenteHasta();
@@ -182,7 +245,11 @@ export class AdminVault implements OnInit, OnDestroy {
     try {
       this.entradas.set(await this.boveda.listar());
     } catch (e: unknown) {
-      this.toast.errorFrom(e, this.i18n.t('No se pudo cargar el Vault'));
+      // EJ3 — mensaje útil (no el genérico) + reporte real a Tecnología con el detalle.
+      const raw = e instanceof Error ? e.message : String(e);
+      this.telemetry.reportCaught(`vault_listar_fallo: ${raw}`, { pantalla: 'vault' });
+      const permiso = /permission denied|42501/i.test(raw);
+      this.toast.error(this.i18n.t(permiso ? 'No se pudo leer el Vault (permiso). Ya avisamos a Tecnología.' : 'No se pudo cargar el Vault. Ya avisamos a Tecnología.'));
     } finally {
       this.loading.set(false);
     }
@@ -383,16 +450,62 @@ export class AdminVault implements OnInit, OnDestroy {
   }
 
   // ── Registro de accesos ─────────────────────────────────────────────────
-  async abrirAccesos() {
+  async abrirAccesos(entrada?: { id: string; nombre: string }) {
+    this.accesoEntrada.set(entrada ?? null);
+    this.accesoBuscar.set(''); this.accesoAccion.set(''); this.accesoUsuario.set('');
+    this.accesosPagina.set(1);
+    this.accesoDetalle.set(null);
     this.accesosOpen.set(true);
-    try {
-      this.accesos.set(await this.boveda.listarAccesos());
-    } catch (e: unknown) {
-      this.toast.errorFrom(e, this.i18n.t('No se pudo cargar el registro'));
-    }
+    void this.cargarContadores();
+    await this.cargarAccesos();
   }
   cerrarAccesos() {
     this.accesosOpen.set(false);
+    this.accesoDetalle.set(null);
+  }
+  private async cargarContadores() {
+    try { this.accesosContadores.set(await this.boveda.accesosContadores()); } catch { this.accesosContadores.set(null); }
+  }
+  async cargarAccesos() {
+    this.accesosCargando.set(true);
+    this.accesosError.set('');
+    try {
+      const per = PERIODOS.find((p) => p.id === this.accesoPeriodo());
+      const desde = per && per.dias ? new Date(Date.now() - per.dias * 86_400_000).toISOString() : null;
+      const filas = await this.boveda.accesosPagina({
+        desde, accion: this.accesoAccion() || null, usuario: this.accesoUsuario() || null,
+        entrada: this.accesoEntrada()?.id ?? null, buscar: this.accesoBuscar() || null,
+        limit: ACCESOS_POR_PAGINA, offset: (this.accesosPagina() - 1) * ACCESOS_POR_PAGINA,
+      });
+      this.accesos.set(filas);
+      this.accesosTotal.set(filas[0]?.total ?? 0);
+      const conocidos = new Map(this.usuariosEnRegistro().map((u) => [u.id, u.nombre]));
+      for (const f of filas) conocidos.set(f.usuario_id, f.usuario_nombre);
+      this.usuariosEnRegistro.set([...conocidos].map(([id, nombre]) => ({ id, nombre })).sort((x, y) => x.nombre.localeCompare(y.nombre)));
+    } catch (e: unknown) {
+      const raw = e instanceof Error ? e.message : String(e);
+      this.telemetry.reportCaught(`vault_accesos_fallo: ${raw}`, { pantalla: 'vault-accesos' });
+      this.accesosError.set(this.i18n.t('No se pudo cargar el registro. Ya avisamos a Tecnología.'));
+    } finally {
+      this.accesosCargando.set(false);
+    }
+  }
+  alFiltrar() { this.accesosPagina.set(1); void this.cargarAccesos(); }
+  alBuscar(v: string) {
+    this.accesoBuscar.set(v);
+    if (this.buscarTimer) clearTimeout(this.buscarTimer);
+    this.buscarTimer = setTimeout(() => this.alFiltrar(), 350);
+  }
+  irAPaginaAccesos(p: number) { this.accesosPagina.set(p); void this.cargarAccesos(); }
+  quitarFiltroEntrada() { this.accesoEntrada.set(null); this.alFiltrar(); }
+  accesosPaginasTotal = computed(() => Math.max(1, Math.ceil(this.accesosTotal() / ACCESOS_POR_PAGINA)));
+  hora(ts: string) { return new Date(ts).toLocaleTimeString('es-DO', { hour: 'numeric', minute: '2-digit' }); }
+  private etiquetaDia(ts: string): string {
+    const d = new Date(ts); const hoy = new Date();
+    const ayer = new Date(hoy.getTime() - 86_400_000);
+    if (d.toDateString() === hoy.toDateString()) return this.i18n.t('Hoy');
+    if (d.toDateString() === ayer.toDateString()) return this.i18n.t('Ayer');
+    return d.toLocaleDateString('es-DO', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   }
 }
 

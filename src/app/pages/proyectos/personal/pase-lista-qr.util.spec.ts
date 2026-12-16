@@ -19,3 +19,11 @@ describe('parsearCarnetEscaneado (EI3)', () => {
     expect(parsearCarnetEscaneado('a'.repeat(400))).toBeNull();
   });
 });
+
+describe('EJ5-H — carnets impresos desde la dirección vieja', () => {
+  it('acepta la URL de sgc-ashen.vercel.app y el número suelto de la etiqueta', () => {
+    expect(parsearCarnetEscaneado('https://sgc-ashen.vercel.app/verificar/CSD-000009')).toBe('CSD-000009');
+    expect(parsearCarnetEscaneado('CSD-000009')).toBe('CSD-000009');
+    expect(parsearCarnetEscaneado('https://dev.sgcconstructorasd.com/verificar/CSD-000009')).toBe('CSD-000009');
+  });
+});

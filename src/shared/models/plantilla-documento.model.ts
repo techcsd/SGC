@@ -4,6 +4,11 @@ export type PlantillaCategoria =
   | 'orden_pago'
   | 'carta_entrega'
   | 'acta_incidencia'
+  // EJ6 — plantillas legales 2026
+  | 'contrato_obra'
+  | 'descargo_csd'
+  | 'descargo_maestro'
+  | 'carta_renuncia'
   | 'otro';
 
 export type CampoTipo = 'texto' | 'numero' | 'fecha' | 'textarea';
@@ -26,6 +31,7 @@ export interface PlantillaDocumento {
   created_at: string;
   es_default?: boolean; // CF7 — plantilla predeterminada de su categoría
   docx_path?: string | null; // CF7 — .docx original
+  huecos?: string[] | null; // EJ6 — clave de variable de cada `____` del .docx, en orden ('' = se deja la raya)
   version?: number; // CF7
 }
 
@@ -67,6 +73,32 @@ export const VARIABLES_CONTRATO: VariableContrato[] = [
   { key: 'trabajador_cargo', label: 'Trabajador — cargo', origen: 'trabajador', ejemplo: 'Ingeniero de Campo' },
   { key: 'trabajador_tarifa_hora', label: 'Trabajador — salario por hora (número)', origen: 'trabajador', ejemplo: '250' },
   { key: 'trabajador_tarifa_hora_letras', label: 'Trabajador — salario por hora (en letras)', origen: 'trabajador', ejemplo: 'Doscientos cincuenta pesos' },
+  // EJ6 — plantillas legales 2026 (contrato por obra, descargos, carta de renuncia)
+  { key: 'trabajador_nacionalidad_doc', label: 'Trabajador — nacionalidad (concordada: haitiana, dominicana…)', origen: 'trabajador', ejemplo: 'haitiana' },
+  { key: 'tarifa_hora_letras', label: 'Salario por hora (en letras, mayúsculas)', origen: 'trabajador', ejemplo: 'TRESCIENTOS CINCUENTA' },
+  { key: 'maestro_nombre', label: 'Maestro / encargado de cuadrilla — nombre', origen: 'trabajador', ejemplo: 'Juan Maestro' },
+  { key: 'maestro_documento', label: 'Maestro / encargado de cuadrilla — documento', origen: 'trabajador', ejemplo: '001-9999999-9' },
+  { key: 'dia_num', label: 'Día (número)', origen: 'generar', ejemplo: '16' },
+  { key: 'dia_letras', label: 'Día (en letras)', origen: 'generar', ejemplo: 'dieciséis' },
+  { key: 'mes_nombre', label: 'Mes (nombre)', origen: 'generar', ejemplo: 'diciembre' },
+  { key: 'anio_sufijo', label: 'Año (después de «dos mil»)', origen: 'generar', ejemplo: 'veintiséis' },
+  { key: 'obra_periodo', label: 'Obra — período del contrato', origen: 'manual', ejemplo: 'seis (6) meses' },
+  { key: 'fecha_termino', label: 'Fecha en que terminó la relación', origen: 'manual', ejemplo: '10 de diciembre de 2026' },
+  { key: 'monto_letras', label: 'Monto pagado (en letras)', origen: 'manual', ejemplo: 'VEINTE MIL PESOS' },
+  { key: 'monto_rd', label: 'Monto pagado (RD$)', origen: 'manual', ejemplo: '20,000.00' },
+  { key: 'monto_centavos', label: 'Centavos', origen: 'manual', ejemplo: '00' },
+  { key: 'concepto_pago', label: 'Concepto del pago', origen: 'manual', ejemplo: 'prestaciones laborales' },
+  { key: 'cuenta_numero', label: 'Cuenta bancaria — número', origen: 'manual', ejemplo: '000123456' },
+  { key: 'testigos_ciudad', label: 'Testigos — ciudad donde residen', origen: 'manual', ejemplo: 'Santo Domingo' },
+  { key: 'testigo_3_nombre', label: 'Testigo 3 — nombre', origen: 'manual', ejemplo: 'Luis Peña' },
+  { key: 'botas_cantidad_letras', label: 'EPP — botas (en letras)', origen: 'manual', ejemplo: 'dos' },
+  { key: 'chaleco_cantidad_letras', label: 'EPP — chaleco (en letras)', origen: 'manual', ejemplo: 'uno' },
+  { key: 'casco_cantidad_letras', label: 'EPP — casco (en letras)', origen: 'manual', ejemplo: 'uno' },
+  { key: 'arnes_cantidad_letras', label: 'EPP — arnés (en letras)', origen: 'manual', ejemplo: 'uno' },
+  { key: 'cuenta_banco', label: 'Cuenta bancaria — banco', origen: 'manual', ejemplo: 'Banco Popular' },
+  { key: 'notario_nombre', label: 'Notario — nombre', origen: 'manual', ejemplo: 'Lic. Ana Gómez' },
+  { key: 'notario_ciudad', label: 'Notario — del número de (ciudad)', origen: 'manual', ejemplo: 'Distrito Nacional' },
+  { key: 'notario_matricula', label: 'Notario — matrícula', origen: 'manual', ejemplo: '12345' },
   { key: 'obra_cliente', label: 'Obra — cliente', origen: 'obra', ejemplo: 'Grupo Rosch' },
   { key: 'obra_nombre', label: 'Obra — nombre', origen: 'obra', ejemplo: 'Torre Alpha' },
   { key: 'fecha_letras', label: 'Fecha de hoy (en letras)', origen: 'generar', ejemplo: '14 de octubre de 2026' },
@@ -113,5 +145,9 @@ export const CATEGORIA_LABELS: Record<PlantillaCategoria, string> = {
   orden_pago: 'Orden de Pago',
   carta_entrega: 'Carta de Entrega',
   acta_incidencia: 'Acta de Incidencia',
+  contrato_obra: 'Contrato por obra o servicio',
+  descargo_csd: 'Recibo de descargo (empresa)',
+  descargo_maestro: 'Recibo de descargo (maestro)',
+  carta_renuncia: 'Carta de renuncia',
   otro: 'Otro',
 };

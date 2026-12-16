@@ -1,0 +1,118 @@
+<div class="aseg">
+  <header class="aseg__head">
+    <div>
+      <h1 class="page-title">{{ 'Aseguramiento' | t }}</h1>
+      <p class="text-muted">{{ 'Pólizas del personal de obra: las solicitudes llegan solas cuando se firma el contrato (alta) o un descargo (baja).' | t }}</p>
+    </div>
+    <div class="aseg__acciones">
+      <app-export-excel filenameBase="aseguramiento" [rows]="visibles()" [allRows]="filas()" [columns]="exportCols" />
+      <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="trabajando()" (click)="descargarPaquete()">{{ 'Descargar paquete para la aseguradora' | t }}</button>
+    </div>
+  </header>
+
+  <!-- Contadores -->
+  <div class="aseg__kpis">
+    @for (f of FILTROS; track f.id) {
+      <button type="button" class="aseg__kpi" [class.aseg__kpi--on]="filtro() === f.id" (click)="filtro.set(f.id)">
+        <span class="aseg__kpi-n">{{ conteo(f.id) }}</span><span class="aseg__kpi-l">{{ f.label | t }}</span>
+      </button>
+    }
+    <div class="aseg__kpi aseg__kpi--info"><span class="aseg__kpi-n">{{ vencenPronto() }}</span><span class="aseg__kpi-l">{{ 'Vencen en 30 días' | t }}</span></div>
+  </div>
+
+  <input type="search" class="sgc-input aseg__buscar" [value]="buscar()" (input)="buscar.set($any($event.target).value)" [placeholder]="'Buscar por nombre o documento…' | t" [attr.aria-label]="'Buscar' | t" />
+
+  @if (cargando()) {
+    <p class="text-muted">{{ 'Cargando…' | t }}</p>
+  } @else if (error()) {
+    <div class="save-error" role="alert">{{ error() }} <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cargar()">{{ 'Reintentar' | t }}</button></div>
+  } @else if (visibles().length === 0) {
+    <div class="sgc-card"><p class="text-muted">{{ 'No hay solicitudes en esta vista.' | t }}</p></div>
+  } @else {
+    <div class="sgc-card aseg__tabla">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ 'Persona' | t }}</th><th>{{ 'Cargo · Obra' | t }}</th><th>{{ 'Nacimiento' | t }}</th><th>{{ 'Tarifa/h' | t }}</th>
+            <th>{{ 'Tipo' | t }}</th><th>{{ 'Estado' | t }}</th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of visibles(); track r.id) {
+            <tr>
+              <td><strong>{{ r.nombre }}</strong><br /><span class="text-muted">{{ r.documento ?? '—' }}</span></td>
+              <td>{{ r.cargo ?? '—' }}<br /><span class="text-muted">{{ r.obra ?? '—' }}</span></td>
+              <td>@if (r.fecha_nacimiento) { {{ formatFecha(r.fecha_nacimiento) }} } @else { <span class="sgc-badge sgc-badge--warning">{{ 'Falta' | t }}</span> }</td>
+              <td>@if (r.tarifa_hora) { {{ r.tarifa_hora }} } @else { <span class="sgc-badge sgc-badge--warning">{{ 'Falta' | t }}</span> }</td>
+              <td>{{ (r.tipo === 'alta' ? 'Alta' : 'Baja') | t }}</td>
+              <td>
+                <span class="sgc-badge" [class.sgc-badge--success]="r.estado === 'asegurado'" [class.sgc-badge--danger]="r.estado === 'rechazado'" [class.sgc-badge--warning]="r.estado === 'faltan_datos' || r.estado === 'baja_pendiente'" [class.sgc-badge--neutral]="r.estado === 'por_asegurar' || r.estado === 'enviado' || r.estado === 'dado_de_baja'">{{ ESTADO_LABEL[r.estado] | t }}</span>
+                @if (r.estado === 'asegurado' && r.vence) { <br /><span class="text-muted">{{ 'vence' | t }} {{ formatFecha(r.vence) }}</span> }
+              </td>
+              <td><button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrir(r)">{{ 'Abrir paquete' | t }}</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Paquete de una persona -->
+  <app-form-drawer [title]="(abierta()?.nombre ?? '') + ''" [open]="!!abierta()" (closed)="cerrar()" [wide]="true">
+    @if (abierta(); as r) {
+      <dl class="aseg__datos">
+        <div><dt>{{ 'Documento' | t }}</dt><dd>{{ r.documento ?? '—' }}</dd></div>
+        <div><dt>{{ 'Cargo' | t }}</dt><dd>{{ r.cargo ?? '—' }}</dd></div>
+        <div><dt>{{ 'Obra' | t }}</dt><dd>{{ r.obra ?? '—' }}</dd></div>
+        <div><dt>{{ 'Fecha de nacimiento' | t }}</dt><dd>{{ r.fecha_nacimiento ? formatFecha(r.fecha_nacimiento) : '—' }}</dd></div>
+        <div><dt>{{ 'Tarifa por hora' | t }}</dt><dd>{{ r.tarifa_hora ?? '—' }}</dd></div>
+        <div><dt>{{ 'Pedida por' | t }}</dt><dd>{{ r.pedido_por_nombre ?? '—' }}</dd></div>
+      </dl>
+      @if (r.falta_texto) { <p class="aseg__falta">{{ 'Se le pidió al ingeniero' | t }}: {{ r.falta_texto }}</p> }
+
+      <div class="aseg__docs">
+        <div>
+          <h3>{{ 'Cédula / documento' | t }}</h3>
+          @if (urls().cedula) { <a [href]="urls().cedula" target="_blank" rel="noopener"><img class="aseg__foto" [src]="urls().cedula" [alt]="'Cédula' | t" /></a> }
+          @else { <p class="text-muted">{{ 'Sin foto del documento.' | t }}</p> }
+        </div>
+        <div>
+          <h3>{{ 'Contrato firmado' | t }}</h3>
+          @if (urls().contrato) { <a class="sgc-btn sgc-btn--secondary sgc-btn--sm" [href]="urls().contrato" target="_blank" rel="noopener">{{ 'Ver contrato firmado' | t }}</a> }
+          @else { <p class="text-muted">{{ 'Todavía no hay contrato firmado.' | t }}</p> }
+        </div>
+      </div>
+
+      <div class="sgc-field">
+        <label for="aseg-nota">{{ 'Nota (opcional; obligatoria si se rechaza)' | t }}</label>
+        <textarea id="aseg-nota" rows="2" [value]="nota()" (input)="nota.set($any($event.target).value)"></textarea>
+      </div>
+
+      @if (r.tipo === 'alta') {
+        <fieldset class="aseg__bloque">
+          <legend>{{ 'Marcar asegurado' | t }}</legend>
+          <div class="aseg__fila">
+            <input class="sgc-input" [value]="poliza()" (input)="poliza.set($any($event.target).value)" [placeholder]="'Número de póliza' | t" [attr.aria-label]="'Número de póliza' | t" />
+            <input class="sgc-input" [value]="aseguradora()" (input)="aseguradora.set($any($event.target).value)" [placeholder]="'Aseguradora' | t" [attr.aria-label]="'Aseguradora' | t" />
+            <input class="sgc-input" type="date" [value]="vence()" (input)="vence.set($any($event.target).value)" [attr.aria-label]="'Vence' | t" />
+          </div>
+          <input type="file" accept="application/pdf,image/*" (change)="alElegirPoliza($event)" [attr.aria-label]="'PDF de la póliza' | t" />
+          <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="trabajando()" (click)="marcarAsegurado()">{{ 'Marcar asegurado' | t }}</button>
+        </fieldset>
+        <div class="aseg__fila">
+          <button type="button" class="sgc-btn sgc-btn--secondary" [disabled]="trabajando()" (click)="marcarEnviado()">{{ 'Marcar enviado a la aseguradora' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--ghost" [disabled]="trabajando()" (click)="rechazar()">{{ 'Rechazar' | t }}</button>
+        </div>
+        <fieldset class="aseg__bloque">
+          <legend>{{ 'Pedir lo que falta al ingeniero' | t }}</legend>
+          <input class="sgc-input" [value]="faltaTexto()" (input)="faltaTexto.set($any($event.target).value)" [placeholder]="'Ej.: falta la fecha de nacimiento' | t" [attr.aria-label]="'Qué falta' | t" />
+          <button type="button" class="sgc-btn sgc-btn--secondary" [disabled]="trabajando()" (click)="pedirFaltante()">{{ 'Pedir lo que falta' | t }}</button>
+        </fieldset>
+      } @else {
+        <div class="aseg__fila">
+          <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="trabajando()" (click)="marcarDadoDeBaja()">{{ 'Marcar dado de baja de la póliza' | t }}</button>
+        </div>
+      }
+    }
+  </app-form-drawer>
+</div>

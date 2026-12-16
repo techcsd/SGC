@@ -18,6 +18,7 @@ export const environment = {
   production: false,
   entorno: '${target}',
   appUrl: '${appUrl}',
+  publicUrl: '${appUrl}',
   supabaseUrl: '${url}',
   supabaseAnonKey: '${anon}',
 };

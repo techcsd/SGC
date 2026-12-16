@@ -154,3 +154,29 @@ textarea { resize: vertical; min-height: 64px; }
   list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px;
   li { padding: 8px 10px; background: var(--sgc-surface-hover); border-radius: var(--sgc-radius-sm); font-size: 12.5px; }
 }
+
+
+// EJ3 — registro de accesos
+.acc-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.acc-kpi { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.acc-kpi__n { font-size: 1.4rem; font-weight: 700; }
+.acc-kpi__l { font-size: 0.75rem; color: var(--main-ultra-light); }
+.acc-kpi--alerta { border-color: var(--primary); }
+.acc-filtros { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.acc-buscar { flex: 1 1 200px; min-width: 160px; }
+.acc-chip { margin: 0 0 10px; display: flex; gap: 8px; align-items: center; }
+.acc-dia { margin: 14px 0 6px; font-size: 0.85rem; text-transform: capitalize; color: var(--main-ultra-light); }
+.acc-tabla { display: flex; flex-direction: column; }
+.acc-fila { display: grid; grid-template-columns: 64px 1.4fr 1fr 1fr 1fr; gap: 8px; align-items: center; text-align: left; background: transparent; border: 0; border-bottom: 1px solid var(--border); padding: 8px 4px; color: inherit; cursor: pointer; font: inherit; transition: all 0.3s ease; }
+.acc-fila:hover { background: rgba(255, 255, 255, 0.04); }
+.acc-punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--main-ultra-light); }
+.acc-punto--alerta { background: var(--primary); }
+.acc-punto--sensible { background: var(--Hub); }
+.acc-detalle { padding: 8px 12px 12px 72px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px; word-break: break-word; }
+.acc-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 8px; flex-wrap: wrap; }
+@media (max-width: 768px) {
+  .acc-kpis { grid-template-columns: repeat(2, 1fr); }
+  .acc-fila { grid-template-columns: 56px 1fr; }
+  .acc-fila .acc-quien, .acc-fila .acc-entrada, .acc-fila .acc-desde { grid-column: 2; }
+  .acc-detalle { padding-left: 12px; }
+}

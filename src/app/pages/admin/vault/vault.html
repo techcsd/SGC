@@ -7,7 +7,7 @@
       <form (ngSubmit)="desbloquear()" [formGroup]="passwordForm">
         <div class="sgc-field">
           <label for="vault-password">{{ 'Tu contraseña' | t }}</label>
-          <input id="vault-password" type="password" formControlName="password" autocomplete="current-password" />
+          <input id="vault-password" type="password" formControlName="password" name="vault-clave" autocomplete="off" data-lpignore="true" data-1p-ignore="true" />
         </div>
         @if (errorDesbloqueo()) {
           <div class="save-error" role="alert">{{ errorDesbloqueo() }}</div>
@@ -262,6 +262,7 @@
         }
 
         <div class="detail__estado-actions">
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirAccesos({ id: e.id, nombre: e.nombre }); detailOpen.set(false)">{{ 'Ver accesos' | t }}</button>
           <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirEditar(e); detailOpen.set(false)">{{ 'Editar' | t }}</button>
           <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="eliminar(e)">{{ 'Eliminar' | t }}</button>
         </div>
@@ -269,18 +270,76 @@
     }
   </app-form-drawer>
 
-  <!-- ── Drawer: registro de accesos (DZ-11) ── -->
+  <!-- ── Drawer: registro de accesos (DZ-11 · EJ3) ── -->
   <app-form-drawer [title]="'Registro de accesos' | t" [open]="accesosOpen()" (closed)="cerrarAccesos()" [wide]="true">
-    @if (accesos().length === 0) {
-      <p class="text-muted">{{ 'Sin actividad todavía.' | t }}</p>
+    <!-- Contadores -->
+    @if (accesosContadores(); as c) {
+      <div class="acc-kpis">
+        <div class="acc-kpi"><span class="acc-kpi__n">{{ c.aperturas_7d }}</span><span class="acc-kpi__l">{{ 'Aperturas (7 días)' | t }}</span></div>
+        <div class="acc-kpi"><span class="acc-kpi__n">{{ c.reveladas_7d }}</span><span class="acc-kpi__l">{{ 'Reveladas o copiadas' | t }}</span></div>
+        <div class="acc-kpi" [class.acc-kpi--alerta]="c.fallos_7d > 0"><span class="acc-kpi__n">{{ c.fallos_7d }}</span><span class="acc-kpi__l">{{ 'Contraseñas incorrectas' | t }}</span></div>
+        <div class="acc-kpi" [class.acc-kpi--alerta]="c.bloqueos_7d > 0"><span class="acc-kpi__n">{{ c.bloqueos_7d }}</span><span class="acc-kpi__l">{{ 'Bloqueos' | t }}</span></div>
+      </div>
+    }
+
+    <!-- Filtros -->
+    <div class="acc-filtros">
+      <input type="search" class="acc-buscar" [value]="accesoBuscar()" (input)="alBuscar($any($event.target).value)" [placeholder]="'Buscar persona, entrada, IP…' | t" [attr.aria-label]="'Buscar' | t" />
+      <select [value]="accesoAccion()" (change)="accesoAccion.set($any($event.target).value); alFiltrar()" [attr.aria-label]="'Acción' | t">
+        <option value="">{{ 'Todas las acciones' | t }}</option>
+        @for (a of ACCIONES; track a.id) { <option [value]="a.id">{{ a.label | t }}</option> }
+      </select>
+      <select [value]="accesoUsuario()" (change)="accesoUsuario.set($any($event.target).value); alFiltrar()" [attr.aria-label]="'Persona' | t">
+        <option value="">{{ 'Todas las personas' | t }}</option>
+        @for (u of usuariosEnRegistro(); track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
+      </select>
+      <select [value]="accesoPeriodo()" (change)="accesoPeriodo.set($any($event.target).value); alFiltrar()" [attr.aria-label]="'Periodo' | t">
+        @for (p of PERIODOS; track p.id) { <option [value]="p.id">{{ p.label | t }}</option> }
+      </select>
+      <app-export-excel filenameBase="vault-accesos" [rows]="accesos()" [columns]="exportAccesosCols" />
+    </div>
+    @if (accesoEntrada(); as ent) {
+      <p class="acc-chip">{{ 'Solo la entrada' | t }}: <strong>{{ ent.nombre }}</strong>
+        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="quitarFiltroEntrada()">{{ 'Ver todas' | t }}</button></p>
+    }
+
+    <!-- Tabla agrupada por día -->
+    @if (accesosError()) {
+      <div class="save-error" role="alert">{{ accesosError() }}</div>
+    } @else if (accesosCargando() && accesos().length === 0) {
+      <p class="text-muted">{{ 'Cargando…' | t }}</p>
+    } @else if (accesos().length === 0) {
+      <p class="text-muted">{{ 'Sin actividad con estos filtros.' | t }}</p>
     } @else {
-      <ul class="vinculos-list">
-        @for (a of accesos(); track a.id) {
-          <li>
-            <span>{{ a.accion }} — {{ formatTimestamp(a.created_at) }}@if (a.detalle) { · {{ a.detalle }} }</span>
-          </li>
-        }
-      </ul>
+      @for (g of accesosAgrupados(); track g.dia) {
+        <h3 class="acc-dia">{{ g.dia }}</h3>
+        <div class="acc-tabla">
+          @for (a of g.filas; track a.id) {
+            <button type="button" class="acc-fila" (click)="accesoDetalle.set(accesoDetalle()?.id === a.id ? null : a)">
+              <span class="acc-hora">{{ hora(a.created_at) }}</span>
+              <span class="acc-que"><i class="acc-punto" [class.acc-punto--alerta]="accesoInfo(a.accion).nivel === 'alerta'" [class.acc-punto--sensible]="accesoInfo(a.accion).nivel === 'sensible'" aria-hidden="true"></i>{{ accesoInfo(a.accion).label | t }}</span>
+              <span class="acc-quien">{{ a.usuario_nombre }}</span>
+              <span class="acc-entrada" [class.text-muted]="a.entrada_eliminada || !a.entrada_nombre">{{ a.entrada_nombre ?? '—' }}</span>
+              <span class="acc-desde text-muted">{{ dispositivo(a.user_agent) }}</span>
+            </button>
+            @if (accesoDetalle()?.id === a.id) {
+              <div class="acc-detalle">
+                <div><strong>{{ 'Fecha y hora' | t }}:</strong> {{ a.created_at | date:'medium' }}</div>
+                <div><strong>{{ 'IP' | t }}:</strong> {{ a.ip ?? '—' }}</div>
+                <div><strong>{{ 'Navegador completo' | t }}:</strong> {{ a.user_agent ?? '—' }}</div>
+                @if (a.detalle) { <div><strong>{{ 'Detalle' | t }}:</strong> {{ a.detalle }}</div> }
+              </div>
+            }
+          }
+        </div>
+      }
+      <div class="acc-pie">
+        <span class="text-muted">{{ accesosTotal() }} {{ 'registros' | t }} · {{ 'página' | t }} {{ accesosPagina() }} / {{ accesosPaginasTotal() }}</span>
+        <span>
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="accesosPagina() <= 1" (click)="irAPaginaAccesos(accesosPagina() - 1)">{{ 'Anterior' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="accesosPagina() >= accesosPaginasTotal()" (click)="irAPaginaAccesos(accesosPagina() + 1)">{{ 'Siguiente' | t }}</button>
+        </span>
+      </div>
     }
   </app-form-drawer>
 }

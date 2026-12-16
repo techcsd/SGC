@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  ReunionesService, ReunionDetalle,
+  ReunionesService, ReunionDetalle, ActaIA, GrabacionReunion, AUDIO_MAX_BYTES,
 } from '../../../../shared/services/reuniones.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { UserService } from '../../../../app/core/services/user.service';
@@ -47,6 +47,53 @@ export class ReunionFicha implements OnInit {
   creandoAcuerdo = signal(false);
   creandoTareas = signal(false);
 
+  // ── EJ4 — grabación con IA ─────────────────────────────────────────────────────────────────────
+  actaIA = signal<ActaIA | null>(null);
+  grabaciones = signal<GrabacionReunion[]>([]);
+  avisoHecho = signal(false);
+  audios = signal<File[]>([]);
+  procesandoIA = signal(false);
+  errorIA = signal('');
+  tabIA = signal<'resumen' | 'acuerdos' | 'detalle' | 'transcripcion'>('resumen');
+  puedeGrabar = computed(() => this.esOrganizadorOAdmin() && (this.userService.hasModulo('reuniones') || this.userService.hasRole('admin')));
+  readonly TEXTO_AVISO = 'Esta reunión se está grabando para armar el acta. El audio se borra a los 90 días; el acta y la transcripción se quedan. ¿Todos de acuerdo?';
+  mmss(seg: number) { return `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(Math.floor(seg % 60)).padStart(2, '0')}`; }
+  private async cargarIA() {
+    try {
+      const [a, g] = await Promise.all([this.service.actaIA(this.id()), this.service.grabaciones(this.id())]);
+      this.actaIA.set(a?.analisis || a?.transcripcion ? a : null);
+      this.grabaciones.set(g);
+    } catch { /* la ficha sigue sin esta tarjeta */ }
+  }
+  alElegirAudios(ev: Event) {
+    const input = ev.target as HTMLInputElement;
+    const files = Array.from(input.files ?? []);
+    const grande = files.find((f) => f.size > AUDIO_MAX_BYTES);
+    if (grande) {
+      this.errorIA.set(this.i18n.t('«{n}» pesa más de 24 MB. Divide el audio en partes más cortas o grábalo con la app, que lo parte solo.', { n: grande.name }));
+      this.audios.set([]);
+      return;
+    }
+    this.errorIA.set('');
+    this.audios.set(files);
+  }
+  async procesarAudios() {
+    if (this.procesandoIA() || !this.audios().length) return;
+    if (!this.avisoHecho()) { this.errorIA.set(this.i18n.t('Marca que avisaste a los presentes antes de procesar.')); return; }
+    this.procesandoIA.set(true); this.errorIA.set('');
+    try {
+      await this.service.subirAudiosYProcesar(this.id(), this.audios(), true);
+      this.toast.success(this.i18n.t('Acta lista para revisar'), this.i18n.t('Revisa el borrador y apruébalo.'));
+      this.audios.set([]);
+      await this.cargar();
+    } catch (e: unknown) {
+      this.errorIA.set(e instanceof Error ? e.message : this.i18n.t('No se pudo procesar el audio.'));
+      await this.cargarIA();
+    } finally {
+      this.procesandoIA.set(false);
+    }
+  }
+
   sincronizandoCalendar = signal(false);
   cancelando = signal(false);
 
@@ -73,6 +120,7 @@ export class ReunionFicha implements OnInit {
       const d = await this.service.detalle(this.id());
       this.detalle.set(d);
       this.resumenEdit.set(d.acta?.resumen ?? '');
+      void this.cargarIA();
       const miNota = d.notas.find((n) => n.es_mia);
       this.notaPropia.set(miNota?.texto ?? '');
       const conFoto = d.notas.filter((n) => n.foto_path);

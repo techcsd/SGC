@@ -5,6 +5,7 @@ export const environment = {
   production: false,
   entorno: 'dev',
   appUrl: 'https://dev.sgcconstructorasd.com',
+  publicUrl: 'https://dev.sgcconstructorasd.com',
   supabaseUrl: '',
   supabaseAnonKey: '',
 };

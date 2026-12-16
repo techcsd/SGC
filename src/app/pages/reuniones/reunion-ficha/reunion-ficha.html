@@ -67,6 +67,94 @@
           }
         </section>
 
+        <!-- EJ4 — Grabación con IA -->
+        @if (puedeGrabar() || actaIA()) {
+          <section class="rf__card">
+            <div class="rf__card-head">
+              <span class="rf__card-title">{{ 'Grabación con IA' | t }}</span>
+              <span class="rf__card-hint">{{ 'Transcribe, resume y propone acuerdos' | t }}</span>
+            </div>
+
+            @if (puedeGrabar() && d.reunion.estado !== 'acta_aprobada' && d.reunion.estado !== 'cancelada') {
+              <div class="rf__ia-aviso">
+                <label><input type="checkbox" [checked]="avisoHecho()" (change)="avisoHecho.set(!avisoHecho())" /> {{ 'Avisé a los presentes que se graba' | t }}</label>
+                <p class="text-muted">{{ TEXTO_AVISO | t }}</p>
+              </div>
+              <input type="file" accept="audio/*,.m4a,.mp3,.wav,.webm" multiple (change)="alElegirAudios($event)" [attr.aria-label]="'Subir grabación' | t" />
+              <p class="text-muted">{{ 'mp3, m4a, wav o webm. Cada archivo hasta 24 MB (varios archivos se toman en orden).' | t }}</p>
+              @if (errorIA()) { <div class="save-error" role="alert">{{ errorIA() }}</div> }
+              <div class="rf__card-actions">
+                <button type="button" class="sgc-btn sgc-btn--primary" (click)="procesarAudios()" [disabled]="procesandoIA() || !audios().length">
+                  {{ (procesandoIA() ? 'Procesando… puede tardar unos minutos' : 'Subir y procesar') | t }}
+                </button>
+              </div>
+            }
+
+            @for (g of grabaciones(); track g.id) {
+              @if (g.estado !== 'lista') {
+                <p class="text-muted">
+                  {{ 'Grabación' | t }}: <strong>{{ g.estado }}</strong>
+                  @if (g.error) { · {{ g.error }} }
+                </p>
+              }
+            }
+
+            @if (actaIA(); as ia) {
+              <div class="rf__ia-tabs" role="tablist">
+                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'resumen'" (click)="tabIA.set('resumen')">{{ 'Resumen' | t }}</button>
+                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'acuerdos'" (click)="tabIA.set('acuerdos')">{{ 'Acuerdos y sugerencias' | t }}</button>
+                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'detalle'" (click)="tabIA.set('detalle')">{{ 'Decisiones y riesgos' | t }}</button>
+                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'transcripcion'" (click)="tabIA.set('transcripcion')">{{ 'Transcripción' | t }}</button>
+              </div>
+
+              @switch (tabIA()) {
+                @case ('resumen') {
+                  <p class="rf__resumen-texto">{{ ia.analisis?.resumen_corto }}</p>
+                  @for (t of ia.analisis?.resumen_detallado ?? []; track t.tema) {
+                    <h4>{{ t.tema }}</h4><p>{{ t.texto }}</p>
+                  }
+                  @if (ia.analisis?.obra_detectada) { <p class="text-muted">{{ 'Obra mencionada' | t }}: {{ ia.analisis?.obra_detectada }}</p> }
+                  @if ((ia.analisis?.palabras_clave ?? []).length) { <p class="text-muted">{{ ia.analisis?.palabras_clave?.join(' · ') }}</p> }
+                  @if ((ia.analisis?.hablantes ?? []).length) {
+                    <p class="text-muted">{{ 'Participantes detectados' | t }}: @for (h of ia.analisis?.hablantes ?? []; track h.etiqueta) { {{ h.nombre_probable || h.etiqueta }}; }</p>
+                  }
+                }
+                @case ('acuerdos') {
+                  <ul class="rf__ia-lista">
+                    @for (a of ia.analisis?.acuerdos ?? []; track a.texto) {
+                      <li>{{ a.texto }} <span class="text-muted">@if (a.responsable_nombre) { · {{ a.responsable_nombre }} } @if (a.fecha) { · {{ a.fecha }} }</span></li>
+                    }
+                  </ul>
+                  <p class="text-muted">{{ 'Los acuerdos ya están en la lista de abajo; las tareas se crean al aprobar el acta.' | t }}</p>
+                  @if ((ia.analisis?.sugerencias ?? []).length) {
+                    <h4>{{ 'Sugerencias (borradores: nada se crea solo)' | t }}</h4>
+                    <ul class="rf__ia-lista">
+                      @for (s of ia.analisis?.sugerencias ?? []; track s.titulo) { <li><strong>{{ s.tipo }}</strong>: {{ s.titulo }} <span class="text-muted">{{ s.detalle }}</span></li> }
+                    </ul>
+                  }
+                }
+                @case ('detalle') {
+                  <h4>{{ 'Decisiones' | t }}</h4>
+                  <ul class="rf__ia-lista">@for (x of ia.analisis?.decisiones ?? []; track x) { <li>{{ x }}</li> } @empty { <li class="text-muted">—</li> }</ul>
+                  <h4>{{ 'Riesgos' | t }}</h4>
+                  <ul class="rf__ia-lista">@for (x of ia.analisis?.riesgos ?? []; track x) { <li>{{ x }}</li> } @empty { <li class="text-muted">—</li> }</ul>
+                  <h4>{{ 'Preguntas sin respuesta' | t }}</h4>
+                  <ul class="rf__ia-lista">@for (x of ia.analisis?.preguntas_abiertas ?? []; track x) { <li>{{ x }}</li> } @empty { <li class="text-muted">—</li> }</ul>
+                }
+                @case ('transcripcion') {
+                  @for (seg of ia.transcripcion ?? []; track seg.segundo) {
+                    <div class="rf__ia-seg"><time>{{ mmss(seg.segundo) }}</time><p>{{ seg.texto }}</p></div>
+                  }
+                  <p class="text-muted">{{ 'La IA puede equivocarse con nombres y montos: revisa antes de aprobar.' | t }}</p>
+                }
+              }
+              @if (ia.costo_estimado != null && esOrganizadorOAdmin()) {
+                <p class="text-muted">{{ 'Costo estimado de este procesamiento' | t }}: {{ 'US$ ' + ia.costo_estimado }}</p>
+              }
+            }
+          </section>
+        }
+
         <section class="rf__card">
           <div class="rf__card-head">
             <span class="rf__card-title">{{ 'Acuerdos' | t }} ({{ d.acuerdos.length }})</span>

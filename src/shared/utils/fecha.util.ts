@@ -250,13 +250,18 @@ export function formatFechaRelativa(ts: string | null | undefined): string {
 
 /**
  * U23 — Duración legible a partir de minutos: `88` → `1 h 28 min`, `45` → `45 min`,
- * `120` → `2 h`. Acepta número o string; null/NaN → `—`.
+ * `120` → `2 h`, `1600` → `1 d 2 h` (EJ1: desde 24 h se expresa en días). Acepta número o string; null/NaN → `—`.
  */
 export function formatearDuracion(minutos: number | string | null | undefined): string {
   if (minutos == null || minutos === '') return '—';
   const total = Math.round(Number(minutos));
   if (isNaN(total) || total < 0) return '—';
   if (total < 60) return `${total} min`;
+  if (total >= 1440) {
+    const d = Math.floor(total / 1440);
+    const hr = Math.floor((total % 1440) / 60);
+    return hr > 0 ? `${d} d ${hr} h` : `${d} d`;
+  }
   const h = Math.floor(total / 60);
   const m = total % 60;
   return m > 0 ? `${h} h ${m} min` : `${h} h`;
