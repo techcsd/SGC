@@ -106,6 +106,8 @@ export interface PersonalObra {
   tiene_contrato?: boolean; // CE1 — hay al menos una firma/contrato
   tiene_foto_persona?: boolean; // CE1/CE4 — foto de la persona cargada
   domicilio?: string | null; // CF7 — domicilio del trabajador (contrato)
+  fecha_nacimiento?: string | null; // EJ6 — la pide Aseguramiento
+  maestro_id?: string | null; // EJ6 — encargado de cuadrilla (Recibo de descargo maestro)
   tarifa_hora?: number | null; // CF7 — salario por hora (contrato)
   lote_import?: string | null; // AT5/AV4 — presente si vino de una importación
   documento_numero_norm?: string | null; // BL5 — dígitos del documento (dedupe)
@@ -185,4 +187,48 @@ export const NACIONALIDAD_LABEL: Record<string, string> = {
   dominicano: 'Dominicano',
   haitiano: 'Haitiano',
   otro: 'Otra',
+};
+
+/** EJ6 — documento legal del expediente (contrato por obra, descargos, renuncia). */
+export type PersonalDocCategoria = 'contrato_obra' | 'descargo_csd' | 'descargo_maestro' | 'carta_renuncia';
+export type PersonalDocEstado = 'generado' | 'por_firmar' | 'firmado' | 'anulado';
+
+export interface PersonalDocumento {
+  id: string;
+  personal_id: string;
+  plantilla_id: string | null;
+  plantilla_version: number | null;
+  categoria: PersonalDocCategoria | 'otro';
+  estado: PersonalDocEstado;
+  valores: Record<string, string>;
+  docx_path: string | null;
+  pdf_path: string | null;
+  firmado_path: string | null;
+  generado_at: string;
+  firmado_at: string | null;
+}
+
+export const PERSONAL_DOC_LABEL: Record<PersonalDocCategoria, string> = {
+  contrato_obra: 'Contrato por obra o servicio',
+  descargo_csd: 'Recibo de descargo (empresa)',
+  descargo_maestro: 'Recibo de descargo (maestro)',
+  carta_renuncia: 'Carta de renuncia',
+};
+export const PERSONAL_DOC_ESTADO_LABEL: Record<PersonalDocEstado | 'no_generado', string> = {
+  no_generado: 'No generado', generado: 'Generado', por_firmar: 'Por firmar', firmado: 'Firmado', anulado: 'Anulado',
+};
+
+/** EJ6 — solicitud de aseguramiento (bandeja de RRHH). */
+export type AseguramientoSolicitudEstado = 'por_asegurar' | 'faltan_datos' | 'enviado' | 'asegurado' | 'rechazado' | 'baja_pendiente' | 'dado_de_baja';
+export interface AseguramientoFila {
+  id: string; tipo: 'alta' | 'baja'; estado: AseguramientoSolicitudEstado; created_at: string; updated_at: string; personal_id: string;
+  nombre: string; documento: string | null; tipo_documento: string | null; cargo: string | null; obra: string | null;
+  fecha_nacimiento: string | null; tarifa_hora: number | null;
+  cedula_path: string | null; contrato_firmado_path: string | null; contrato_firmado_at: string | null;
+  poliza_numero: string | null; aseguradora: string | null; vence: string | null; pdf_path: string | null;
+  falta_texto: string | null; notas: string | null; pedido_por_nombre: string | null;
+}
+export const ASEGURAMIENTO_ESTADO_LABEL: Record<AseguramientoSolicitudEstado, string> = {
+  por_asegurar: 'Por asegurar', faltan_datos: 'Faltan datos', enviado: 'Enviado a la aseguradora', asegurado: 'Asegurado',
+  rechazado: 'Rechazado', baja_pendiente: 'Baja pendiente', dado_de_baja: 'Dado de baja',
 };

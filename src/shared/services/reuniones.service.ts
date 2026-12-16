@@ -100,6 +100,34 @@ export interface ReunionDetalle {
 
 export interface ParticipanteExterno { correo: string; nombre: string }
 
+/** EJ4 — lo que la IA produjo de una grabación (reunion_actas.analisis). */
+export interface AnalisisReunion {
+  resumen_corto?: string;
+  resumen_detallado?: { tema: string; texto: string }[];
+  acuerdos?: { texto: string; responsable_nombre?: string | null; responsable_id?: string | null; fecha?: string | null; segundo?: number }[];
+  decisiones?: string[];
+  riesgos?: string[];
+  preguntas_abiertas?: string[];
+  obra_detectada?: string | null;
+  palabras_clave?: string[];
+  hablantes?: { etiqueta: string; nombre_probable?: string | null }[];
+  cronologia?: { segundo: number; titulo: string }[];
+  sugerencias?: { tipo: string; titulo: string; detalle?: string; responsable_id?: string | null }[];
+}
+export interface ActaIA {
+  origen: string | null;
+  analisis: AnalisisReunion | null;
+  transcripcion: { segundo: number; texto: string }[] | null;
+  costo_estimado: number | null;
+  procesado_at: string | null;
+}
+export interface GrabacionReunion {
+  id: string; estado: 'grabando' | 'subiendo' | 'procesando' | 'lista' | 'error'; error: string | null;
+  partes_subidas: number; partes_esperadas: number | null; created_at: string; costo_estimado: number | null;
+}
+/** El proveedor de transcripción acepta hasta 25 MB por archivo. */
+export const AUDIO_MAX_BYTES = 24 * 1024 * 1024;
+
 /**
  * CP8 — cliente del módulo Reuniones. Toda la lógica de permisos vive en RLS +
  * las RPCs `security definer` (ver `sql/2026-10-16-cp8-reuniones.sql`); este
@@ -268,5 +296,55 @@ export class ReunionesService {
     if (error) throw new Error(error.message);
     await this.supabase.client.rpc('reunion_acta_marcar_enviada', { p_reunion_id: reunionId });
     return data as number;
+  }
+
+  // ── EJ4 — grabación de reuniones con IA ────────────────────────────────────────────────────────────
+  async grabaciones(reunionId: string): Promise<GrabacionReunion[]> {
+    const { data, error } = await this.supabase.client.from('reunion_grabaciones')
+      .select('id, estado, error, partes_subidas, partes_esperadas, created_at, costo_estimado').eq('reunion_id', reunionId).order('created_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as GrabacionReunion[];
+  }
+
+  async actaIA(reunionId: string): Promise<ActaIA | null> {
+    const { data, error } = await this.supabase.client.from('reunion_actas')
+      .select('origen, analisis, transcripcion, costo_estimado, procesado_at').eq('reunion_id', reunionId).maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as ActaIA | null) ?? null;
+  }
+
+  /**
+   * Sube uno o varios audios (cada uno ≤ 24 MB; se toman como partes en orden) y dispara el procesamiento.
+   * `avisoHecho` = «avisé a los presentes que se graba»: sin eso el servidor se niega (Ley 172-13).
+   */
+  async subirAudiosYProcesar(reunionId: string, archivos: File[], avisoHecho: boolean): Promise<void> {
+    const c = this.supabase.client;
+    const { data: ini, error: e1 } = await c.rpc('reunion_grabacion_crear', { p_reunion_id: reunionId, p_aviso_hecho: avisoHecho, p_origen: 'web' });
+    if (e1) throw new Error(e1.message);
+    const g = (ini as { grabacion_id: string }).grabacion_id;
+    for (let i = 0; i < archivos.length; i++) {
+      const f = archivos[i];
+      const ext = (f.name.split('.').pop() || 'm4a').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 5) || 'm4a';
+      const path = `${g}/${i}.${ext}`;
+      const { error: up } = await c.storage.from('reuniones-audio').upload(path, f, { upsert: true, contentType: f.type || 'audio/mpeg' });
+      if (up) throw new Error(up.message);
+      const { error: e2 } = await c.rpc('reunion_grabacion_parte', { p_grabacion: g, p_orden: i, p_path: path, p_segundos: 0 });
+      if (e2) throw new Error(e2.message);
+    }
+    const { error: e3 } = await c.rpc('reunion_grabacion_finalizar', { p_grabacion: g, p_partes_esperadas: archivos.length, p_duracion_seg: null, p_marcadores: [] });
+    if (e3) throw new Error(e3.message);
+    await this.procesarGrabacion(g);
+  }
+
+  private async procesarGrabacion(grabacionId: string): Promise<void> {
+    const { data, error } = await this.supabase.client.functions.invoke('reunion-procesar', { body: { grabacion_id: grabacionId } });
+    if (error) {
+      // El cuerpo de la edge trae el motivo en palabras simples.
+      const ctx = (error as { context?: Response }).context;
+      let msg = error.message;
+      try { const j = await ctx?.clone().json(); if (j?.error) msg = String(j.error); } catch { /* usa el mensaje genérico */ }
+      throw new Error(msg);
+    }
+    if ((data as { error?: string } | null)?.error) throw new Error(String((data as { error: string }).error));
   }
 }

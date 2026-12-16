@@ -186,6 +186,94 @@
     </section>
 
    </div>
+    <!-- EJ6 — Documentos legales (autollenado) y aseguramiento -->
+    <section class="sgc-card pob-exp__block pob-legal">
+      <h3 class="pob-exp__sub">{{ 'Documentos legales' | t }}</h3>
+      <p class="text-muted">{{ 'El sistema llena el Word con los datos de la ficha. Lo que falta se pide una vez y se guarda aquí.' | t }}</p>
+
+      <div class="pob-legal__datos">
+        <label>{{ 'Fecha de nacimiento' | t }}<input type="date" class="sgc-input" [value]="datosNac()" (input)="datosNac.set($any($event.target).value)" /></label>
+        <label>{{ 'Domicilio' | t }}<input type="text" class="sgc-input" [value]="datosDom()" (input)="datosDom.set($any($event.target).value)" /></label>
+        <label>{{ 'Tarifa por hora (RD$)' | t }}<input type="text" inputmode="decimal" class="sgc-input" [value]="datosTarifa()" (input)="datosTarifa.set($any($event.target).value)" /></label>
+        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="guardarDatosLegales()">{{ 'Guardar en la ficha' | t }}</button>
+      </div>
+
+      @for (cat of CATEGORIAS_LEGALES; track cat) {
+        @let d = ultimoDoc().get(cat);
+        <div class="pob-legal__fila">
+          <strong>{{ DOC_LABEL[cat] | t }}</strong>
+          <span class="sgc-badge" [class.sgc-badge--success]="d?.estado === 'firmado'" [class.sgc-badge--warning]="d?.estado === 'por_firmar'" [class.sgc-badge--info]="d?.estado === 'generado'" [class.sgc-badge--neutral]="!d">
+            {{ DOC_ESTADO[d?.estado ?? 'no_generado'] | t }}
+          </span>
+          <div class="pob-legal__acc">
+            <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="abrirGenerar(cat)">{{ (d ? 'Generar de nuevo' : 'Generar') | t }}</button>
+            @if (d) {
+              <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="descargarDoc(d)">{{ 'Descargar Word' | t }}</button>
+              @if (d.estado === 'generado') {
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="marcarPorFirmar(d)">{{ 'Marcar por firmar' | t }}</button>
+              }
+              @if (d.estado !== 'firmado') {
+                <label class="sgc-btn sgc-btn--secondary sgc-btn--sm">{{ 'Subir copia firmada' | t }}
+                  <input type="file" accept="image/*,application/pdf" capture="environment" hidden (change)="subirFirmado(d, $event)" />
+                </label>
+              } @else {
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verFirmado(d)">{{ 'Ver firmado' | t }}</button>
+              }
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Aseguramiento -->
+      <h3 class="pob-exp__sub">{{ 'Póliza de seguro' | t }}</h3>
+      @if (solicitudes().length === 0) {
+        <p class="text-muted">{{ 'Sin solicitud de aseguramiento. Se crea sola al firmar el contrato por obra.' | t }}</p>
+        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="pedirAseguramiento()">{{ 'Pedir aseguramiento' | t }}</button>
+      }
+      @for (s of solicitudes(); track s.id) {
+        <div class="pob-legal__aseg">
+          <strong>{{ (s.tipo === 'alta' ? 'Alta' : 'Baja') | t }}</strong> ·
+          <span class="sgc-badge sgc-badge--neutral">{{ asegLabel(s.estado) | t }}</span>
+          @if (s.poliza_numero) { <span class="text-muted"> · {{ 'Póliza' | t }} {{ s.poliza_numero }}</span> }
+          @if (s.estado === 'faltan_datos' && s.falta_texto) {
+            <p>{{ 'RRHH pide' | t }}: <strong>{{ s.falta_texto }}</strong></p>
+            <div class="pob-legal__datos">
+              <input class="sgc-input" [value]="respuestaFalta()" (input)="respuestaFalta.set($any($event.target).value)" [placeholder]="'Tu respuesta' | t" [attr.aria-label]="'Tu respuesta' | t" />
+              <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="responderFalta(s)">{{ 'Responder' | t }}</button>
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <!-- EJ6 — generar documento -->
+    <app-form-drawer [title]="(generando() ? DOC_LABEL[generando()!] : '') + ''" [open]="!!generando()" (closed)="cerrarGenerar()" [wide]="true">
+      @if (prepError()) {
+        <div class="save-error" role="alert">{{ prepError() }}</div>
+      } @else if (!prep()) {
+        <p class="text-muted">{{ 'Preparando…' | t }}</p>
+      } @else {
+        <div class="pob-legal__auto">
+          <strong>{{ 'Lo que el sistema ya llenó' | t }}</strong>
+          <dl>
+            @for (a of autoVisibles(); track a.k) { <dt>{{ etiquetaVar(a.k) }}</dt><dd>{{ a.v }}</dd> }
+          </dl>
+        </div>
+        @if (pendientesAPedir().length) {
+          <strong>{{ 'Lo que falta (se escribe una vez)' | t }}</strong>
+          @for (k of pendientesAPedir(); track k) {
+            <div class="sgc-field">
+              <label [for]="'doc-' + k">{{ etiquetaVar(k) }}</label>
+              <input [id]="'doc-' + k" class="sgc-input" [value]="extra()[k] ?? ''" (input)="setExtra(k, $any($event.target).value)" />
+            </div>
+          }
+          <label class="pob-legal__chk"><input type="checkbox" [checked]="guardarEnFicha()" (change)="guardarEnFicha.set(!guardarEnFicha())" /> {{ 'Guardar domicilio y tarifa en la ficha' | t }}</label>
+          <p class="text-muted">{{ 'Lo que dejes vacío queda en blanco en el Word para llenar a mano.' | t }}</p>
+        }
+        <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="trabajandoDoc()" (click)="generarDoc()">{{ 'Generar Word' | t }}</button>
+      }
+    </app-form-drawer>
+
   <aside class="pob-exp__side">
       <!-- Carnet -->
       <section class="sgc-card pob-exp__carnet">
@@ -200,7 +288,14 @@
               <option value="carta">{{ 'Hoja carta (normal)' | t }}</option>
               <option value="cr80">{{ 'Impresora de carnets (CR80)' | t }}</option>
               <option value="lote">{{ 'Hoja con 8 carnets (lote)' | t }}</option>
+              <option value="etiqueta">{{ 'Etiqueta 2×1 (51×25 mm)' | t }}</option>
+              <option value="etiquetas_carta">{{ 'Hoja de etiquetas (30 por carta)' | t }}</option>
             </select>
+            @if (modoImpresion() === 'etiquetas_carta') {
+              <label class="pob-exp__casilla">{{ 'Empezar en la casilla' | t }}
+                <input type="number" min="1" max="30" class="sgc-input" [value]="etiquetaInicio()" (input)="etiquetaInicio.set(+$any($event.target).value || 1)" />
+              </label>
+            }
             <button type="button" class="sgc-btn sgc-btn--primary" (click)="imprimirCarnet()">{{ 'Imprimir / PDF' | t }}</button>
             } @else {
               <span class="sgc-badge sgc-badge--danger">{{ 'Persona vetada: no se imprime su carnet' | t }}</span>

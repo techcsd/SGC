@@ -3,6 +3,7 @@ import {
 } from '@angular/core';
 import { GoogleMapsLoader } from '../../../shared/context/google-maps-loader.service';
 import { pinIcon } from '../../../shared/context/google-maps-marker.util';
+import { formatearDuracion } from '../../../shared/utils/fecha.util';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 
 export interface PuntoFlota {
@@ -101,7 +102,7 @@ export class FlotaMapa implements AfterViewInit, OnDestroy {
     }
     for (const p of puntos) {
       const posicion = { lat: p.lat, lng: p.lng };
-      const titulo = `${p.etiqueta} · ${p.sinSenal ? '⚠ ' : ''}${p.edadMin} min`;
+      const titulo = `${p.etiqueta} · ${p.sinSenal ? '⚠ ' : ''}${formatearDuracion(p.edadMin)}`;
       const icono = pinIcon(this.color(p.sinSenal), 30);
       const m = this.marcadores.get(p.id);
       if (m) { m.setPosition(posicion); m.setIcon(icono); m.setTitle(titulo); }

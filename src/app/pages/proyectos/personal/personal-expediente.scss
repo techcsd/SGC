@@ -127,3 +127,16 @@
   .sgc-input { width: 100%; margin: 12px 0; }
 }
 .pob-exp__modo { max-width: 240px; }
+
+
+// EJ6 — documentos legales y aseguramiento
+.pob-legal__fila { display: grid; grid-template-columns: 1.4fr auto 2fr; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.pob-legal__acc { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.pob-legal__datos { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 8px 0 14px; }
+.pob-legal__datos label { display: flex; flex-direction: column; gap: 2px; font-size: 0.8rem; color: var(--main-ultra-light); }
+.pob-legal__auto { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.85rem; }
+.pob-legal__auto dl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin: 6px 0 0; }
+.pob-legal__auto dt { color: var(--main-ultra-light); }
+.pob-legal__auto dd { margin: 0; font-weight: 600; word-break: break-word; }
+.pob-legal__aseg { border-left: 3px solid var(--Hub); padding-left: 10px; margin: 8px 0; }
+@media (max-width: 768px) { .pob-legal__fila { grid-template-columns: 1fr; } .pob-legal__acc { justify-content: flex-start; } .pob-legal__auto dl { grid-template-columns: 1fr; } }

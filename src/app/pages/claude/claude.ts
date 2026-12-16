@@ -14,6 +14,7 @@ import { AdminClaude } from '../admin/claude/admin-claude';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 import { ErrorState } from '../../../shared/ui/error-state/error-state';
+import { TelemetryService } from '../../../shared/services/telemetry.service';
 import { presentarError } from '../../../shared/utils/friendly-error.util';
 import { TITULO_BORRADOR, caducidadBorrador } from '../../../shared/utils/claude-borradores.util';
 
@@ -74,13 +75,20 @@ export class ClaudeModulo implements OnInit {
   private userService = inject(UserService);
   private supabase = inject(SupabaseService);
   private toast = inject(ToastService);
+  private telemetry = inject(TelemetryService);
   private i18n = inject(I18nService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
 
-  /** Mensaje humano para el toast (nunca el texto técnico crudo del error). */
+  /**
+   * EJ2/EJ-H1 — mensaje para el toast: si la edge ya dijo la causa en palabras simples se muestra tal cual;
+   * y SIEMPRE se reporta a Tecnología (antes decía «Ya se reportó» sin reportar nada).
+   */
   private msgErr(e: unknown): string {
+    const raw = e instanceof Error ? e.message : String(e ?? '');
+    this.telemetry.reportCaught(`claude_modulo: ${raw}`, { pantalla: 'claude' });
+    if (/Ya avisamos|No tienes acceso|no tiene contenido|todavía no tiene archivo/i.test(raw) && raw.length < 240) return raw;
     return presentarError(e, { pantalla: 'el módulo Claude' }).mensajeUsuario;
   }
 
@@ -108,6 +116,8 @@ export class ClaudeModulo implements OnInit {
   skills = signal<ClaudeSkill[]>([]);
   packs = signal<ClaudePack[]>([]);
   progreso = signal<ClaudeProgreso | null>(null);
+  /** EJ2 — lo que el conector ya registró de esta persona (claude_mi_conexion). */
+  conexionInfo = signal<{ preguntas_reales: number; uso_skill: boolean } | null>(null);
   cargando = signal(true);
 
   recomendadas = computed(() => {
@@ -138,6 +148,43 @@ export class ClaudeModulo implements OnInit {
     const roles = this.misRoles();
     return this.packs().find((p) => p.tipo === 'rol' && p.rol && roles.includes(p.rol)) ?? null;
   });
+
+  // ── EJ2 — «Empieza aquí»: 4 pasos que se comprueban solos ─────────────────────────────────────
+  preguntaHecha = computed(() => (this.conexionInfo()?.preguntas_reales ?? 0) > 0 || !!this.progreso()?.probo_pregunta);
+  skillsSubidas = computed(() => !!this.progreso()?.subio_primera_skill || !!this.conexionInfo()?.uso_skill);
+  /** Paquete «de tu puesto»; si tu rol no tiene uno, el general. */
+  packParaMi = computed(() => this.packDeMiRol() ?? this.packs().find((p) => p.slug === 'setup-inicial') ?? null);
+  pasosHechos = computed(() => [
+    this.conectado() || !!this.progreso()?.conecto_sgc,
+    this.preguntaHecha(),
+    !!this.progreso()?.descargo_setup,
+    this.skillsSubidas(),
+  ]);
+  avance = computed(() => Math.round((this.pasosHechos().filter(Boolean).length / 4) * 100));
+  readonly PREGUNTAS_EJEMPLO = [
+    '¿Qué conduces tengo por firmar?',
+    '¿Qué requisiciones están pendientes en mi proyecto?',
+    'Dame el resumen de las bitácoras de esta semana.',
+  ];
+  async copiarTexto(texto: string) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      this.toast.success(this.i18n.t('Copiado'), this.i18n.t('Pégalo en tu Claude.'));
+    } catch {
+      this.toast.error(this.i18n.t('No se pudo copiar'), this.i18n.t('Selecciónalo y cópialo a mano.'));
+    }
+  }
+  async descargarPaqueteParaMi() {
+    const pack = this.packParaMi();
+    if (!pack) { this.toast.warning(this.i18n.t('Sin paquete'), this.i18n.t('Todavía no hay un paquete para tu puesto.')); return; }
+    try {
+      const blob = await this.service.descargarPack(pack.id);
+      this.descargarBlob(blob, `${pack.slug}.zip`);
+      await this.marcar('descargo_setup');
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo descargar el paquete'), this.msgErr(e));
+    }
+  }
 
   // ── Encuesta (DM-17) ────────────────────────────────────────────────────
   encuesta = signal<ClaudeEncuestaRespuesta | null>(null);
@@ -296,6 +343,16 @@ export class ClaudeModulo implements OnInit {
     if (this.pestana() === 'borradores') void this.cargarBorradores();
   }
 
+  /** EJ2 — «primera pregunta real» y «uso de skill» salen de lo que el conector ya registró; sin casillas manuales. */
+  private async cargarConexionInfo() {
+    try {
+      const { data } = await this.supabase.client.rpc('claude_mi_conexion');
+      const c = (data ?? null) as { preguntas_reales?: number; uso_skill?: boolean } | null;
+      this.conexionInfo.set(c ? { preguntas_reales: Number(c.preguntas_reales ?? 0), uso_skill: !!c.uso_skill } : null);
+      if (this.preguntaHecha() && !this.progreso()?.probo_pregunta) void this.marcar('probo_pregunta');
+    } catch { /* no bloquea la pantalla */ }
+  }
+
   async cargarTodo() {
     this.cargando.set(true);
     this.errorCarga.set(null);
@@ -306,6 +363,7 @@ export class ClaudeModulo implements OnInit {
       this.skills.set(skills);
       this.packs.set(packs);
       this.progreso.set(progreso);
+      await this.cargarConexionInfo();
     } catch (e) {
       this.errorCarga.set(e);
     } finally {
@@ -342,6 +400,7 @@ export class ClaudeModulo implements OnInit {
     } catch { /* no bloquea la pantalla */ }
   }
 
+  /** @deprecated EJ2 — reemplazado por descargarPaqueteParaMi() (paquete de tu puesto). */
   async descargarSetup() {
     const pack = this.packs().find((p) => p.slug === 'setup-inicial');
     if (!pack) return;
@@ -422,7 +481,6 @@ export class ClaudeModulo implements OnInit {
       }
       this.toast.success(this.i18n.t('Guardada'), this.i18n.t('Tu skill quedó guardada como personal.'));
       this.crearQueHace.set(''); this.crearCuandoUsarla.set(''); this.crearPasos.set(''); this.crearEjemplo.set(''); this.crearSlug.set('');
-      await this.marcar('subio_primera_skill');
       await this.cargarTodo();
     } catch (e) {
       this.toast.error(this.i18n.t('No se pudo guardar'), this.msgErr(e));
@@ -440,7 +498,6 @@ export class ClaudeModulo implements OnInit {
       const r = await this.service.validarYGuardar(archivo, slug, archivo.name, 'Subida manual.');
       if (!r.ok) { this.toast.error(this.i18n.t('No se pudo subir'), r.errores.join(' ')); return; }
       this.toast.success(this.i18n.t('Subida'), this.i18n.t('Tu archivo quedó guardado como skill personal.'));
-      await this.marcar('subio_primera_skill');
       await this.cargarTodo();
     } catch (e) {
       this.toast.error(this.i18n.t('No se pudo subir'), this.msgErr(e));

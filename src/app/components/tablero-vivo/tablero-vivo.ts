@@ -8,6 +8,7 @@ import { UserService } from '../../core/services/user.service';
 import { CountUpDirective } from '../../../shared/motion/count-up.directive';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { etaMinutos } from '../../../shared/utils/geo.util';
+import { formatearDuracion } from '../../../shared/utils/fecha.util';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 import { localeActual } from '../../../shared/i18n/locale.util';
 import { DashboardSeccionesService } from '../../../shared/services/dashboard-secciones.service';
@@ -128,6 +129,8 @@ export class TableroVivoComponent implements OnDestroy {
     const f = this.flotaSvg();
     return f.length > 0 && f.every((v) => v.sinSenal);
   });
+  /** EJ1 — «5 h 33 min» en vez de «333 min». */
+  duracion = formatearDuracion;
   minutosSinSenal = computed(() => Math.min(...this.flotaSvg().map((v) => v.edad_min)));
   ultimaPosicionA = computed(() => {
     const f = this.flotaSvg();

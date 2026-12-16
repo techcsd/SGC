@@ -17,6 +17,7 @@ import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawe
 import { StaggerDirective } from '../../../../shared/motion/stagger.directive';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
+import { imprimirEtiquetas } from './etiquetas-impresion';
 import { VetoPersonalService } from '../../../../shared/services/veto-personal.service';
 import { VetoAccionDrawer } from '../../../../shared/components/veto/veto-accion-drawer';
 
@@ -139,6 +140,29 @@ export class PersonalObraLista implements OnInit {
     [this.filObra(), this.filCargo(), this.filNacionalidad(), this.filEstado(), this.filAsegurado(), this.filCuadrilla(), this.filPendiente()]
       .filter(Boolean).length,
   );
+
+  // ── EJ5 — selección múltiple para imprimir etiquetas 2×1 en lote ──────────────────────────────────
+  seleccion = signal<ReadonlySet<string>>(new Set());
+  etiquetaInicio = signal(1);
+  seleccionados = computed(() => this.personal().filter((p) => this.seleccion().has(p.id)));
+  seleccionadosConCarnet = computed(() => this.seleccionados().filter((p) => !!p.carnet_numero));
+  todosMarcados = computed(() => this.filtrados().length > 0 && this.filtrados().every((p) => this.seleccion().has(p.id)));
+  alternarSeleccion(id: string) {
+    this.seleccion.update((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+  alternarTodos() {
+    if (this.todosMarcados()) { this.seleccion.set(new Set()); return; }
+    this.seleccion.set(new Set(this.filtrados().map((p) => p.id)));
+  }
+  limpiarSeleccion() { this.seleccion.set(new Set()); }
+  async imprimirEtiquetasLote(modo: 'etiqueta' | 'etiquetas_carta') {
+    const lista = this.seleccionadosConCarnet();
+    if (!lista.length) { this.toast.warning(this.i18n.t('Sin carnet'), this.i18n.t('Ninguna de las personas elegidas tiene carnet emitido.')); return; }
+    const omitidas = this.seleccionados().length - lista.length;
+    const n = await imprimirEtiquetas(lista, modo, this.etiquetaInicio());
+    if (!n) { this.toast.warning(this.i18n.t('No se abrió la impresión'), this.i18n.t('Permite las ventanas emergentes e intenta de nuevo.')); return; }
+    if (omitidas) this.toast.info(this.i18n.t('Etiquetas listas'), `${omitidas} ${this.i18n.t('persona(s) sin carnet se omitieron.')}`);
+  }
 
   filtrados = computed(() => {
     const visibles = this.datosPrueba.visibles(this.personal());

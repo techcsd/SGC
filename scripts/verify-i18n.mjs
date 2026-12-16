@@ -122,6 +122,7 @@ if (fallosEnforce.length) {
     console.error(`    ${f.pantalla} [falta ${falta}]: "${f.clave}"`);
   }
   if (fallosEnforce.length > 30) console.error(`    … y ${fallosEnforce.length - 30} más`);
+  if (process.env.I18N_DUMP) writeFileSync(process.env.I18N_DUMP, JSON.stringify([...new Set(fallosEnforce.map((f) => f.clave))], null, 1)); // EJ: lista completa para traducir en lote
   process.exit(1);
 }
 

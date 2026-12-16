@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11151/11153 literales de 208 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11302/11304 literales de 209 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -35,7 +35,7 @@
 | admin/usuarios | enforce | 142 | 142 | 0 | 100% |
 | admin/usuarios-duplicados | enforce | 17 | 17 | 0 | 100% |
 | admin/usuarios-test | enforce | 32 | 32 | 0 | 100% |
-| admin/vault | enforce | 72 | 72 | 0 | 100% |
+| admin/vault | enforce | 95 | 95 | 0 | 100% |
 | ajustes-notificaciones | enforce | 16 | 16 | 0 | 100% |
 | apoyo-transporte | enforce | 53 | 53 | 0 | 100% |
 | app-movil | enforce | 36 | 36 | 0 | 100% |
@@ -54,7 +54,7 @@
 | bitacora/solicitudes-compra | enforce | 26 | 26 | 0 | 100% |
 | bitacora/solicitudes-material | enforce | 75 | 75 | 0 | 100% |
 | borrador-claude | enforce | 25 | 25 | 0 | 100% |
-| claude | enforce | 128 | 128 | 0 | 100% |
+| claude | enforce | 142 | 142 | 0 | 100% |
 | compras/gastos | enforce | 26 | 26 | 0 | 100% |
 | compras/ordenes | enforce | 115 | 115 | 0 | 100% |
 | compras/ordenes-odoo | enforce | 126 | 126 | 0 | 100% |
@@ -166,10 +166,11 @@
 | proyectos/historial | enforce | 15 | 15 | 0 | 100% |
 | proyectos/kpi | enforce | 27 | 27 | 0 | 100% |
 | proyectos/lista | enforce | 164 | 164 | 0 | 100% |
-| proyectos/personal | enforce | 383 | 383 | 0 | 100% |
-| reuniones/reunion-ficha | enforce | 50 | 50 | 0 | 100% |
+| proyectos/personal | enforce | 426 | 426 | 0 | 100% |
+| reuniones/reunion-ficha | enforce | 70 | 70 | 0 | 100% |
 | reuniones/reuniones-lista | enforce | 56 | 56 | 0 | 100% |
 | rrhh/activos | enforce | 41 | 41 | 0 | 100% |
+| rrhh/aseguramiento | scope | 51 | 51 | 0 | 100% |
 | rrhh/asistencia | enforce | 31 | 31 | 0 | 100% |
 | rrhh/ausencias | enforce | 43 | 43 | 0 | 100% |
 | rrhh/candidatos | enforce | 61 | 61 | 0 | 100% |

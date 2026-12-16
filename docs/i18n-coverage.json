@@ -288,8 +288,8 @@
     },
     {
       "pantalla": "admin/vault",
-      "total": 72,
-      "cubiertos": 72,
+      "total": 95,
+      "cubiertos": 95,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -478,8 +478,8 @@
     },
     {
       "pantalla": "claude",
-      "total": 128,
-      "cubiertos": 128,
+      "total": 142,
+      "cubiertos": 142,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1598,8 +1598,8 @@
     },
     {
       "pantalla": "proyectos/personal",
-      "total": 383,
-      "cubiertos": 383,
+      "total": 426,
+      "cubiertos": 426,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1608,8 +1608,8 @@
     },
     {
       "pantalla": "reuniones/reunion-ficha",
-      "total": 50,
-      "cubiertos": 50,
+      "total": 70,
+      "cubiertos": 70,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1634,6 +1634,16 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
+      "faltantes": []
+    },
+    {
+      "pantalla": "rrhh/aseguramiento",
+      "total": 51,
+      "cubiertos": 51,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
       "faltantes": []
     },
     {

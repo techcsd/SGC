@@ -52,6 +52,7 @@ describe('TableroVivoComponent', () => {
       usosSinCerrarDetalle: async () => usosRespuesta,
       // ngOnDestroy (no se llama en estos tests, pero el fixture lo invoca al limpiar).
       desuscribir: async () => undefined,
+      suscribir: (() => undefined) as unknown as TableroVivoService["suscribir"],
     };
     const fakeUser: Partial<UserService> = {
       hasRole: () => true,
@@ -195,5 +196,21 @@ describe('TableroVivoComponent', () => {
     const comp = TestBed.createComponent(TableroVivoComponent).componentInstance;
     comp.datos.set(datosBase({ flota: [vehiculo(74, { vehiculo_id: 'a' }), vehiculo(2, { vehiculo_id: 'b' })] }));
     expect(comp.todosSinSenal()).toBe(false);
+  });
+
+  it('EJ1: el tiempo sin señal se muestra en horas y minutos (45 / 333 / 1600 min)', () => {
+    const comp = TestBed.createComponent(TableroVivoComponent).componentInstance;
+    expect(comp.duracion(45)).toBe('45 min');
+    expect(comp.duracion(333)).toBe('5 h 33 min');
+    expect(comp.duracion(1600)).toBe('1 d 2 h');
+  });
+
+  it('EJ1: el aviso de «todos sin señal» y la lista no pintan «333 min» crudo', () => {
+    const fixture = TestBed.createComponent(TableroVivoComponent);
+    fixture.componentInstance.datos.set(datosBase({ flota: [vehiculo(333, { vehiculo_id: 'a' })] }));
+    fixture.detectChanges();
+    const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(texto).toContain('5 h 33 min');
+    expect(texto).not.toContain('333 min');
   });
 });

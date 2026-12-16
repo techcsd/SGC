@@ -14,6 +14,18 @@
 > el código (edges en `supabase/functions/*`, servicios en `src/` y en `../dev2/csd-app/src/`).
 > Responsable del documento: Tecnología (tecnologia@constructorasd.com).
 
+## 🔴 Ronda EJ (16-dic-2026) — datos nuevos: la política y los formularios de tienda deben REVISARSE
+
+| Dato nuevo | Dónde vive | Para qué | Tercero que lo procesa | Retención |
+|---|---|---|---|---|
+| **Audio de reuniones presenciales** (grabado a otras personas) | bucket privado `reuniones-audio`, tablas `reunion_grabaciones` / `reunion_grabacion_partes` | transcribir y armar el acta | **Proveedor de transcripción** configurado en `STT_PROVIDER` (hoy OpenAI `gpt-4o-mini-transcribe` por omisión; Groq opcional) y **Anthropic (Claude)** para resumir. Ya estaban en §2; ahora reciben audio/transcripción de reuniones. | **Audio crudo: 90 días** (vista `sgc.reunion_audio_por_borrar`; el borrado debe hacerse por la Storage API, NO por SQL). Transcripción y acta se quedan. |
+| **Aviso de consentimiento de grabación** (hora) | `reunion_grabaciones.aviso_consentimiento_at` | prueba de que se avisó a los presentes (Ley 172-13) | — | con la grabación |
+| **Fecha de nacimiento** del personal de obra | `personal_obra.fecha_nacimiento` | póliza de seguro | — | con la ficha |
+| **Solicitudes de aseguramiento** (póliza, aseguradora, vence, PDF) | `personal_aseguramiento_solicitudes`, bucket `aseguramiento-docs` | alta/baja de pólizas | **La aseguradora** recibe, fuera del SGC, el «paquete» (cédula, contrato firmado, datos) que descarga RRHH; queda registro de quién lo bajó (`aseguramiento_registrar_descarga`). | mientras dure la relación laboral |
+| **Documentos legales firmados** (contrato por obra, descargos, renuncia) | `personal_documentos`, bucket `personal-obra` | expediente legal | — | con la ficha |
+
+Hallazgo de la ronda: ningún dato nuevo se envía por WhatsApp (se retiró ese circuito para pólizas). **Acción:** revisar la Política de Privacidad, la hoja de consentimiento de IA (audio de terceros) y «Seguridad de datos» / «Privacidad de la app» antes de publicar la versión de la app con grabadora.
+
 ## 0. Dónde viven los datos (regiones y responsables)
 
 | Pieza | Proveedor | Región real (verificada) | Qué guarda |

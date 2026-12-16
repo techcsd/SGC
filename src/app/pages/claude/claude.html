@@ -58,39 +58,74 @@
   @if (pestana() === 'inicio' && !errorCarga()) {
     <div class="sgc-card claude-setup">
       <h2>{{ 'Empieza aquí' | t }}</h2>
-      <p class="text-muted">{{ 'En Claude en Constructora SD, en 4 pasos estás listo.' | t }}</p>
-      <ul class="claude-setup__lista">
-        <!-- DN-22: pasos automáticos se muestran como ESTADO, no como checkbox
-             deshabilitado -- nada los marcaba, se derivan solos. -->
-        <li>
-          <span class="sgc-badge" [class.sgc-badge--success]="progreso()?.conecto_sgc" [class.sgc-badge--neutral]="!progreso()?.conecto_sgc">
-            {{ progreso()?.conecto_sgc ? '✓' : ('Pendiente' | t) }}
-          </span>
-          <span>{{ 'Conecté el SGC a Claude' | t }}</span>
-          @if (!progreso()?.conecto_sgc) {
-            <span class="text-muted">— <a href="#mi-conexion" (click)="irAConexion($event)">{{ 'conéctala en «Mi conexión» abajo' | t }}</a></span>
-          }
+      <p class="text-muted">{{ 'En 4 pasos tienes Claude trabajando con el SGC. Cada paso se marca solo cuando lo haces.' | t }}</p>
+      <div class="claude-avance" role="progressbar" [attr.aria-valuenow]="avance()" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Avance' | t">
+        <div class="claude-avance__fill" [style.width.%]="avance()"></div>
+      </div>
+      <ol class="claude-pasos">
+        <!-- Paso 1: conectar -->
+        <li class="claude-paso" [class.claude-paso--hecho]="pasosHechos()[0]">
+          <span class="claude-paso__num">{{ pasosHechos()[0] ? '✓' : '1' }}</span>
+          <div class="claude-paso__cuerpo">
+            <strong>{{ 'Conecta el SGC a tu Claude' | t }}</strong>
+            @if (!pasosHechos()[0]) {
+              <span class="text-muted"><a href="#mi-conexion" (click)="irAConexion($event)">{{ 'Hazlo en «Mi conexión», más abajo' | t }}</a></span>
+            } @else {
+              <span class="text-muted">{{ 'Listo: tu Claude ya habla con el SGC.' | t }}</span>
+            }
+          </div>
         </li>
-        <li>
-          <span class="sgc-badge" [class.sgc-badge--success]="progreso()?.descargo_setup" [class.sgc-badge--neutral]="!progreso()?.descargo_setup">
-            {{ progreso()?.descargo_setup ? '✓' : ('Pendiente' | t) }}
-          </span>
-          <span>{{ 'Descargué el pack «Setup inicial»' | t }}</span>
-          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="descargarSetup()">{{ 'Descargar Setup inicial' | t }}</button>
+        <!-- Paso 2: primera pregunta real (automático) -->
+        <li class="claude-paso" [class.claude-paso--hecho]="pasosHechos()[1]">
+          <span class="claude-paso__num">{{ pasosHechos()[1] ? '✓' : '2' }}</span>
+          <div class="claude-paso__cuerpo">
+            <strong>{{ 'Haz tu primera pregunta real' | t }}</strong>
+            @if (pasosHechos()[1]) {
+              <span class="text-muted">{{ 'Listo: ya consultaste el SGC desde Claude.' | t }}</span>
+            } @else {
+              <span class="text-muted">{{ 'Se marca sola cuando hagas una consulta. Prueba preguntando:' | t }}</span>
+              @for (q of PREGUNTAS_EJEMPLO; track q) {
+                <div class="claude-pregunta">
+                  <span>{{ q | t }}</span>
+                  <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="copiarTexto(q)">{{ 'Copiar' | t }}</button>
+                </div>
+              }
+            }
+          </div>
         </li>
-        <li>
-          <span class="sgc-badge" [class.sgc-badge--success]="progreso()?.subio_primera_skill" [class.sgc-badge--neutral]="!progreso()?.subio_primera_skill">
-            {{ progreso()?.subio_primera_skill ? '✓' : ('Pendiente' | t) }}
-          </span>
-          <span>{{ 'Subí mi primera skill' | t }}</span>
-          @if (!progreso()?.subio_primera_skill) {
-            <span class="text-muted">— {{ 'se marca sola al crear o subir una (pestaña Skills/Crear)' | t }}</span>
-          }
+        <!-- Paso 3: paquete de tu puesto -->
+        <li class="claude-paso" [class.claude-paso--hecho]="pasosHechos()[2]">
+          <span class="claude-paso__num">{{ pasosHechos()[2] ? '✓' : '3' }}</span>
+          <div class="claude-paso__cuerpo">
+            <strong>{{ 'Descarga el paquete de tu puesto' | t }}</strong>
+            @if (packParaMi(); as pk) {
+              <span class="text-muted">{{ pk.nombre }}: {{ 'trae un .zip por skill, listo para subir.' | t }}</span>
+              <div class="claude-paso__acciones">
+                <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="descargarPaqueteParaMi()">{{ 'Descargar paquete' | t }}</button>
+              </div>
+            } @else {
+              <span class="text-muted">{{ 'Todavía no hay un paquete para tu puesto. Pídelo a Tecnología.' | t }}</span>
+            }
+          </div>
         </li>
-        <li>
-          <label><input type="checkbox" [checked]="progreso()?.probo_pregunta" (change)="marcar('probo_pregunta')" /> {{ 'Probé una pregunta real de mi trabajo' | t }}</label>
+        <!-- Paso 4: subirlas a Claude -->
+        <li class="claude-paso" [class.claude-paso--hecho]="pasosHechos()[3]">
+          <span class="claude-paso__num">{{ pasosHechos()[3] ? '✓' : '4' }}</span>
+          <div class="claude-paso__cuerpo">
+            <strong>{{ 'Súbelas a tu Claude' | t }}</strong>
+            <ol class="claude-paso__pasos text-muted">
+              <li>{{ 'Abre Claude → Configuración → Capacidades → Skills.' | t }}</li>
+              <li>{{ 'Toca «Subir skill» y elige uno de los .zip del paquete (sin descomprimir).' | t }}</li>
+              <li>{{ 'Actívala. Repite con cada .zip.' | t }}</li>
+            </ol>
+            @if (!pasosHechos()[3]) {
+              <div class="claude-paso__acciones">
+                <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="marcar('subio_primera_skill')">{{ 'Ya las subí' | t }}</button>
+              </div>
+            }
+          </div>
         </li>
-      </ul>
+      </ol>
       <p class="claude-setup__regla"><strong>{{ 'Regla de oro de datos:' | t }}</strong> {{ 'NO pegues en Claude cédulas, claves, contraseñas, datos de nómina ni contratos completos de terceros. Claude solo ve lo que tu usuario ya ve en el SGC.' | t }}</p>
       @if (misPropuestasPendientes().length) {
         <p class="text-muted">{{ misPropuestasPendientes().length }} {{ 'de tus skills están esperando revisión de Tecnología.' | t }}</p>
@@ -120,7 +155,7 @@
 
   <!-- ═══ Skills ═══ -->
   @if (pestana() === 'skills' && !errorCarga()) {
-    <p class="text-muted">{{ 'Las skills se descargan y se suben a tu Claude a mano. Por ahora Claude no las lee solo desde el SGC: esa conexión está apagada hasta terminar la auditoría.' | t }}</p>
+    <p class="text-muted">{{ 'Las skills se descargan aquí y las subes tú a tu Claude (Configuración → Capacidades → Skills → «Subir skill»). Claude no puede leerlas solo desde el SGC: cada persona las sube a su propia cuenta, y así tú decides cuáles activar.' | t }}</p>
     <div class="claude-skills-toolbar">
       <input class="sgc-input" type="search" [value]="filtroSkills()" (input)="filtroSkills.set($any($event.target).value)" placeholder="{{ 'Buscar skill por nombre o descripción…' | t }}" />
     </div>
