@@ -16,13 +16,26 @@ export interface ReposicionRow {
 export class StockService {
   private supabase = inject(SupabaseService);
 
+  /** Todo el stock con renglón ≠ 0 (lo que no viene es 0). Se pagina: PostgREST corta cada respuesta
+   *  en 1,000 filas y la tabla ya pasa de 4,000 (con renglones en 0), lo que dejaba artículos con
+   *  «Stock actual» 0 aunque Odoo y la bodega tuvieran existencia. */
   async getAll(): Promise<StockPorBodega[]> {
-    const { data, error } = await this.supabase.client
-      .from('stock_por_bodega')
-      .select('*, bodega:bodegas(nombre, es_prueba)');
-
-    if (error) throw new Error(error.message);
-    return (data ?? []) as unknown as StockPorBodega[];
+    const todo: StockPorBodega[] = [];
+    const PAGINA = 1000;
+    for (let desde = 0; ; desde += PAGINA) {
+      const { data, error } = await this.supabase.client
+        .from('stock_por_bodega')
+        .select('*, bodega:bodegas(nombre, es_prueba)')
+        .neq('cantidad', 0)
+        .order('bodega_id')
+        .order('articulo_id')
+        .range(desde, desde + PAGINA - 1);
+      if (error) throw new Error(error.message);
+      const fila = (data ?? []) as unknown as StockPorBodega[];
+      todo.push(...fila);
+      if (fila.length < PAGINA) break;
+    }
+    return todo;
   }
 
   /** DT2 — excluye el stock de almacenes de PRUEBA salvo que el admin haya activado
