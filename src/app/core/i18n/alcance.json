@@ -490,6 +490,9 @@
     "rrhh/activos": {
       "enforce": true
     },
+    "rrhh/aseguramiento": {
+      "enforce": false
+    },
     "rrhh/asistencia": {
       "enforce": true
     },

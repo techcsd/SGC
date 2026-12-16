@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from '../../app/core/services/supabase.service';
-import { BovedaEntrada, BovedaAcceso, BovedaTipo } from '../models/boveda.model';
+import { BovedaEntrada, BovedaAccesoFila, BovedaAccesosContadores, BovedaAccesosFiltro, BovedaTipo } from '../models/boveda.model';
 
 export interface BovedaRevelado {
   valor: string;
@@ -45,12 +45,21 @@ export class BovedaService {
     })) as unknown as BovedaEntrada[];
   }
 
-  async listarAccesos(entradaId?: string): Promise<BovedaAcceso[]> {
-    let q = this.supabase.client.from('boveda_accesos').select('*').order('created_at', { ascending: false }).limit(200);
-    if (entradaId) q = q.eq('entrada_id', entradaId);
-    const { data, error } = await q;
+  /** EJ3 — registro paginado con nombres (RPC solo-admin). */
+  async accesosPagina(f: BovedaAccesosFiltro = {}): Promise<BovedaAccesoFila[]> {
+    const { data, error } = await this.supabase.client.rpc('boveda_accesos_listar', {
+      p_desde: f.desde ?? null, p_hasta: f.hasta ?? null, p_accion: f.accion ?? null, p_usuario: f.usuario ?? null,
+      p_entrada: f.entrada ?? null, p_buscar: f.buscar ?? null, p_limit: f.limit ?? 50, p_offset: f.offset ?? 0,
+    });
     if (error) throw new Error(error.message);
-    return (data ?? []) as unknown as BovedaAcceso[];
+    return ((data ?? []) as Array<BovedaAccesoFila & { total: number | string }>).map((r) => ({ ...r, total: Number(r.total) }));
+  }
+
+  async accesosContadores(): Promise<BovedaAccesosContadores> {
+    const { data, error } = await this.supabase.client.rpc('boveda_accesos_contadores');
+    if (error) throw new Error(error.message);
+    const r = ((data ?? [])[0] ?? {}) as Record<string, number | string>;
+    return { aperturas_7d: Number(r['aperturas_7d'] ?? 0), reveladas_7d: Number(r['reveladas_7d'] ?? 0), fallos_7d: Number(r['fallos_7d'] ?? 0), bloqueos_7d: Number(r['bloqueos_7d'] ?? 0) };
   }
 
   async sesionVigenteHasta(): Promise<Date | null> {

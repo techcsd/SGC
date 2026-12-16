@@ -144,7 +144,7 @@
                     }
                     @for (v of flotaSvg(); track v.vehiculo_id) {
                       <g class="tv__veh" [class.tv__veh--sin-senal]="v.sinSenal" [style.transform]="'translate(' + v.x + 'px,' + v.y + 'px)'">
-                        <title>{{ v.etiqueta }} · {{ v.edad_min }} min</title>
+                        <title>{{ v.etiqueta }} · {{ duracion(v.edad_min) }}</title>
                         <circle r="2.6" class="tv__veh-halo" />
                         <circle r="1.6" class="tv__veh-punto" />
                         <text [attr.x]="v.alaIzquierda ? -3.6 : 3.6" y="1.2" [attr.text-anchor]="v.alaIzquierda ? 'end' : 'start'" class="tv__veh-label">{{ v.etiqueta }}</text>
@@ -154,7 +154,7 @@
                   <p class="tv__mapa-nota">{{ 'Esquema de posiciones relativas (el mapa no está disponible ahora).' | t }}</p>
                 }
                 @if (todosSinSenal()) {
-                  <p class="tv__aviso">{{ 'Sin posición hace' | t }} {{ minutosSinSenal() }} min · {{ 'última' | t }} {{ ultimaPosicionA() }}</p>
+                  <p class="tv__aviso">{{ 'Sin posición desde hace' | t }} {{ duracion(minutosSinSenal()) }} · {{ 'última' | t }} {{ ultimaPosicionA() }}</p>
                 }
                 <p class="tv__mapa-nota">{{ 'Posición reciente (últimas 12 h, la manda la app de los choferes).' | t }}</p>
                 <ul class="tv__eta-lista">
@@ -162,7 +162,7 @@
                     <li class="tv__eta-item" [class.tv__eta-item--sin-senal]="v.sinSenal">
                       <span class="tv__eta-veh">{{ v.etiqueta }}</span>
                       @if (v.sinSenal) {
-                        <span class="tv__eta-valor tv__eta-valor--vacio">{{ 'Sin señal hace' | t }} {{ v.edad_min }} min</span>
+                        <span class="tv__eta-valor tv__eta-valor--vacio">{{ 'Sin señal hace' | t }} {{ duracion(v.edad_min) }}</span>
                       } @else if (v.etaMin !== null) {
                         <span class="tv__eta-valor">{{ 'Llega en' | t }} {{ v.etaMin }} min</span>
                       } @else {

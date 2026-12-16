@@ -144,10 +144,22 @@
     </div>
   } @else {
     <div class="sgc-card">
+      @if (seleccion().size > 0) {
+        <div class="pob-lote" role="region" [attr.aria-label]="'Acciones sobre lo elegido' | t">
+          <strong>{{ seleccion().size }} {{ 'elegida(s)' | t }}</strong>
+          <label class="pob-lote__casilla">{{ 'Empezar en la casilla' | t }}
+            <input type="number" min="1" max="30" class="sgc-input" [value]="etiquetaInicio()" (input)="etiquetaInicio.set(+$any($event.target).value || 1)" />
+          </label>
+          <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="imprimirEtiquetasLote('etiquetas_carta')">{{ 'Imprimir etiquetas (hoja carta)' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="imprimirEtiquetasLote('etiqueta')">{{ 'Imprimir etiquetas (una por página)' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="limpiarSeleccion()">{{ 'Quitar selección' | t }}</button>
+        </div>
+      }
       <div class="pob-tabla">
         <table class="data-table">
           <thead>
             <tr>
+              <th class="pob-check"><input type="checkbox" [checked]="todosMarcados()" (change)="alternarTodos()" [attr.aria-label]="'Elegir todas' | t" /></th>
               <th>{{ 'Persona' | t }}</th>
               <th>{{ 'Cargo' | t }}</th>
               <th>{{ 'Documento' | t }}</th>
@@ -159,6 +171,7 @@
           <tbody appStagger>
             @for (p of filtrados(); track p.id) {
               <tr class="pob-fila" (click)="abrir(p)">
+                <td class="pob-check" (click)="$event.stopPropagation()"><input type="checkbox" [checked]="seleccion().has(p.id)" (change)="alternarSeleccion(p.id)" [attr.aria-label]="'Elegir' | t" /></td>
                 <td class="pob-persona">
                   <span class="pob-avatar">{{ iniciales(p) }}</span>
                   <span class="pob-persona__info">

@@ -37,6 +37,13 @@ export const rrhhRoutes: Routes = [
     title: 'Contratos y documentos — RRHH',
   },
   {
+    // EJ6 — bandeja de pólizas (altas/bajas). Submódulo `rrhh.aseguramiento` (el módulo rrhh lo hereda; abogado lo tiene explícito).
+    path: 'aseguramiento',
+    canActivate: [submoduloGuard('rrhh.aseguramiento')],
+    loadComponent: () => import('./aseguramiento/aseguramiento').then((m) => m.RrhhAseguramiento),
+    title: 'Aseguramiento — RRHH',
+  },
+  {
     path: 'organigrama',
     canActivate: [submoduloGuard('rrhh.organigrama')],
     loadComponent: () => import('./organigrama/organigrama').then((m) => m.RrhhOrganigrama),

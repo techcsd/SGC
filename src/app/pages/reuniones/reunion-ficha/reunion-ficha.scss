@@ -90,3 +90,12 @@
 
 .rf__calendar-estado { margin: 0 0 10px; font-size: 13px; color: var(--text-2); }
 .rf__calendar-estado--error { color: var(--danger); }
+
+
+// EJ4 — grabación con IA
+.rf__ia-aviso { background: var(--surface-2); border: 1px solid var(--Hub); border-radius: 14px; padding: 10px 12px; margin: 8px 0; }
+.rf__ia-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+.rf__ia-lista { margin: 4px 0 10px; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; }
+.rf__ia-seg { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.rf__ia-seg time { color: var(--Hub); font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .rf__ia-seg { grid-template-columns: 1fr; } }

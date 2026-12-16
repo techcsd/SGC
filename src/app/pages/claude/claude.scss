@@ -174,7 +174,7 @@
   &__preview {
     white-space: pre-wrap;
     background: var(--surface);
-    border: 1px solid var(--border, #2d2d2d);
+    border: 1px solid var(--border, var(--border));
     border-radius: 8px;
     padding: 0.75rem;
     font-size: 0.85rem;
@@ -184,3 +184,17 @@
     &__layout { grid-template-columns: 1fr; }
   }
 }
+
+
+// EJ2 — Empieza aquí
+.claude-avance { height: 8px; border-radius: 999px; background: var(--border); overflow: hidden; margin: 10px 0 14px; }
+.claude-avance__fill { height: 100%; background: var(--Hub); transition: all 0.3s ease; }
+.claude-pasos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.claude-paso { display: grid; grid-template-columns: 32px 1fr; gap: 12px; align-items: start; }
+.claude-paso__num { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--border); display: grid; place-items: center; font-weight: 700; }
+.claude-paso--hecho .claude-paso__num { background: var(--Hub); color: var(--main); border-color: var(--Hub); }
+.claude-paso__cuerpo { display: flex; flex-direction: column; gap: 6px; }
+.claude-paso__pasos { margin: 4px 0 0; padding-left: 18px; display: flex; flex-direction: column; gap: 2px; }
+.claude-paso__acciones { display: flex; flex-wrap: wrap; gap: 8px; }
+.claude-pregunta { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 8px 12px; margin-top: 6px; }
+@media (max-width: 480px) { .claude-pregunta { flex-direction: column; align-items: stretch; } }

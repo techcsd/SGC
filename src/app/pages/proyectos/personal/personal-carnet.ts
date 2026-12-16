@@ -2,8 +2,9 @@ import { Component, ChangeDetectionStrategy, input, signal, effect } from '@angu
 import QRCode from 'qrcode';
 import { PersonalObra, NACIONALIDAD_LABEL } from '../../../../shared/models/personal-obra.model';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
+import { imprimirEtiquetas } from './etiquetas-impresion';
 
-export type ModoImpresion = 'carta' | 'cr80' | 'lote';
+export type ModoImpresion = 'carta' | 'cr80' | 'lote' | 'etiqueta' | 'etiquetas_carta';
 
 /** Escapa texto de usuario antes de meterlo en el HTML de impresión. */
 function esc(v: string): string {
@@ -136,7 +137,12 @@ export class PersonalCarnet {
   }
 
   /** EI9 — imprime el carnet: hoja carta (por omisión), impresora de carnets CR80 o lote de 4 pares. */
-  async imprimir(modo: ModoImpresion = 'carta', telefono = '') {
+  async imprimir(modo: ModoImpresion = 'carta', telefono = '', inicioEtiqueta = 1) {
+    // EJ5 — etiqueta simple 2×1: sin «Constructora SD», QR = solo el número (otro HTML, otro util).
+    if (modo === 'etiqueta' || modo === 'etiquetas_carta') {
+      await imprimirEtiquetas([this.personal()], modo, inicioEtiqueta);
+      return;
+    }
     const win = window.open('', '_blank', 'width=900,height=700');
     if (!win) return;
     win.document.write(this.construirHtmlImpresion(modo, this.fotoDataUrl() || '', this.qr(), telefono));

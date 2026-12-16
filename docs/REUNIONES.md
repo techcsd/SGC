@@ -74,3 +74,14 @@ esté puesto — es exactamente el pendiente ya documentado arriba, no uno nuevo
 - Migración: `sql/2026-10-20-ct1-reuniones-calendar-estado.sql` (dev; falta prod hasta el OK de Xaviel).
 
 **Sigue sin poder probarse con Google real** hasta que exista la cuenta de servicio + secretos (ver arriba) — el estado "no conectado" ahora es visible y honesto, en vez de silencioso.
+
+
+## Grabación con IA (EJ4, 16-dic-2026)
+
+Flujo: la app (o la web, subiendo un audio) crea la grabación con `reunion_grabacion_crear` (**exige** haber avisado a los presentes: queda `aviso_consentimiento_at`), sube partes de ≤ 24 MB a `reuniones-audio/<grabacion>/<orden>.<ext>`, las registra con `reunion_grabacion_parte` y cierra con `reunion_grabacion_finalizar`; luego invoca la edge `reunion-procesar`.
+
+`reunion-procesar`: transcribe por partes (STT del proyecto, español) → Claude arma `reunion_actas.analisis` (resumen corto y por temas, acuerdos con responsable emparejado a usuarios del SGC y fecha, decisiones, riesgos, preguntas abiertas, obra detectada, palabras clave, cronología, sugerencias de borradores) → acta **borrador** + acuerdos **sin tarea**. Las tareas salen al aprobar el acta (`reunion_acuerdos_crear_tareas`). Nada se crea solo.
+
+Límites honestos de esta versión: la transcripción no separa hablantes (la IA infiere cuántas personas hablan); la cronología es por bloque de audio (la app parte cada 5 min), no por frase; la web sube archivos de hasta 24 MB cada uno (varios se toman en orden); falta «Pregúntale a la reunión», la herramienta `buscar_en_reuniones` del conector y el reintento por cron. Costo estimado por reunión en `reunion_actas.costo_estimado`.
+
+Retención: audio crudo 90 días (`sgc.reunion_audio_por_borrar`; borrar por Storage API).

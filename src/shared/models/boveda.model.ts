@@ -38,3 +38,29 @@ export interface BovedaAcceso {
   user_agent: string | null;
   created_at: string;
 }
+
+/** EJ3 — fila del registro de accesos con nombres resueltos por la RPC `boveda_accesos_listar`. */
+export interface BovedaAccesoFila extends BovedaAcceso {
+  usuario_nombre: string;
+  entrada_nombre: string | null;
+  entrada_eliminada: boolean;
+  total: number;
+}
+
+export interface BovedaAccesosContadores {
+  aperturas_7d: number;
+  reveladas_7d: number;
+  fallos_7d: number;
+  bloqueos_7d: number;
+}
+
+export interface BovedaAccesosFiltro {
+  desde?: string | null;
+  hasta?: string | null;
+  accion?: string | null;
+  usuario?: string | null;
+  entrada?: string | null;
+  buscar?: string | null;
+  limit?: number;
+  offset?: number;
+}

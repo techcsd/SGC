@@ -1,3 +1,4 @@
+import { environment } from '../../../../environments/environment';
 import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { PersonalObraService } from '../../../../shared/services/personal-obra.service';
@@ -17,7 +18,15 @@ import {
   NACIONALIDAD_LABEL,
   ASEGURAMIENTO_ESTADOS,
   AseguramientoEstado,
+  PersonalDocumento,
+  PersonalDocCategoria,
+  PERSONAL_DOC_LABEL,
+  PERSONAL_DOC_ESTADO_LABEL,
+  ASEGURAMIENTO_ESTADO_LABEL,
 } from '../../../../shared/models/personal-obra.model';
+import { PersonalDocumentosService, PreparacionDoc, SolicitudResumen } from '../../../../shared/services/personal-documentos.service';
+import { VARIABLES_CONTRATO } from '../../../../shared/models/plantilla-documento.model';
+import { ToastService } from '../../../../shared/services/toast.service';
 import { comprimirImagen } from '../../../../shared/utils/comprimir-imagen.util';
 import { EmpresaService, TestigoFrecuente } from '../../../../shared/services/empresa.service';
 import { formatFechaHumana } from '../../../../shared/utils/fecha.util';
@@ -45,6 +54,142 @@ export class PersonalExpediente implements OnInit {
   private userService = inject(UserService);
   private empresaSvc = inject(EmpresaService);
   private vetoSvc = inject(VetoPersonalService);
+  private docsSvc = inject(PersonalDocumentosService);
+  private toast = inject(ToastService);
+
+  // ── EJ6 — documentos legales con autollenado + aseguramiento ──────────────────────────────────────────
+  readonly CATEGORIAS_LEGALES: PersonalDocCategoria[] = ['contrato_obra', 'descargo_csd', 'descargo_maestro', 'carta_renuncia'];
+  readonly DOC_LABEL = PERSONAL_DOC_LABEL;
+  readonly DOC_ESTADO = PERSONAL_DOC_ESTADO_LABEL;
+  readonly ASEG_LABEL = ASEGURAMIENTO_ESTADO_LABEL;
+  docsLegales = signal<PersonalDocumento[]>([]);
+  solicitudes = signal<SolicitudResumen[]>([]);
+  generando = signal<PersonalDocCategoria | null>(null);
+  prep = signal<PreparacionDoc | null>(null);
+  prepError = signal('');
+  extra = signal<Record<string, string>>({});
+  guardarEnFicha = signal(true);
+  trabajandoDoc = signal(false);
+  respuestaFalta = signal('');
+  datosNac = signal('');
+  datosDom = signal('');
+  datosTarifa = signal('');
+  /** Último documento de cada categoría. */
+  ultimoDoc = computed(() => {
+    const m = new Map<string, PersonalDocumento>();
+    for (const d of this.docsLegales()) if (!m.has(d.categoria)) m.set(d.categoria, d); // la lista viene del más nuevo al más viejo
+    return m;
+  });
+  asegLabel(estado: string): string { return (this.ASEG_LABEL as Record<string, string>)[estado] ?? estado; }
+  etiquetaVar(k: string): string { return VARIABLES_CONTRATO.find((v) => v.key === k)?.label ?? k.replace(/_/g, ' '); }
+  /** Lo que el sistema llenó solo, en palabras (clave → valor), para mostrar «esto ya lo llené yo». */
+  autoVisibles = computed(() => {
+    const pr = this.prep();
+    if (!pr) return [] as { k: string; v: string }[];
+    return [...new Set(pr.huecos.filter(Boolean))].filter((k) => pr.auto[k]).map((k) => ({ k, v: pr.auto[k] }));
+  });
+  pendientesAPedir = computed(() => {
+    const pr = this.prep();
+    return pr ? [...pr.faltantes, ...pr.aMano] : [];
+  });
+  setExtra(k: string, v: string) { this.extra.update((m) => ({ ...m, [k]: v })); }
+  private async cargarLegales(id: string) {
+    try {
+      const [d, s] = await Promise.all([this.docsSvc.listar(id), this.docsSvc.solicitudesDe(id)]);
+      this.docsLegales.set(d);
+      this.solicitudes.set(s);
+    } catch { /* el expediente sigue funcionando sin esta tarjeta */ }
+  }
+  async abrirGenerar(cat: PersonalDocCategoria) {
+    const p = this.personal();
+    if (!p) return;
+    this.generando.set(cat); this.prep.set(null); this.prepError.set(''); this.extra.set({}); this.guardarEnFicha.set(true);
+    try {
+      this.prep.set(await this.docsSvc.preparar(p, cat));
+    } catch (e: unknown) {
+      this.prepError.set(e instanceof Error ? e.message : 'No se pudo preparar el documento.');
+    }
+  }
+  cerrarGenerar() { this.generando.set(null); this.prep.set(null); }
+  async generarDoc() {
+    const p = this.personal(); const pr = this.prep();
+    if (!p || !pr || this.trabajandoDoc()) return;
+    this.trabajandoDoc.set(true);
+    try {
+      const d = await this.docsSvc.generar(p, pr, this.extra(), this.guardarEnFicha(), this.userService.profile()?.id ?? null);
+      this.toast.success(this.i18n.t('Documento generado'), this.i18n.t('Descárgalo, imprímelo y sube la copia firmada.'));
+      this.cerrarGenerar();
+      await this.cargarLegales(p.id);
+      await this.load(p.id); // refresca la ficha si se guardó domicilio/tarifa
+      void this.descargarDoc(d);
+    } catch (e: unknown) {
+      this.toast.errorFrom(e, this.i18n.t('No se pudo generar el documento'));
+    } finally {
+      this.trabajandoDoc.set(false);
+    }
+  }
+  async descargarDoc(d: PersonalDocumento) {
+    if (!d.docx_path) return;
+    try { window.open(await this.docsSvc.url(d.docx_path), '_blank', 'noopener'); }
+    catch (e: unknown) { this.toast.errorFrom(e, this.i18n.t('No se pudo abrir el documento')); }
+  }
+  async verFirmado(d: PersonalDocumento) {
+    if (!d.firmado_path) return;
+    try { window.open(await this.docsSvc.url(d.firmado_path), '_blank', 'noopener'); }
+    catch (e: unknown) { this.toast.errorFrom(e, this.i18n.t('No se pudo abrir la copia firmada')); }
+  }
+  async marcarPorFirmar(d: PersonalDocumento) {
+    const p = this.personal();
+    try { await this.docsSvc.marcarPorFirmar(d.id); if (p) await this.cargarLegales(p.id); }
+    catch (e: unknown) { this.toast.errorFrom(e, this.i18n.t('No se pudo actualizar')); }
+  }
+  async subirFirmado(d: PersonalDocumento, ev: Event) {
+    const p = this.personal();
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!p || !file) return;
+    try {
+      await this.docsSvc.subirFirmado(d, p, file, this.userService.profile()?.id ?? null);
+      this.toast.success(this.i18n.t('Copia firmada guardada'));
+      await this.cargarLegales(p.id);
+    } catch (e: unknown) { this.toast.errorFrom(e, this.i18n.t('No se pudo subir la copia firmada')); }
+    finally { input.value = ''; }
+  }
+  async pedirAseguramiento() {
+    const p = this.personal();
+    if (!p) return;
+    try {
+      await this.docsSvc.solicitarAseguramiento(p.id, 'alta');
+      this.toast.success(this.i18n.t('Aseguramiento pedido'), this.i18n.t('RRHH ya lo ve en su bandeja.'));
+      await this.cargarLegales(p.id);
+    } catch (e: unknown) { this.toast.errorFrom(e, this.i18n.t('No se pudo pedir el aseguramiento')); }
+  }
+  async responderFalta(s: SolicitudResumen) {
+    const p = this.personal();
+    if (!p) return;
+    const r = this.respuestaFalta().trim();
+    if (!r) { this.toast.warning(this.i18n.t('Escribe la respuesta')); return; }
+    try {
+      await this.docsSvc.responderFaltante(s.id, r);
+      this.respuestaFalta.set('');
+      this.toast.success(this.i18n.t('Respuesta enviada a RRHH'));
+      await this.cargarLegales(p.id);
+    } catch (e: unknown) { this.toast.errorFrom(e, this.i18n.t('No se pudo responder')); }
+  }
+  /** Datos que piden los documentos y la póliza; se guardan UNA vez en la ficha. */
+  async guardarDatosLegales() {
+    const p = this.personal();
+    if (!p) return;
+    try {
+      await this.service.actualizar(p.id, {
+        fecha_nacimiento: this.datosNac() || p.fecha_nacimiento || null,
+        domicilio: this.datosDom().trim() || p.domicilio || null,
+        tarifa_hora: this.datosTarifa() ? Number(this.datosTarifa().replace(/,/g, '')) || null : (p.tarifa_hora ?? null),
+      });
+      this.toast.success(this.i18n.t('Datos guardados en la ficha'));
+      await this.load(p.id);
+    } catch (e: unknown) { this.toast.errorFrom(e, this.i18n.t('No se pudo guardar')); }
+  }
   // ED — veto: banner con motivo (quien ve personal lo lee) y acciones (solo proyectos.vetos = operar).
   veto = signal<VetoInfo | null>(null);
   vetoDrawer = signal<'vetar' | 'levantar' | null>(null);
@@ -152,7 +297,8 @@ export class PersonalExpediente implements OnInit {
   get verifyUrl(): string {
     const p = this.personal();
     // CE5 — el QR del carnet apunta a la verificación pública por número de carnet.
-    return p?.carnet_numero ? `${window.location.origin}/verificar/${p.carnet_numero}` : '';
+    // EJ5-H — dirección fija del entorno (nunca window.location.origin: un carnet impreso desde sgc-ashen.vercel.app no se podía escanear).
+    return p?.carnet_numero ? `${environment.publicUrl}/verificar/${p.carnet_numero}` : '';
   }
 
   async ngOnInit() {
@@ -169,6 +315,8 @@ export class PersonalExpediente implements OnInit {
       if (!p) { this.error.set('Personal no encontrado o sin acceso.'); return; }
       this.personal.set(p);
       void this.cargarVeto(p);
+      void this.cargarLegales(id);
+      this.datosNac.set(p.fecha_nacimiento ?? ''); this.datosDom.set(p.domicilio ?? ''); this.datosTarifa.set(p.tarifa_hora != null ? String(p.tarifa_hora) : '');
       const [fotos, firmas] = await Promise.all([
         this.service.getFotos(id),
         this.service.getFirmas(id),
@@ -236,14 +384,16 @@ export class PersonalExpediente implements OnInit {
   }
 
   // EI9 — modo de impresión del carnet (hoja carta por omisión).
-  modoImpresion = signal<'carta' | 'cr80' | 'lote'>('carta');
+  modoImpresion = signal<'carta' | 'cr80' | 'lote' | 'etiqueta' | 'etiquetas_carta'>('carta');
+  /** EJ5 — casilla de inicio (1–30) para la hoja de etiquetas. */
+  etiquetaInicio = signal(1);
   async imprimirCarnet() {
     const p = this.personal();
     if (!p) return;
     if (this.veto()) return; // ED — no se imprime carnet de una persona vetada
     // CE5 — registra la reimpresión (rastro) y luego imprime.
     try { if (p.carnet_numero) await this.service.registrarReimpresion(p.id); } catch { /* no bloquea */ }
-    void this.carnet()?.imprimir(this.modoImpresion());
+    void this.carnet()?.imprimir(this.modoImpresion(), '', this.etiquetaInicio());
   }
 
   // CE9 — admin: marcar/desmarcar prueba.

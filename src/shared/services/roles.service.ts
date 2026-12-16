@@ -158,6 +158,9 @@ export const SUBMODULOS: Record<string, SubmoduloInfo[]> = {
       descripcion: 'Marcaje y control de asistencia diaria.' },
     { key: 'rrhh.ausencias', label: 'Ausencias / Vacaciones', enforced: true,
       descripcion: 'Solicitar y aprobar permisos, ausencias y vacaciones.' },
+    // EJ6 — bandeja de pólizas del personal de obra (altas/bajas). Quien tiene el módulo RRHH la recibe; el rol Legal se la da explícito.
+    { key: 'rrhh.aseguramiento', label: 'Aseguramiento (pólizas)', enforced: true,
+      descripcion: 'Bandeja de altas y bajas de póliza del personal de obra: datos de aseguramiento, cédula y contrato firmado, marcar asegurado y pedir lo que falta. No abre todo Personal de obra.' },
     { key: 'rrhh.organigrama', label: 'Organigrama', enforced: true,
       descripcion: 'Estructura de la empresa: jefes, cargos y a quién reporta cada quien.' },
     // DN-28 — sensibles: gateados con sgc.puede_rrhh_sensible (SIN bypass de
