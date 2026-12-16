@@ -7544,6 +7544,16 @@
           "d": "Los botones «Marcar inactivo / Reactivar» y «Marcar / Quitar marca de prueba» del expediente ahora se ven en inglés y kreyòl según tu idioma."
         }
       ]
+    },
+    "1.245.5": {
+      "titulo": "Stock actual completo en Artículos, Reportes y Dashboard",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Inventario",
+          "d": "El «Stock actual» de Artículos, Reportes y el Dashboard ya incluye todos los almacenes: antes solo se leían las primeras 1,000 filas de existencias y algunos artículos aparecían en 0 aunque Odoo y el almacén tuvieran unidades."
+        }
+      ]
     }
   }
 }
