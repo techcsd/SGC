@@ -8,6 +8,7 @@ import { ProyectosService, KpiProyectoRaw } from '../../../shared/services/proye
 import { IncentivosService, MiRendimientoSemana } from '../../../shared/services/incentivos.service';
 import { VehiculosService } from '../../../shared/services/vehiculos.service';
 import { SalidasService } from '../../../shared/services/salidas.service';
+import { StockService } from '../../../shared/services/stock.service';
 import { daysAgoIso, daysFromNowIso, todayIso, formatFechaDisplay } from '../../../shared/utils/fecha.util';
 import { Skeleton } from '../../../shared/components/skeleton/skeleton';
 import { CountUpDirective } from '../../../shared/motion/count-up.directive';
@@ -65,6 +66,7 @@ export class Dashboard implements OnInit {
   private incentivosService = inject(IncentivosService);
   private vehiculosService = inject(VehiculosService);
   private salidasService = inject(SalidasService);
+  private stockService = inject(StockService);
   /** W7 — visibilidad GLOBAL de datos de prueba (compartida con el shell). */
   private datosPruebaViewSvc = inject(DatosPruebaViewService);
 
@@ -689,7 +691,7 @@ export class Dashboard implements OnInit {
       erroresApp7dRes,
     ] = await Promise.all([
       sinPrueba(this.supabase.client.from('articulos').select('id, precio_estimado, stock_minimo, activo, categoria_id, es_prueba, categoria:categorias_inventario(nombre)')),
-      this.supabase.client.from('stock_por_bodega').select('articulo_id, cantidad, bodega:bodegas(es_prueba)'), // DT2 — se filtra el stock de almacenes de prueba más abajo
+      this.stockService.getAll().then((data) => ({ data })), // paginado (PostgREST corta en 1,000 filas); DT2 — se filtra el stock de almacenes de prueba más abajo
       sinPrueba(this.supabase.client
         .from('entradas_inventario')
         .select('fecha, detalle_entradas(cantidad)')

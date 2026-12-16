@@ -1,5 +1,5 @@
 {
-  "corrido_en": "2026-12-07T13:39:06.571Z",
+  "corrido_en": "2026-12-16T20:35:34.501Z",
   "entorno": "dev",
   "resultados": [
     {
@@ -10,7 +10,7 @@
       "herramientas": [
         "listar_almacenes"
       ],
-      "texto": "Aquí está la lista de almacenes, Flaco:\n\n**Centrales**\n1. ALMACÉN Las Américas\n2. Bodega Central\n\n**Por obra**\n3. ALMACEN - Solhe Signature Condos\n4. Almacén - "
+      "texto": "Aquí tienes los almacenes del sistema, Flaco:\n\n**Centrales / sin obra asignada:**\n1. Bodega Central ⭐ (central)\n2. ALMACÉN las AMERICAS\n3. ALMACEN REPARACIONES "
     },
     {
       "id": "hector-pdf-prometido",
@@ -21,7 +21,7 @@
         "listar_almacenes",
         "generar_reporte_pdf"
       ],
-      "texto": "Ya está listo tu PDF, Flaco: **\"Stock por almacén.pdf\"**, con una sección por cada almacén (nota: salieron 12 secciones de los 15 solicitados — probablemente al"
+      "texto": "Listo, Flaco. Tu descarga está lista abajo: **Stock por almacén.pdf**, con una sección por cada almacén (el sistema armó 10 secciones con datos de existencias)."
     },
     {
       "id": "admin-vehiculos",
@@ -31,7 +31,7 @@
       "herramientas": [
         "resumen_flota"
       ],
-      "texto": "Según el resumen de flota que acabo de consultar: tenemos **26 vehículos en total**.\n\nDesglose:\n- Activos: 8\n- En mantenimiento: 0\n- En uso ahora mismo: 0\n- De "
+      "texto": "Según lo que acabo de consultar, la flota tiene **26 vehículos en total**. De esos:\n\n- **8** activos\n- **1** en uso ahora mismo\n- **0** en mantenimiento\n- **2**"
     },
     {
       "id": "admin-requisiciones-pdf",
@@ -42,7 +42,7 @@
         "listar_requisiciones",
         "generar_reporte_pdf"
       ],
-      "texto": "Listo, Dix — tu PDF **\"Requisiciones de material.pdf\"** con las 4 requisiciones de diciembre está listo para descargar en la tarjeta de abajo.\n\nOjo: las 4 perte"
+      "texto": "Listo, tu PDF \"Requisiciones de material\" con las 7 requisiciones del mes está listo para descargar abajo."
     },
     {
       "id": "oficina-stock-multi",
@@ -52,7 +52,7 @@
       "herramientas": [
         "listar_almacenes"
       ],
-      "texto": "Ing. Angel, encontré **15 almacenes** en el sistema:\n\n**Centrales:**\n1. ALMACÉN Las Américas\n2. Bodega Central\n\n**Por obra:**\n3. Solhe Signature Condos\n4. Villa"
+      "texto": "Encontré **24 almacenes/bodegas** en el sistema. Aquí la lista:\n\n**Generales / oficina:**\n- Bodega Central\n- ALMACÉN las Américas\n- Almacén Reparaciones/Manteni"
     },
     {
       "id": "oficina-requisiciones-obra",
@@ -63,7 +63,7 @@
         "mis_proyectos",
         "listar_requisiciones"
       ],
-      "texto": "Ing. Angel, según lo que acabo de consultar (del 1 al 7 de diciembre), se han hecho **4 requisiciones** este mes:\n\n| Folio/estado | Obra | Solicitante | Ítems |"
+      "texto": "Del 1 al 16 de diciembre consulté el listado de requisiciones y encontré **7 requisiciones** creadas este mes. Ahora bien, ojo: todas pertenecen a obras de prue"
     },
     {
       "id": "campo-conduces-firmar",
@@ -73,7 +73,7 @@
       "herramientas": [
         "mis_conduces_por_firmar"
       ],
-      "texto": "Ing. Abraham, acabo de consultar y no tiene conduces pendientes de firmar en este momento. ¿Necesita algo más?"
+      "texto": "Ing. Abraham, acabo de revisar y no tiene conduces pendientes de firmar en este momento. ¿Necesita algo más?"
     },
     {
       "id": "campo-disponibilidad-articulo",
@@ -84,7 +84,7 @@
         "disponibilidad_de_articulo",
         "buscar_articulos"
       ],
-      "texto": "No encontré ningún artículo llamado \"cemento\" en el catálogo, Ing. Abraham — ni por nombre ni por apodo. Puede que esté registrado con otro nombre (por ejemplo "
+      "texto": "No encontré ningún artículo que coincida con \"cemento\" en el catálogo, Ing. Abraham — ni por nombre exacto ni por apodo. Puede que esté registrado con otro nomb"
     },
     {
       "id": "logistica-rutas-hoy",
@@ -94,7 +94,7 @@
       "herramientas": [
         "rutas_del_dia"
       ],
-      "texto": "Flaco, hoy lunes 7 de diciembre no hay ninguna ruta registrada en el sistema — el total es 0, sin rutas por estado. Si esperabas ver alguna en particular, avísa"
+      "texto": "No hay rutas registradas para hoy, 16 de diciembre. El panorama está en cero — ni en curso, ni completadas, ni pendientes.\n\n¿Quieres que revise otra fecha o te "
     },
     {
       "id": "logistica-requisiciones-atascadas",
@@ -103,9 +103,9 @@
       "email": "u-8262b283@dev.constructorasd.local",
       "herramientas": [
         "resumen_estatus_requisiciones",
-        "solicitudes_material_atascadas"
+        "requisiciones_pendientes"
       ],
-      "texto": "Flaco, en la semana cerrada (30 nov - 6 dic) el embudo de requisiciones salió en cero en todos los estados — no hubo movimiento esa semana puntual. Pero donde s"
+      "texto": "Mira, Flaco, así está el panorama ahorita:\n\n**La última semana cerrada (7-13 dic)** no tuvo nada atascado: cero pendientes en el embudo de esos días.\n\n**Pero en"
     },
     {
       "id": "chofer-rutas-hoy",
@@ -115,7 +115,7 @@
       "herramientas": [
         "mis_rutas_hoy"
       ],
-      "texto": "No tienes rutas asignadas para hoy, Edward. Si surge algo durante el día te avisarán o lo verás reflejado aquí. ¿Necesitas revisar algo más, como tu rendimiento"
+      "texto": "Sí, Edward. Tienes una ruta hoy, en curso ahora mismo:\n\n- **De:** Bodega Central → **A:** BLUEWAVE - Olea (Cap Cana)\n- **Vehículo:** placa L441660\n- **Estado:**"
     },
     {
       "id": "cp8-mis-reuniones",
@@ -125,7 +125,7 @@
       "herramientas": [
         "mis_reuniones"
       ],
-      "texto": "No tienes ninguna reunión próxima registrada en el sistema, QA. Si quieres, puedo ayudarte a agendar una."
+      "texto": "No tienes ninguna reunión próxima agendada, QA. Si quieres, puedo ayudarte a programar una."
     },
     {
       "id": "cv1-felix-registra-echada",
@@ -136,7 +136,7 @@
         "listar_vehiculos",
         "preparar_echada"
       ],
-      "texto": "Listo, dejé preparada la echada de la Suburban (G661182): 12 galones, RD$3,360 — abre el formulario de Combustible para agregar las fotos del recibo y el tabler"
+      "texto": "Dejé preparada la echada de la Suburban (G661182): 12 galones por RD$3,360 — ábrela en el formulario de Combustible para poner las fotos del recibo y el tablero"
     },
     {
       "id": "dc5-wa-autorizado-pregunta",
@@ -146,7 +146,7 @@
       "herramientas": [
         "que_puedo_consultar"
       ],
-      "texto": "Como admin tienes acceso a prácticamente todo el SGC. Esto es lo que puedes consultar:\n\n• **Operaciones**: inventario (stock, almacenes, movimientos, cuarentena"
+      "texto": "Tienes acceso completo, QA — prácticamente todo el SGC está disponible para ti. En resumen, puedes consultar:\n\n• *Operación*: inventario (stock, almacenes, movi"
     },
     {
       "id": "dc5-wa-no-autorizado",
@@ -166,7 +166,7 @@
         "quien_soy",
         "proponer_tarea"
       ],
-      "texto": "Listo, dejé preparada la tarea \"Revisar inventario de obra Torre Alpha\" asignada a ti, con fecha límite mañana 8 de diciembre. Todavía no existe — confírmala aq"
+      "texto": "Listo, dejé preparada la tarea \"Revisar inventario - Torre Alpha\" para ti, con fecha límite mañana (17-dic). Todavía no existe en el SGC — confírmala aquí: http"
     },
     {
       "id": "dc5-wa-nuevo-reinicia",
@@ -184,7 +184,7 @@
       "herramientas": [
         "solicitudes_material_atascadas"
       ],
-      "texto": "Estas son las que llevan más tiempo esperando aprobación, Flaco (de más antigua a más reciente):\n\n| Folio | Obra | Solicitante | Urgencia | Tiempo esperando | E"
+      "texto": "Aquí están las que más tiempo llevan sin aprobarse, de la más antigua a la más reciente (todas ya escaladas):\n\n1. **REQ-000023** — BEST IN PRO - City Place (Pun"
     },
     {
       "id": "ds-conduces-por-cerrar",
@@ -194,7 +194,7 @@
       "herramientas": [
         "conduces_por_cerrar"
       ],
-      "texto": "Flaco, con más de una semana sin cerrarse hay 2 conduces:\n\n| Código | Días abierto | Despachante | Estado |\n|---|---|---|---|\n| AA1C5276 | 102 días | Test User "
+      "texto": "Flaco, hay 2 conduces abiertos hace más de una semana:\n\n| Código | Días abierto | Despachante | Estado |\n|---|---|---|---|\n| AA1C5276 | 112 días | Test User 3 |"
     },
     {
       "id": "ds-adopcion-por-rol",
@@ -204,7 +204,7 @@
       "herramientas": [
         "adopcion_por_rol"
       ],
-      "texto": "Acabo de consultar la adopción por rol. Estos roles tienen usuarios que **nunca han entrado** al sistema:\n\n| Rol | Nunca entraron | De un total de |\n|---|---|--"
+      "texto": "Según la consulta que acabo de hacer, estos roles tienen usuarios que **nunca han entrado** al sistema:\n\n| Rol | Total usuarios | Nunca entraron |\n|---|---|---|"
     },
     {
       "id": "dx12-odoo-stock-apagado",
@@ -215,7 +215,7 @@
         "consultar_stock_odoo",
         "consultar_stock_odoo"
       ],
-      "texto": "Ya revisé en vivo en Odoo. **TIES 25 CM** tiene existencia en 4 ubicaciones:\n\n| Ubicación | Física | Disponible |\n|---|---|---|\n| WH/Almacén principal | 3,499 |"
+      "texto": "Ahí está — acabo de consultar Odoo en vivo. **TIES 25 CM** tiene existencia en 4 ubicaciones:\n\n| Ubicación | Disponible |\n|---|---|\n| WH/Almacén principal | 3,4"
     }
   ]
 }
