@@ -797,8 +797,8 @@ export class Dashboard implements OnInit {
       }[],
     );
     // DT2 — mismo criterio que Artículos/Reportes: sin 'Mostrar datos de prueba' no se suma el stock de almacenes de prueba.
-    const stockRows = (stockRes.data ?? []) as unknown as { articulo_id: string; cantidad: number; bodega?: { es_prueba?: boolean } | null }[];
-    this.stock.set(stockRows.filter((r) => !soloReales || !r.bodega?.es_prueba).map((r) => ({ articulo_id: r.articulo_id, cantidad: r.cantidad })));
+    const stockRows = (stockRes.data ?? []) as unknown as { articulo_id: string; cantidad: number; bodega?: { es_prueba?: boolean; activo?: boolean } | null }[];
+    this.stock.set(stockRows.filter((r) => r.bodega?.activo !== false && (!soloReales || !r.bodega?.es_prueba)).map((r) => ({ articulo_id: r.articulo_id, cantidad: r.cantidad })));
     this.ordenes.set((ordenesRes.data ?? []) as { estado: string; fecha: string; total: number }[]);
     this.empleados.set((empleadosRes.data ?? []) as unknown as { activo: boolean; departamento: string | null }[]);
     this.asistenciaHoy.set((asistenciaRes.data ?? []) as { estado: string }[]);
