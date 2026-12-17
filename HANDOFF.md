@@ -1,5 +1,8 @@
 # HANDOFF — SGC
 
+## 🟢 17-dic-2026 — STT pasó a Groq (dev y prod)
+- Secrets `STT_PROVIDER=groq` y `STT_API_KEY` (llave de Groq) aplicados en dev y prod. Transcripción real probada en dev. Pendiente: probar una reunión hablada real y **revisar política de privacidad / formularios de tienda (Groq recibe el audio, CI13)**. Comparten el helper `transcribe-audio` y WhatsApp.
+
 ## 🟡 16-dic-2026 — Ronda EJ (PROMPT-172): web **1.246.0 en la rama `feature/ej-ronda-16122026` (worktree `SGC-ej`), migraciones y edges SOLO EN DEV; NADA en prod; sin commit ni push**
 - **EN DEV (aplicado y probado):** migraciones `ej3-vault-grant-responsable`, `ej2-claude-mi-conexion-uso`, `ej6-personal-fecha-nacimiento`, `ej6-aseguramiento-solicitudes`, `ej4-reuniones-grabacion` (cada una con reversa en `sql/_reversa/` y prueba en `sql/tests/`); edges `claude-skill-descargar`, `claude-pack-zip`, `reunion-procesar`; las 4 plantillas legales cargadas (`scripts/data-fixes/2026-12-16-ej6-plantillas-legales.mjs`).
 - **REQUIERE OK NOMBRADO PARA PROD (en este orden de urgencia):**

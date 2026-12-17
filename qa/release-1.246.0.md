@@ -32,5 +32,5 @@
 ## Pendiente (físico / no posible desde aquí)
 
 - [ ] Subir las skills a Claude de verdad y escanear una etiqueta impresa con la app.
-- [ ] Acta completa de una reunión (requiere saldo en el proveedor de transcripción; probar en prod tras recargar).
-- [ ] Cuenta de Yonairy y vista de la flota con un vehículo sin señal.
+- [x] Transcripción real con Groq probada en dev (17-dic): audio → texto → análisis de Claude; prod pasó a Groq. Falta probar una reunión hablada real con acuerdos.
+- [x] Cuenta de Yonairy (prod, solo lectura) y flota con vehículo sin señal («5 h 34 min») probados.
