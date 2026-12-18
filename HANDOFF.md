@@ -1,5 +1,11 @@
 # HANDOFF — SGC
 
+## 🟢 18-dic-2026 — Cierre de la ronda EJ: web **1.246.1 EN PROD** (rama `feature/ek-cierre-ej`)
+- **Corrección:** la ronda EJ (1.246.0) **sí está en prod**: migraciones `ej2/ej3/ej4/ej6×2` aplicadas el 16-dic 23:09 UTC, edges `claude-skill-descargar`/`claude-pack-zip`/`reunion-procesar`, 4 plantillas legales, Vault con su grant. La entrada «NADA en prod» del 16-dic (más abajo) quedó obsoleta.
+- **1.246.1 cierra lo pendiente de EJ4/EJ6:** pestaña «Pregúntale» en la reunión (edge `reunion-preguntar`, solo quien ve la reunión), herramienta `buscar_en_reuniones` (RPC `reunion_buscar_compa`; edges `mcp` y `assistant`), crons `sgc-reunion-reintentar` (cada 15 min) y `sgc-reunion-purgar-audio` (diario 08:45 UTC, audio crudo a 90 días por la Storage API) dentro de `reunion-procesar` (`verify_jwt=false`, auth por `x-sync-secret` o JWT validado en código), y «Ver / guardar PDF» de los documentos legales (mammoth → HTML → imprimir).
+- **Migración:** `sql/2026-12-18-ek1-reuniones-buscar-y-mantenimiento.sql` (reversa y prueba incluidas).
+- **Sigue pendiente (físico):** grabadora de la app (PROMPT-173), reunión hablada real, subir skills a Claude, imprimir etiqueta 2×1, aprobación de Sonia a las plantillas, política de privacidad/formularios de tienda por Groq (CI13). Detalle en `qa/release-1.246.1.md`.
+
 ## 🟢 17-dic-2026 — STT pasó a Groq (dev y prod)
 - Secrets `STT_PROVIDER=groq` y `STT_API_KEY` (llave de Groq) aplicados en dev y prod. Transcripción real probada en dev. Pendiente: probar una reunión hablada real y **revisar política de privacidad / formularios de tienda (Groq recibe el audio, CI13)**. Comparten el helper `transcribe-audio` y WhatsApp.
 

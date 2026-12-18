@@ -347,4 +347,18 @@ export class ReunionesService {
     }
     if ((data as { error?: string } | null)?.error) throw new Error(String((data as { error: string }).error));
   }
+  // EK2 — «Pregúntale a la reunión»: responde con lo que dice el acta/transcripción de esa reunión.
+  async preguntar(reunionId: string, pregunta: string, historial: { rol: 'user' | 'assistant'; texto: string }[]): Promise<string> {
+    const { data, error } = await this.supabase.client.functions.invoke('reunion-preguntar', { body: { reunion_id: reunionId, pregunta, historial } });
+    if (error) {
+      const ctx = (error as { context?: Response }).context;
+      let msg = error.message;
+      try { const j = await ctx?.clone().json(); if (j?.error) msg = String(j.error); } catch { /* mensaje genérico */ }
+      throw new Error(msg);
+    }
+    const d = data as { respuesta?: string; error?: string } | null;
+    if (d?.error) throw new Error(d.error);
+    return d?.respuesta ?? '';
+  }
+
 }

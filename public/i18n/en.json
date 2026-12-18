@@ -10090,5 +10090,11 @@
   "Notario — nombre": "Notary — name",
   "Notario — del número de (ciudad)": "Notary — of number (city)",
   "Notario — matrícula": "Notary — license number",
-  "Aseguramiento (pólizas)": "Insurance (policies)"
+  "Aseguramiento (pólizas)": "Insurance (policies)",
+  "Pregúntale": "Ask it",
+  "No se pudo responder ahora.": "Could not answer right now.",
+  "Pregunta lo que quieras sobre esta reunión, por ejemplo: «¿qué se acordó sobre el hormigón?». Responde solo con lo que se dijo.": "Ask anything about this meeting, for example: “what was agreed about the concrete?”. It answers only with what was said.",
+  "Buscando en la reunión…": "Searching the meeting…",
+  "Escribe tu pregunta": "Type your question",
+  "Ver / guardar PDF": "View / save PDF"
 }

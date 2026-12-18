@@ -54,7 +54,27 @@ export class ReunionFicha implements OnInit {
   audios = signal<File[]>([]);
   procesandoIA = signal(false);
   errorIA = signal('');
-  tabIA = signal<'resumen' | 'acuerdos' | 'detalle' | 'transcripcion'>('resumen');
+  tabIA = signal<'resumen' | 'acuerdos' | 'detalle' | 'transcripcion' | 'preguntar'>('resumen');
+  // EK2 — chat sobre la transcripción
+  chat = signal<{ rol: 'user' | 'assistant'; texto: string }[]>([]);
+  preguntaTexto = signal('');
+  preguntando = signal(false);
+  errorChat = signal('');
+  async preguntar() {
+    const q = this.preguntaTexto().trim();
+    if (q.length < 3 || this.preguntando()) return;
+    const previo = this.chat();
+    this.chat.set([...previo, { rol: 'user', texto: q }]);
+    this.preguntaTexto.set('');
+    this.preguntando.set(true);
+    this.errorChat.set('');
+    try {
+      const r = await this.service.preguntar(this.id(), q, previo);
+      this.chat.update((c) => [...c, { rol: 'assistant', texto: r }]);
+    } catch (e) {
+      this.errorChat.set(e instanceof Error ? e.message : this.i18n.t('No se pudo responder ahora.'));
+    } finally { this.preguntando.set(false); }
+  }
   puedeGrabar = computed(() => this.esOrganizadorOAdmin() && (this.userService.hasModulo('reuniones') || this.userService.hasRole('admin')));
   readonly TEXTO_AVISO = 'Esta reunión se está grabando para armar el acta. El audio se borra a los 90 días; el acta y la transcripción se quedan. ¿Todos de acuerdo?';
   mmss(seg: number) { return `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(Math.floor(seg % 60)).padStart(2, '0')}`; }

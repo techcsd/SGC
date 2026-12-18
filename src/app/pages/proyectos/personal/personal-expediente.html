@@ -209,6 +209,7 @@
             <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="abrirGenerar(cat)">{{ (d ? 'Generar de nuevo' : 'Generar') | t }}</button>
             @if (d) {
               <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="descargarDoc(d)">{{ 'Descargar Word' | t }}</button>
+              <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verPdfDoc(d)">{{ 'Ver / guardar PDF' | t }}</button>
               @if (d.estado === 'generado') {
                 <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="marcarPorFirmar(d)">{{ 'Marcar por firmar' | t }}</button>
               }

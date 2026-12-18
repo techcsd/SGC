@@ -1598,8 +1598,8 @@
     },
     {
       "pantalla": "proyectos/personal",
-      "total": 426,
-      "cubiertos": 426,
+      "total": 427,
+      "cubiertos": 427,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1608,8 +1608,8 @@
     },
     {
       "pantalla": "reuniones/reunion-ficha",
-      "total": 70,
-      "cubiertos": 70,
+      "total": 76,
+      "cubiertos": 76,
       "sin": 0,
       "pct": 100,
       "enScope": true,

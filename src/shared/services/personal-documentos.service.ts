@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core';
+import * as mammoth from 'mammoth';
 import { SupabaseService } from '../../app/core/services/supabase.service';
 import { EmpresaService } from './empresa.service';
 import { PersonalObraService } from './personal-obra.service';
@@ -130,6 +131,26 @@ export class PersonalDocumentosService {
 
   async url(path: string): Promise<string> {
     return this.signed.signed(BUCKET, path);
+  }
+
+  /** EK3 — PDF del documento generado: se arma la página con el mismo contenido del Word y se abre el diálogo de imprimir
+   *  («Guardar como PDF»). Sin librerías nuevas: mammoth (ya en el proyecto) convierte el .docx a HTML. */
+  async abrirPdf(path: string, titulo: string): Promise<void> {
+    const ventana = window.open('', '_blank');
+    if (!ventana) throw new Error('El navegador bloqueó la ventana. Permite las ventanas emergentes y vuelve a intentar.');
+    try {
+      const url = await this.url(path);
+      const buf = await (await fetch(url)).arrayBuffer();
+      const { value } = await mammoth.convertToHtml({ arrayBuffer: buf });
+      const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string));
+      ventana.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title>
+<style>@page{size:letter;margin:20mm}body{font-family:"Times New Roman",serif;font-size:12pt;line-height:1.45;color:#000;max-width:170mm;margin:0 auto}p{margin:0 0 8pt;text-align:justify}table{border-collapse:collapse;width:100%}td,th{border:1px solid #000;padding:3pt}</style></head>
+<body>${value}<script>window.onload=function(){setTimeout(function(){window.print();},300);};<\/script></body></html>`);
+      ventana.document.close();
+    } catch (e) {
+      ventana.close();
+      throw e;
+    }
   }
 
   async marcarPorFirmar(id: string): Promise<void> {

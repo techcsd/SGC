@@ -628,6 +628,19 @@ export const TOOLS: ToolDef[] = [
   },
 
   {
+    name: "buscar_en_reuniones",
+    description: "Busca un texto (tema, nombre, cifra, acuerdo) dentro de las actas, transcripciones y acuerdos de las reuniones que la persona puede ver. Úsala para '¿en qué reunión se habló de las vigas?', '¿qué dijeron del contrato de X?'. Filtros opcionales: desde/hasta (AAAA-MM-DD) y obra. Devuelve fragmentos con el minuto (segundo) cuando vienen de una transcripción. Mínimo 3 letras.",
+    modulos: null, canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      texto: { type: "string", description: "palabra o frase a buscar (mín. 3 letras)" },
+      desde: { type: "string", description: "fecha mínima AAAA-MM-DD (opcional)" },
+      hasta: { type: "string", description: "fecha máxima AAAA-MM-DD (opcional)" },
+      obra: { type: "string", description: "nombre (o parte) de la obra/proyecto (opcional)" },
+    }, required: ["texto"], additionalProperties: false },
+    rpc: "reunion_buscar_compa", map: (i) => ({ p_texto: i.texto, p_desde: i.desde ?? null, p_hasta: i.hasta ?? null, p_obra: i.obra ?? null }),
+  },
+
+  {
     name: "que_puedo_consultar",
     description: "LLÁMALA PRIMERO cuando no sepas qué herramienta usar o si el usuario pregunta algo de un área que no reconoces. Devuelve, por módulo del SGC, si ESTA persona (con sus permisos reales) puede verlo y qué herramienta(s) usar para eso. Si un módulo sale con puede_ver=false, esa persona de verdad no tiene acceso — no insistas ni inventes datos.",
     modulos: null, canales: ["compa", "mcp"], input_schema: { type: "object", properties: {}, additionalProperties: false },

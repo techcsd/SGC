@@ -1,5 +1,30 @@
 {
   "web": {
+    "1.246.1": {
+      "titulo": "Reuniones: pregúntale a la reunión, búsqueda en actas, PDF de documentos legales",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Reuniones",
+          "d": "Pestaña «Pregúntale» en la reunión: haces una pregunta y la IA responde solo con lo que se dijo en la grabación, citando el minuto."
+        },
+        {
+          "t": "nuevo",
+          "m": "Reuniones",
+          "d": "Claude y Compa pueden buscar un tema o una cifra dentro de las actas y transcripciones de las reuniones que puedes ver."
+        },
+        {
+          "t": "mejora",
+          "m": "Reuniones",
+          "d": "Si una grabación se queda trabada, el sistema la reintenta solo; el audio crudo se borra a los 90 días (el acta y la transcripción se quedan)."
+        },
+        {
+          "t": "nuevo",
+          "m": "Personal de obra",
+          "d": "Los documentos legales del expediente ahora tienen «Ver / guardar PDF», además del Word."
+        }
+      ]
+    },
     "1.225.0": {
       "titulo": "Agentes en prod con reglas de la app, costos y KPI de proyectos, y correos de requisiciones sin cuentas de prueba",
       "cambios": [
