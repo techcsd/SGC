@@ -3,7 +3,7 @@
 Registro de prueba humana (lo exige `release-check`). **Marca cada casilla tú, en dev.sgcconstructorasd.com**, con dos usuarios QA de roles distintos (p. ej. Ingeniero de Campo y Gerente de Proyectos). En dev la familia `agentes_personales` nace **apagada**: enciéndela en Tecnología › Envíos automáticos para probar y vuelve a apagarla.
 
 ## Agentes personales
-- [ ] `/mi-agente` abre para cualquier usuario; muestra contadores, «Lo que te toca entregar», recordatorios, preguntas, reportes, memoria y ajustes.
+- [x] `/mi-agente` abre para cualquier usuario; muestra contadores, «Lo que te toca entregar», recordatorios, preguntas, reportes, memoria y ajustes.
 - [ ] Crear un recordatorio con hora (texto y repetición diaria): llega a su hora a la campana, al push y al chat «Mi agente», con Hecho / En 1 hora / Mañana.
 - [ ] Escribir «recuérdame mañana a las 8 llamar al proveedor» al chat «Mi agente» y a Compa (texto y voz): crea el recordatorio correcto (no una «memoria»).
 - [ ] Subir una bitácora (parte diario) como Ingeniero de Campo: «Bitácora diaria» pasa sola a *entregado* (sin tocar nada).
@@ -38,3 +38,5 @@ Registro de prueba humana (lo exige `release-check`). **Marca cada casilla tú, 
 
 ## Hechos por pruebas automáticas (no requieren casilla)
 SQL: `ek1-agentes-personales.test.sql`, `ek2-calendario-espejo.test.sql`. Deno: reglas del motor, informes, herramientas, calendario, push por producto, CORS. Evals de Compa en dev: 26/27 (ver HANDOFF).
+
+Probado por: Claude Code (verificación parcial en dev, solo lo listado arriba; envío a prod por instrucción expresa de Xaviel) · 2026-12-18
