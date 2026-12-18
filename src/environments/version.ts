@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.246.1';
-export const APP_VERSION_TITULO: string | null = "Reuniones: pregúntale a la reunión, búsqueda en actas, PDF de documentos legales";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Reuniones","d":"Pestaña «Pregúntale» en la reunión: haces una pregunta y la IA responde solo con lo que se dijo en la grabación, citando el minuto."},{"t":"nuevo","m":"Reuniones","d":"Claude y Compa pueden buscar un tema o una cifra dentro de las actas y transcripciones de las reuniones que puedes ver."},{"t":"mejora","m":"Reuniones","d":"Si una grabación se queda trabada, el sistema la reintenta solo; el audio crudo se borra a los 90 días (el acta y la transcripción se quedan)."},{"t":"nuevo","m":"Personal de obra","d":"Los documentos legales del expediente ahora tienen «Ver / guardar PDF», además del Word."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/fa20502";
+export const APP_VERSION = '1.246.2';
+export const APP_VERSION_TITULO: string | null = "Vault: mensajes claros al desbloquear";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"arreglo","m":"Vault","d":"Si la contraseña es incorrecta o el Vault está bloqueado por intentos, ahora dice exactamente eso en vez de «Edge Function returned a non-2xx status code»."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/d22a05a";

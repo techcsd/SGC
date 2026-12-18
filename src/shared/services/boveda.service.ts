@@ -16,14 +16,13 @@ export class BovedaService {
   private async invocar<T = unknown>(accion: string, payload: Record<string, unknown> = {}): Promise<T> {
     const { data, error } = await this.supabase.client.functions.invoke('boveda', { body: { accion, ...payload } });
     if (error) {
-      const ctx = (error as { context?: { body?: unknown } }).context;
-      if (ctx?.body) {
-        try {
-          const parsed = typeof ctx.body === 'string' ? JSON.parse(ctx.body) : ctx.body;
-          if (parsed && typeof parsed === 'object' && 'error' in parsed) throw new Error(String((parsed as { error: unknown }).error));
-        } catch (e) {
-          if (e instanceof Error && e.message) throw e;
-        }
+      // supabase-js entrega el Response en `context`: el motivo en palabras simples viene en su JSON ({ ok:false, error }).
+      const ctx = (error as { context?: Response }).context;
+      try {
+        const parsed = await ctx?.clone().json();
+        if (parsed && typeof parsed === 'object' && 'error' in parsed) throw new Error(String((parsed as { error: unknown }).error));
+      } catch (e) {
+        if (e instanceof Error && e.message && !/JSON|Unexpected|body/i.test(e.message)) throw e;
       }
       throw new Error(error.message);
     }

@@ -1,5 +1,15 @@
 {
   "web": {
+    "1.246.2": {
+      "titulo": "Vault: mensajes claros al desbloquear",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Vault",
+          "d": "Si la contraseña es incorrecta o el Vault está bloqueado por intentos, ahora dice exactamente eso en vez de «Edge Function returned a non-2xx status code»."
+        }
+      ]
+    },
     "1.246.1": {
       "titulo": "Reuniones: pregúntale a la reunión, búsqueda en actas, PDF de documentos legales",
       "cambios": [
