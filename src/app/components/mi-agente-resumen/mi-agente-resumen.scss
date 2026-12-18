@@ -1,0 +1,41 @@
+// EK1 — tarjeta «Mi agente» de Inicio (tokens v2). Sin animación propia (CJ4): solo transición de hover estándar.
+.mar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  background: var(--sgc-surface);
+  border: 1px solid var(--sgc-border);
+  border-radius: var(--sgc-radius-lg);
+  text-decoration: none;
+  color: var(--sgc-text);
+  transition: var(--sgc-transition-fast);
+
+  &:hover { background: var(--sgc-surface-hover); }
+  &--alerta { border-color: var(--sgc-danger); }
+
+  &__ico {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--sgc-radius);
+    background: var(--sgc-sidebar-bg);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__txt {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    font-size: 14px;
+    color: var(--sgc-text-secondary);
+
+    strong { color: var(--sgc-text); font-size: 15px; }
+  }
+
+  &__go { flex: none; font-size: 13px; font-weight: 600; color: var(--sgc-primary); }
+}

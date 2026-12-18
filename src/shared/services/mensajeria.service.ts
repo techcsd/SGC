@@ -67,7 +67,8 @@ export class MensajeriaService {
     for (const m of (msgs ?? []) as Mensaje[]) {
       if (!ultimoPorConv.has(m.conversacion_id)) ultimoPorConv.set(m.conversacion_id, m);
       const lastRead = myLastRead.get(m.conversacion_id);
-      if (m.autor_id !== miId && lastRead && m.created_at > lastRead) {
+      // EK1 — los mensajes del agente llevan autor_id = la persona (remitente_agente = true): cuentan como recibidos.
+      if ((m.autor_id !== miId || m.remitente_agente) && lastRead && m.created_at > lastRead) {
         noLeidosPorConv.set(m.conversacion_id, (noLeidosPorConv.get(m.conversacion_id) ?? 0) + 1);
       }
     }
@@ -79,6 +80,8 @@ export class MensajeriaService {
       if (conv.tipo === 'directa') {
         const otro = participantes.find((p) => p.usuario_id !== miId);
         titulo = otro?.nombre ?? 'Conversación';
+      } else if (conv.tipo === 'agente') {
+        titulo = 'Mi agente'; // EK1 — nombre fijo (la página lo traduce con t())
       }
       return {
         ...conv,
@@ -89,13 +92,28 @@ export class MensajeriaService {
       };
     });
 
-    // Most recently active first.
+    // Most recently active first — salvo «Mi agente» (EK1), que va siempre fijada arriba.
     conversaciones.sort((a, b) => {
+      if ((a.tipo === 'agente') !== (b.tipo === 'agente')) return a.tipo === 'agente' ? -1 : 1;
       const ta = a.ultimoMensaje?.created_at ?? a.created_at;
       const tb = b.ultimoMensaje?.created_at ?? b.created_at;
       return tb.localeCompare(ta);
     });
     return conversaciones;
+  }
+
+  /**
+   * EK1 — asegura que exista la conversación privada «Mi agente» (RPC idempotente: devuelve la existente o la crea).
+   * Nunca lanza: si falla (p. ej. migración aún no aplicada en este entorno) el chat sigue funcionando sin ella.
+   */
+  async asegurarMiAgente(): Promise<string | null> {
+    try {
+      const { data, error } = await this.supabase.client.rpc('agente_conversacion_mia');
+      if (error) return null;
+      return (data as string) ?? null;
+    } catch {
+      return null;
+    }
   }
 
   async getMensajes(conversacionId: string): Promise<Mensaje[]> {

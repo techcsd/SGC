@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11311/11313 literales de 209 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11323/11325 literales de 209 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -68,7 +68,7 @@
 | conduce-qr | scope | 3 | 3 | 0 | 100% |
 | configuracion/claude | enforce | 32 | 32 | 0 | 100% |
 | configuracion | enforce | 66 | 66 | 0 | 100% |
-| dashboard | enforce | 75 | 75 | 0 | 100% |
+| dashboard | enforce | 76 | 76 | 0 | 100% |
 | demo/escenarios | enforce | 14 | 14 | 0 | 100% |
 | demo/progreso | enforce | 9 | 9 | 0 | 100% |
 | direccion | enforce | 16 | 16 | 0 | 100% |
@@ -103,7 +103,7 @@
 | forbidden | enforce | 4 | 4 | 0 | 100% |
 | incentivos | enforce | 167 | 167 | 0 | 100% |
 | ingenieria/pagos | enforce | 68 | 68 | 0 | 100% |
-| instalar-app | scope | 6 | 6 | 0 | 100% |
+| instalar-app | scope | 13 | 13 | 0 | 100% |
 | inventario/activos | enforce | 70 | 70 | 0 | 100% |
 | inventario/ajuste-real | enforce | 32 | 32 | 0 | 100% |
 | inventario/almacen-inventario | enforce | 53 | 53 | 0 | 100% |
@@ -141,7 +141,7 @@
 | legal/expedientes | enforce | 77 | 77 | 0 | 100% |
 | legal/firmas-pendientes | enforce | 11 | 11 | 0 | 100% |
 | mensajes/grupo-info | enforce | 29 | 29 | 0 | 100% |
-| mensajes | enforce | 34 | 34 | 0 | 100% |
+| mensajes | enforce | 38 | 38 | 0 | 100% |
 | mi-rendimiento | enforce | 12 | 12 | 0 | 100% |
 | mis-choferes | enforce | 9 | 9 | 0 | 100% |
 | notas/editor | enforce | 32 | 32 | 0 | 100% |
@@ -216,3 +216,10 @@
 | tecnologia/whatsapp | enforce | 202 | 202 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
+| admin/agentes-rol | - | 39 | 39 | 0 | 100% |
+| calendario | - | 21 | 21 | 0 | 100% |
+| mi-agente/ajustes | - | 18 | 18 | 0 | 100% |
+| mi-agente/equipo | - | 8 | 8 | 0 | 100% |
+| mi-agente/memoria | - | 7 | 7 | 0 | 100% |
+| mi-agente | - | 56 | 56 | 0 | 100% |
+| mi-agente/reportes | - | 11 | 11 | 0 | 100% |

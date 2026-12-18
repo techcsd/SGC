@@ -6,6 +6,8 @@ export const environment = {
   entorno: 'dev',
   appUrl: 'https://dev.sgcconstructorasd.com',
   publicUrl: 'https://dev.sgcconstructorasd.com',
+  // EK1/F6.3 — CSD Chat (app aparte con el mismo chat), URL pública por entorno.
+  chatUrl: 'https://chat-dev.sgcconstructorasd.com',
   supabaseUrl: '',
   supabaseAnonKey: '',
 };

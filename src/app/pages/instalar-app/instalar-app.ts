@@ -2,6 +2,10 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import QRCode from 'qrcode';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { environment } from '../../../environments/environment';
+
+/** EK1/F6.3 — versión publicada del APK de CSD Chat (mismo bucket público que el APK de CSD App; el host sale del entorno). */
+interface ChatApk { versionName: string; url: string }
 
 interface Tienda { clave: 'play' | 'appstore'; nombre: string; url: string; qr: string | null }
 
@@ -19,6 +23,11 @@ export class InstalarApp implements OnInit {
   tiendas = signal<Tienda[]>([]);
   cargado = signal(false);
   readonly pwaUrl = 'https://app.sgcconstructorasd.com';
+  // F6.3 — CSD Chat: app aparte con el mismo chat. URL por entorno (environment.chatUrl), nunca hardcodeada.
+  readonly chatUrl = environment.chatUrl;
+  chatApk = signal<ChatApk | null>(null);
+  // TODO(F6.3): confirmar la ruta final del version.json de CSD Chat cuando exista el APK (hoy: app-releases/chat/version.json).
+  private readonly chatVersionUrl = `${environment.supabaseUrl}/storage/v1/object/public/app-releases/chat/version.json`;
 
   // estados-carga: ignorar — la pantalla ya muestra la guía de instalación (PWA); las tiendas aparecen al llegar.
   async ngOnInit() {
@@ -32,5 +41,16 @@ export class InstalarApp implements OnInit {
       this.tiendas.set(lista);
     } catch { /* sin tiendas configuradas: se muestra solo la PWA */ }
     this.cargado.set(true);
+    void this.cargarChatApk();
+  }
+
+  /** APK de CSD Chat: si todavía no hay version.json publicado, solo se muestran las instrucciones de «Agregar a inicio». */
+  private async cargarChatApk() {
+    try {
+      const res = await fetch(this.chatVersionUrl, { cache: 'no-store' });
+      if (!res.ok) return;
+      const info = (await res.json()) as Partial<ChatApk>;
+      if (info?.url && /^https:\/\//i.test(info.url)) this.chatApk.set({ versionName: info.versionName ?? '', url: info.url });
+    } catch { /* sin APK publicado */ }
   }
 }

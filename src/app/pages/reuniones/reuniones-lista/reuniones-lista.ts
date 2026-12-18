@@ -82,7 +82,7 @@ export class ReunionesLista implements OnInit {
     this.cargandoGoogle.set(true);
     this.googleMensaje.set(null);
     try {
-      const r = await this.service.miCalendarioGoogle();
+      const r = await this.service.miCalendarioGoogleEspejo();
       this.googleConectado.set(r.conectado);
       if (!r.conectado) {
         this.googleMensaje.set(r.mensaje ?? 'Calendar no conectado.');
@@ -91,9 +91,10 @@ export class ReunionesLista implements OnInit {
         this.eventosGoogle.set(r.eventos ?? []);
         this.actualizadoHace.set(r.actualizado_en ?? null);
       }
-    } catch (e) {
+    } catch {
       this.googleConectado.set(false);
-      this.googleMensaje.set(e instanceof Error ? e.message : 'No se pudo actualizar.');
+      // EK2 — nunca texto técnico (regla 16).
+      this.googleMensaje.set(this.i18n.t('No se pudo actualizar tu calendario de Google.'));
     } finally {
       this.cargandoGoogle.set(false);
     }

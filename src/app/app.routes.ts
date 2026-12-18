@@ -291,6 +291,13 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/mensajes/mensajes').then((m) => m.Mensajes),
       },
       {
+        // EK1 — «Mi agente»: agente personal por rol. Sin gate de módulo (todo usuario autenticado, como
+        // Mensajes/Notas); cada quien ve solo lo suyo (RLS + RPCs por auth.uid()).
+        path: 'mi-agente',
+        loadComponent: () => import('./pages/mi-agente/mi-agente').then((m) => m.MiAgente),
+        title: 'Mi agente · Constructora SD',
+      },
+      {
         // DH3/DH19 — grupo «Sistema»: antes vivían bajo /tecnologia/*, cuyo PADRE
         // exige el módulo `tecnologia` (moduloOSubmoduloGuard) — así que aunque el
         // menú las mostrara a todos, la URL directa las bloqueaba igual. Rutas
@@ -369,6 +376,11 @@ export const routes: Routes = [
         title: 'Mis choferes',
         loadComponent: () =>
           import('./pages/mis-choferes/mis-choferes').then((m) => m.MisChoferes),
+      },
+      {
+        // EK2 — Calendario unificado (Google espejo + SGC + agente) — sin gate de módulo, todo usuario autenticado.
+        path: 'calendario',
+        loadComponent: () => import('./pages/calendario/calendario').then((m) => m.Calendario),
       },
       {
         // Personal + shared notes — no module gate, every authenticated user.

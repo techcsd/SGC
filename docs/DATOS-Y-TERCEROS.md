@@ -14,6 +14,24 @@
 > el código (edges en `supabase/functions/*`, servicios en `src/` y en `../dev2/csd-app/src/`).
 > Responsable del documento: Tecnología (tecnologia@constructorasd.com).
 
+## 🔴 Ronda EK (18-dic-2026) — agentes personales, calendario de Google y CSD Chat: la política y los formularios de tienda deben REVISARSE
+
+| Dato nuevo | Dónde vive | Para qué | Tercero que lo procesa | Retención |
+|---|---|---|---|---|
+| **Libro de hechos de actividad** (quién entregó qué y cuándo: parte diario, informe semanal, requisición, tarea completada, documento firmado, combustible, checklist; solo un resumen corto y el id del registro de origen) | `agente_hechos` | que el agente de una persona sepa qué pasó y pueda contestarle a otro agente **solo con lo que quien pregunta ya puede ver** | — (los resúmenes que redacta la IA solo se arman para quien dio el consentimiento de IA; ver abajo) | **180 días** |
+| **Entregas** (persona × entregable × periodo: pendiente / entregado / atrasado, evidencia) | `agente_entregas`, `agente_entregables` | recordar lo que toca entregar y avisar a quien lo espera | — | **180 días** |
+| **Recordatorios personales** (texto libre, hora, repetición) | `agente_recordatorios` | recordar; **el texto lo ve solo su dueño** (ni el administrador) | **Anthropic (Claude)** solo cuando la persona escribe «recuérdame…» en lenguaje natural y dio el consentimiento de IA; el texto de esa frase viaja al proveedor. Sin consentimiento se interpreta con reglas fijas, sin IA. | cerrados: **90 días** |
+| **Preguntas y respuestas entre agentes** (de quién, para quién, pregunta, respuesta, si respondió el agente o la persona) | `agente_solicitudes` | coordinar sin perseguirse por chat; queda auditado | — | cerradas: **90 días** |
+| **Informes personales** (resumen de la mañana / del día / semana / equipo, con PDF semanal) | `agente_informes_personales`, bucket del PDF | tener todo presente | — (correo solo si la persona lo activa: **Resend**, ya listado) | **180 días** |
+| **Conversación «Mi agente»** (mensajes de la persona con su agente) | `conversaciones.tipo='agente'`, `mensajes.remitente_agente` | pedirle cosas a su agente | **Anthropic (Claude)** para entender y responder, con consentimiento de IA | con el chat; **el administrador no la lee** (RLS) |
+| **Calendario de Google de cada persona** (título, lugar, hora, asistentes, enlace de Meet; los eventos privados se guardan solo como «Ocupado») — **espejo de solo lectura** | `calendario_cuentas`, `calendario_eventos` | ver Google + SGC en un solo calendario y que el agente recuerde cada evento | **Google Calendar API** (cuenta de servicio con delegación de dominio, alcance `calendar.readonly`; **el SGC no escribe nada en Google**). Solo cuentas `@constructorasd.com`; nadie conecta cuentas personales. | eventos con más de **90 días** de pasado se purgan; **solo su dueño los ve** (ni el administrador) |
+| **Aviso corto por WhatsApp** a quien no entra al SGC hace 3 días («Tienes N cosas pendientes en el SGC»), **sin ningún contenido** | `agente-personal` → WhatsApp (canal ya existente) | llegar a quien no abre el sistema | Meta/WhatsApp (ya listado) | no se guarda más que la traza de envío |
+| **Producto de cada dispositivo** (`csd_app` / `csd_chat` / `sgc_web`) | `device_tokens.producto`, `push_suscripciones_web.producto` | mandar el aviso de mensajes a CSD Chat o a CSD App, no a las dos | — (FCM / Web Push, ya listados) | con el dispositivo |
+
+**CSD Chat** (PWA en `chat.sgcconstructorasd.com` y app Android aparte) reusa el mismo backend, la misma cuenta y los mismos datos del chat: **no recoge datos nuevos**. Una ficha nueva en Google Play necesitará su propia declaración de «Seguridad de datos» (paso de Xaviel) y un proyecto/app de Firebase para el paquete nuevo.
+
+**Acción:** revisar la Política de Privacidad (actividad de las personas leída por su agente, calendario de Google, respuestas entre agentes), la hoja de consentimiento de IA (el agente usa Claude para entender «recuérdame…» y redactar reportes) y los formularios «Seguridad de datos» / «Privacidad de la app» antes de publicar la app con Mi agente / CSD Chat. Límites que la política debe reflejar: el agente **solo recuerda, avisa, pregunta y reporta**; lo que crea registros es borrador que la persona confirma; nunca toca inventario, conduces, dinero ni aprueba/borra; los datos de RRHH sensibles (documentos de personal firmados) solo los ven su dueño, RRHH, Legal y el administrador.
+
 ## 🔴 Ronda EJ (16-dic-2026) — datos nuevos: la política y los formularios de tienda deben REVISARSE
 
 | Dato nuevo | Dónde vive | Para qué | Tercero que lo procesa | Retención |
