@@ -1,0 +1,12 @@
+@if (contadores()) {
+  <a class="mar" [class.mar--alerta]="alerta()" routerLink="/mi-agente">
+    <span class="mar__ico" aria-hidden="true"><app-icon name="bot" [size]="22" /></span>
+    <span class="mar__txt">
+      <strong>{{ 'Mi agente' | t }}</strong>
+      <span>
+        @if (pausado()) { {{ 'Tu agente está en pausa.' | t }} } @else { {{ mensaje() | t: { n: cantidad() } }} }
+      </span>
+    </span>
+    <span class="mar__go">{{ 'Abrir' | t }}</span>
+  </a>
+}

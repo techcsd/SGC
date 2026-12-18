@@ -1,6 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { SupabaseService } from '../../app/core/services/supabase.service';
 import { invokeEdge } from '../utils/edge.util';
+import { CalendarioService, DetalleGoogleEspejo } from './calendario.service';
+import { CalendarioEstadoModel, CalendarioEventoModel } from '../models/calendario.model';
 
 /** CP8 — tipo de reunión configurable (con agenda por defecto). */
 export interface ReunionTipo {
@@ -37,6 +39,33 @@ export interface MiCalendarioGoogle {
   mensaje?: string;
   eventos?: EventoGoogle[];
   actualizado_en?: string;
+}
+
+/** EK2 — un evento del ESPEJO de Google (capa google de `calendario_mis_eventos`) con la forma que ya
+ *  usa «Mi calendario de Google». El id de la RPC (`g:<uuid>`) NO es el de Google: «Llevar al SGC» necesita
+ *  el `google_id` real, que viene de `detalle` (CalendarioService.detallesGoogle). */
+export function eventoGoogleDesdeEspejo(ev: CalendarioEventoModel, detalle: DetalleGoogleEspejo): EventoGoogle {
+  return {
+    id: detalle.google_id,
+    titulo: ev.titulo,
+    inicio: ev.inicio,
+    fin: ev.fin,
+    lugar: ev.privado ? null : ev.lugar,
+    enlace_meet: ev.privado ? null : ev.enlace,
+    organizador: ev.privado ? null : detalle.organizador,
+    participantes: ev.privado ? null : detalle.participantes,
+    privado: ev.privado,
+  };
+}
+
+/** EK2 — aviso amable (nunca técnico) cuando el espejo no está `conectado`. */
+export function mensajeEstadoCalendario(e: CalendarioEstadoModel): string {
+  switch (e.estado) {
+    case 'no_empresa': return 'Tu cuenta no es del dominio de la empresa, así que no hay calendario de Google que mostrar aquí.';
+    case 'sin_permiso': return e.ultimo_error ?? 'Google no nos dejó leer tu calendario. Avisa a Tecnología para reconectarlo.';
+    case 'error': return e.ultimo_error ?? 'No pudimos sincronizar tu calendario de Google por ahora. Inténtalo más tarde.';
+    default: return 'Calendar no conectado.';
+  }
 }
 
 export interface ReunionListado {
@@ -136,6 +165,7 @@ export const AUDIO_MAX_BYTES = 24 * 1024 * 1024;
 @Injectable({ providedIn: 'root' })
 export class ReunionesService {
   private supabase = inject(SupabaseService);
+  private calendario = inject(CalendarioService);
 
   async tipos(): Promise<ReunionTipo[]> {
     const { data, error } = await this.supabase.client
@@ -187,10 +217,31 @@ export class ReunionesService {
   // ── CS10 — "Mi calendario de Google" (lectura) ──────────────────────────────
   /** Trae los eventos del calendario de Google del usuario (solo lectura, solo
    *  el suyo). `conectado:false` con `motivo` cuando no hay nada que mostrar. */
-  async miCalendarioGoogle(): Promise<MiCalendarioGoogle> {
+  private async miCalendarioGoogle(): Promise<MiCalendarioGoogle> {
     const { data, error } = await this.supabase.client.functions.invoke('reuniones-mi-calendario', { body: {} });
     if (error) return { conectado: false, motivo: 'error_google', mensaje: 'No se pudo actualizar tu calendario de Google.' };
     return data as MiCalendarioGoogle;
+  }
+
+  /** EK2 — «Mi calendario de Google» desde el ESPEJO (rápido, con caché del servidor): solo la capa
+   *  google, ventana −7/+60 días (la misma de la edge en vivo). Si el espejo aún está `pendiente` (primera
+   *  sincronización sin hacer) cae a la edge en vivo; con cualquier otro estado devuelve el aviso amable. */
+  async miCalendarioGoogleEspejo(): Promise<MiCalendarioGoogle> {
+    const estado = await this.calendario.miEstado();
+    if (estado.estado === 'pendiente') return this.miCalendarioGoogle();
+    if (estado.estado !== 'conectado') return { conectado: false, mensaje: mensajeEstadoCalendario(estado) };
+    const ahora = Date.now();
+    const evs = await this.calendario.misEventos(
+      new Date(ahora - 7 * 86_400_000).toISOString(),
+      new Date(ahora + 60 * 86_400_000).toISOString(),
+    );
+    const google = evs.filter((e) => e.capa === 'google' && e.ref_id);
+    const detalles = await this.calendario.detallesGoogle(google.map((e) => e.ref_id as string));
+    return {
+      conectado: true,
+      eventos: google.filter((e) => detalles.has(e.ref_id as string)).map((e) => eventoGoogleDesdeEspejo(e, detalles.get(e.ref_id as string) as DetalleGoogleEspejo)),
+      actualizado_en: estado.ultimo_sync ?? undefined,
+    };
   }
 
   /** CS10 — convierte un evento "solo en Google" en una reunión del SGC

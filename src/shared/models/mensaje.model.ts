@@ -1,4 +1,5 @@
-export type ConversacionTipo = 'directa' | 'grupo';
+/** EK1 — 'agente' = la conversación privada de la persona con su agente personal («Mi agente»). */
+export type ConversacionTipo = 'directa' | 'grupo' | 'agente';
 
 export interface Conversacion {
   id: string;
@@ -55,6 +56,8 @@ export interface Mensaje {
   tipo?: 'texto' | 'sistema' | 'sticker' | 'audio';
   /** AV5/AW15 — duración (segundos) de la nota de voz (tipo='audio'). */
   duracion_seg?: number | null;
+  /** EK1 — true si lo escribió el agente personal (autor_id = la persona, pero NO lo escribió ella). */
+  remitente_agente?: boolean;
 }
 
 // ── Stickers (AT16) ────────────────────────────────────────

@@ -60,6 +60,28 @@ Sin esos dos secretos, `agente-escriba-solicitar` responde `501 github_no_config
 - **Acciones desde la oficina** (reintentar/rechazar tarea, aprobar/rechazar donde decide el humano, abrir PR) reutilizan los RPC existentes y dejan rastro con `sgc.agente_oficina_registrar`. Aprobar no sube nada a prod: sigue el flujo de la Regla 18.
 - **Reversión probada en dev (28-nov):** se encontraron y arreglaron 2 fallos del paso «Reversión automática» de `agente-promocion.yml` (patch con claves no permitidas; transición `en_revision → revertida` inválida). La parte de git (`git revert` + merge en main) no se puede probar sin tocar prod.
 
+## Agentes personales por rol (EK1/EK4, 18-dic-2026)
+
+**Idea:** cada persona (usuario real y activo) tiene **su agente**. Todos comparten un **libro de hechos** común y los despierta un **reloj** (pg_cron). Un solo motor (la edge `agente-personal`, clave `personal` en `sgc.agentes`) sirve a todos; las personas no son filas del catálogo de agentes.
+
+| Pieza | Qué es |
+|---|---|
+| `agente_plantillas_rol` | Una por rol: instrucciones, herramientas, **autonomía** (lista cerrada), reportes (hora y días), tope diario de IA, si la persona puede cambiar la hora, qué equipo ve (`ve_equipo_de`) y qué avisos de ámbito recibe (`recibe_avisos`, EK-H2). Se edita en **Admin › Agentes por rol**. Las filas sembradas por EK llevan `semilla_ek=true` y se muestran como «Propuesta»: los jefes deben confirmarlas. |
+| `agente_personal` | El agente de cada persona: activo/pausado y sus ajustes (canales, horas de silencio 7:00 p. m.–6:30 a. m. y domingos, hora de reportes, dónde recibir los avisos de mensajes, recordar eventos N min antes). Se crea solo al crear/activar un usuario real (trigger) y por backfill. |
+| `agente_entregables` / `agente_entregas` | Lo que una persona debe entregar (diario/semanal/mensual/por evento) y una fila por persona × entregable × periodo (`pendiente / entregado / atrasado / exento`). **Se marca entregado solo** por los detectores (cerrados): `bitacora_dia`, `informe_semanal_obra`, `requisicion_semana`, `tarea_completada`, `documento_subido`, `personal_doc_firmado`, `combustible_registro`, `checklist_vehiculo`, y `manual` («Ya lo entregué»). Triggers `after` con `exception` (nunca rompen la escritura original) + conciliación cada 15 min como respaldo. |
+| `agente_hechos` | Libro común de lo que pasó. `agente_puede_ver_hecho(viewer, hecho)` decide si el agente de A puede contarle algo a B: solo si B ya podría verlo en el SGC (obra/módulo/rol); RRHH sensible = solo dueño, RRHH, Legal y admin. Si no puede: «No tengo permiso para decirte eso.» Retención 180 días. |
+| `agente_recordatorios` | Recordatorios con hora (y repetición diaria/semanal/días). «Recuérdame…» en el chat «Mi agente», en Compa (`crear_recordatorio`, EK-H1: antes caía en `recordar`, que es memoria) y en el conector. |
+| `agente_solicitudes` | Pregunta de un agente a otro: el de B intenta responder **solo** con hechos permitidos (`respondida_auto`); si no puede, le pregunta a B (chat + push), insiste cada 4 h laborables, máx. 3, y si vence se lo dice a A. Todo visible en «Conversaciones entre agentes». |
+| `agente_informes_personales` | Resumen de la mañana (L–S 7:00), del día (L–V 18:00), Mi semana (vie 16:00, PDF) y Mi equipo (lun 8:00, jefes). Llegan a «Mi agente» + campana; correo solo si la persona lo activa. |
+
+**Límite de autonomía (de la respuesta de Xaviel «Remind, ask, report», no negociable):** **solos** recordar, avisar, preguntar, insistir, responder con hechos permitidos y armar reportes; **borrador** que la persona confirma: tareas, requisiciones, mensajes en su nombre, reuniones (`proponer_*` → `/borrador/:id`); **nunca** inventario, conduces, dinero, aprobar ni borrar. La lista cerrada de acciones Nivel 2 (`agente_acciones_permitidas`) **no cambia**.
+
+**IA solo donde suma** (`_shared/claude.ts`, `uso_ia.funcion='agente_personal'`): entender «recuérdame…», redactar reportes, responder preguntas libres sobre los datos de la propia persona. Requiere el consentimiento `ia` (CI10, verificado en servidor) y respeta el tope por persona y día (`agente_personal_tope_diario_usd`, 0.50). Sin consentimiento o pasado el tope: solo lo determinista, y el agente lo dice. Interruptor: familia `agentes_personales` de `envios_automaticos` (dev nace apagada, prod encendida) + `agentes_pausa_total` + pausa por persona.
+
+**Privacidad:** los recordatorios, las preguntas y la conversación «Mi agente» son **solo de su dueño** (el administrador ve la configuración y los conteos, no el texto). Ver `docs/DATOS-Y-TERCEROS.md` § Ronda EK.
+
+**Dónde:** `/mi-agente` (todos), pestaña «Mi equipo» (jefes: `ve_equipo_de`), `/admin/agentes-rol` (admin), conversación fija «Mi agente» en `/mensajes` (tipo `agente`), `/calendario` (ver `docs/CALENDARIO.md`). Contrato para la app móvil: `HANDOFF.md` (entrada EK).
+
 ## Agentes de Flota e Inventario (ED13, 01-dic-2026)
 
 Mismo concepto de Agentes + Oficina 3D, pero por **ámbito** para Raykler (roles Logística, Coordinador de Compras, Jefe de Flota, Guarda-Almacén). Migración `sql/2026-12-01-ed-agentes-ambito.sql` (reversa en `sql/_reversa/`). Columna `sgc.agentes.ambito` = `sistema | flota | inventario`.

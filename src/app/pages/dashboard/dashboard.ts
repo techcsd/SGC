@@ -16,6 +16,7 @@ import { TableroVivoComponent } from '../../components/tablero-vivo/tablero-vivo
 import { SeccionesOcultas } from '../../components/secciones-ocultas/secciones-ocultas';
 import { SaludoAnimado } from '../../../shared/ui/saludo-animado/saludo-animado';
 import { PulsoObrasComponent } from '../../components/pulso-obras/pulso-obras';
+import { MiAgenteResumen } from '../../components/mi-agente-resumen/mi-agente-resumen';
 import { FlujoRequisicionComponent } from '../../components/flujo-requisicion/flujo-requisicion';
 import { identificacionVehiculo } from '../../../shared/models/vehiculo.model';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
@@ -53,7 +54,7 @@ interface BarItem {
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, NgTemplateOutlet, DecimalPipe, Skeleton, CountUpDirective, TableroVivoComponent, SeccionesOcultas, SaludoAnimado, PulsoObrasComponent, FlujoRequisicionComponent, TranslatePipe],
+  imports: [RouterLink, NgTemplateOutlet, DecimalPipe, Skeleton, CountUpDirective, TableroVivoComponent, SeccionesOcultas, SaludoAnimado, PulsoObrasComponent, FlujoRequisicionComponent, MiAgenteResumen, TranslatePipe],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -15,7 +15,7 @@ export interface ModuloOrden {
  */
 export const NAV_SECCIONES: string[] = [
   'Dashboard', 'Dirección', 'Inventario', 'Compras', 'RRHH', 'Proyectos', 'Flota',
-  'Bitácora', 'Documentos', 'Legal', 'Tareas', 'Tecnología', 'Mensajes', 'Notas',
+  'Bitácora', 'Documentos', 'Legal', 'Tareas', 'Tecnología', 'Mensajes', 'Notas', 'Calendario',
   'CSD App (móvil)', 'Soporte', 'Dudas',
 ];
 

@@ -1,0 +1,209 @@
+<div class="cal">
+
+  <!-- Encabezado + estado de Google -->
+  <header class="cal__head">
+    <div>
+      <h1 class="cal__title">{{ 'Calendario' | t }}</h1>
+      <p class="cal__subtitle">{{ 'Tu Google Calendar copiado aquí (se actualiza solo) + lo del SGC y de tu agente, en un solo lugar.' | t }}</p>
+    </div>
+    <div class="cal__status">
+      @if (estado(); as e) {
+        @if (e.estado === 'conectado') {
+          <span class="cal__pill cal__pill--ok" role="status">
+            <span class="cal__dot" aria-hidden="true"></span>
+            {{ 'Google conectado' | t }} · {{ 'sincronizado' | t }} {{ textoSync() }}
+          </span>
+        } @else if (e.estado === 'pendiente') {
+          <span class="cal__pill" role="status">{{ 'Google conectado · esperando la primera sincronización' | t }}</span>
+        }
+        @if (puedeSincronizar()) {
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm cal__sync" [disabled]="sincronizando()" [attr.aria-busy]="sincronizando()" (click)="sincronizarAhora()">
+            <app-icon name="refresh" [size]="16" [class.cal__spin]="sincronizando()" />
+            {{ (sincronizando() ? 'Sincronizando…' : 'Sincronizar ahora') | t }}
+          </button>
+        }
+      }
+    </div>
+  </header>
+
+  <!-- Barra: navegación + vistas -->
+  <div class="cal__bar">
+    <div class="cal__nav">
+      <button type="button" class="cal__icon-btn" (click)="mover(-1)" [attr.aria-label]="'Anterior' | t"><app-icon name="chevron-left" [size]="18" /></button>
+      <button type="button" class="cal__today" (click)="irAHoy()">{{ 'Hoy' | t }}</button>
+      <button type="button" class="cal__icon-btn" (click)="mover(1)" [attr.aria-label]="'Siguiente' | t"><app-icon name="chevron-right" [size]="18" /></button>
+      <h2 class="cal__range" aria-live="polite">{{ tituloRango() }}</h2>
+    </div>
+    <div class="cal__views" role="group" [attr.aria-label]="'Vista del calendario' | t">
+      @for (v of vistas; track v.id) {
+        <button type="button" class="cal__view" [class.cal__view--active]="vista() === v.id" [attr.aria-pressed]="vista() === v.id" (click)="cambiarVista(v.id)">{{ v.label | t }}</button>
+      }
+    </div>
+  </div>
+
+  <!-- Capas -->
+  <div class="cal__layers" role="group" [attr.aria-label]="'Capas del calendario' | t">
+    @for (c of capas; track c) {
+      <button type="button" class="cal__layer cal__layer--{{ c }}" [class.cal__layer--off]="!capaActiva(c)" [attr.aria-pressed]="capaActiva(c)" (click)="toggleCapa(c)">
+        <span class="cal__layer-dot" aria-hidden="true"></span>{{ capaLabel(c) | t }}
+      </button>
+    }
+  </div>
+
+  @if (aviso(); as a) {
+    <div class="cal__notice cal__notice--{{ a.tono }}" role="status">
+      <app-icon [name]="a.tono === 'info' ? 'info' : 'alert-triangle'" [size]="18" />
+      <span>{{ a.texto }}</span>
+    </div>
+  }
+
+  @if (error()) {
+    <app-error-state [error]="error()" pantalla="el calendario" (retry)="cargar()" />
+  } @else {
+    <div class="cal__stage" [class.cal__stage--loading]="cargando()" [attr.aria-busy]="cargando()">
+
+      @if (cargando() && !eventos().length) {
+        <p class="cal__empty" role="status">{{ 'Cargando…' | t }}</p>
+      }
+
+      @switch (vista()) {
+
+        @case ('dia') { <ng-container *ngTemplateOutlet="grilla" /> }
+        @case ('semana') { <ng-container *ngTemplateOutlet="grilla" /> }
+
+        @case ('mes') {
+          <div class="cal__month" role="grid" [attr.aria-label]="tituloRango()">
+            <div class="cal__month-head" role="row">
+              @for (f of encabezadoMes(); track f) {
+                <span role="columnheader">{{ nombreDiaSemana(f) }}</span>
+              }
+            </div>
+            @for (fila of mes(); track fila[0].fecha) {
+              <div class="cal__month-row" role="row">
+                @for (c of fila; track c.fecha) {
+                  <div class="cal__cell" role="gridcell" [class.cal__cell--out]="!c.delMes" [class.cal__cell--today]="c.esHoy">
+                    <button type="button" class="cal__cell-num" (click)="irADia(c.fecha)" [attr.aria-label]="etiquetaDiaLarga(c.fecha)">{{ numeroDia(c.fecha) }}</button>
+                    @for (ev of c.eventos; track ev.id) {
+                      <button type="button" class="cal__ev cal__ev--{{ ev.capa }}" (click)="abrir(ev)" [attr.aria-label]="ariaEvento(ev)">
+                        @if (!ev.todo_el_dia) { <b>{{ hora(ev) }}</b> }
+                        <span>{{ titulo(ev) }}</span>
+                      </button>
+                    }
+                    @if (c.mas > 0) {
+                      <button type="button" class="cal__more" (click)="irADia(c.fecha)">+{{ c.mas }} {{ 'más' | t }}</button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        @case ('agenda') {
+          <div class="cal__agenda">
+            @for (d of agenda(); track d.fecha) {
+              <section class="cal__agenda-day" [class.cal__agenda-day--today]="d.esHoy">
+                <h3 class="cal__agenda-date">{{ etiquetaDiaLarga(d.fecha) }}@if (d.esHoy) { · {{ 'Hoy' | t }} }</h3>
+                <ul class="cal__agenda-list">
+                  @for (ev of d.eventos; track ev.id) {
+                    <li>
+                      <button type="button" class="cal__agenda-ev cal__ev--{{ ev.capa }}" (click)="abrir(ev)" [attr.aria-label]="ariaEvento(ev)">
+                        <span class="cal__agenda-time">{{ ev.todo_el_dia ? ('Todo el día' | t) : hora(ev) }}</span>
+                        <span class="cal__agenda-title">{{ titulo(ev) }}</span>
+                        <span class="cal__agenda-tag">{{ capaLabel(ev.capa) | t }}</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+          </div>
+        }
+      }
+
+      @if (!cargando() && !hayEventosVisibles()) {
+        <p class="cal__empty" role="status">{{ 'No hay eventos en este periodo con las capas activas.' | t }}</p>
+      }
+    </div>
+  }
+
+  <!-- Cuadrícula de horas (día / semana) -->
+  <ng-template #grilla>
+    <div class="cal__grid" [style.--cols]="columnas().length">
+      <div class="cal__grid-head">
+        <span class="cal__gutter"></span>
+        @for (col of columnas(); track col.fecha) {
+          <button type="button" class="cal__colhead" [class.cal__colhead--today]="col.esHoy" (click)="irADia(col.fecha)" [attr.aria-label]="etiquetaDiaLarga(col.fecha)">
+            {{ etiquetaDiaCorta(col.fecha) }}
+          </button>
+        }
+      </div>
+      <div class="cal__allday">
+        <span class="cal__gutter cal__gutter--label">{{ 'Todo el día' | t }}</span>
+        @for (col of columnas(); track col.fecha) {
+          <div class="cal__allday-col">
+            @for (ev of col.todoElDia; track ev.id) {
+              <button type="button" class="cal__ev cal__ev--{{ ev.capa }}" (click)="abrir(ev)" [attr.aria-label]="ariaEvento(ev)"><span>{{ titulo(ev) }}</span></button>
+            }
+          </div>
+        }
+      </div>
+      <div class="cal__scroll" #scrollGrid>
+        <div class="cal__body">
+          <div class="cal__hours" aria-hidden="true">
+            @for (h of horas; track h) { <span class="cal__hour">{{ h }}</span> }
+          </div>
+          @for (col of columnas(); track col.fecha) {
+            <div class="cal__col" [class.cal__col--today]="col.esHoy">
+              @for (s of col.conHora; track s.ev.id) {
+                <button type="button" class="cal__ev cal__ev--block cal__ev--{{ s.ev.capa }}"
+                  [style.top.%]="s.ini / 1440 * 100" [style.height.%]="(s.fin - s.ini) / 1440 * 100"
+                  [style.left.%]="s.col / s.cols * 100" [style.width.%]="100 / s.cols"
+                  (click)="abrir(s.ev)" [attr.aria-label]="ariaEvento(s.ev)">
+                  <b>{{ hora(s.ev) }}</b> <span>{{ titulo(s.ev) }}</span>
+                </button>
+              }
+              @if (col.lineaAhora !== null) {
+                <span class="cal__now" [style.top.%]="col.lineaAhora" aria-hidden="true"></span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  </ng-template>
+
+  <!-- Detalle del evento -->
+  @if (seleccionado(); as ev) {
+    <div class="cal__backdrop" (click)="cerrarPanel()" aria-hidden="true"></div>
+    <aside class="cal__panel cal__panel--{{ ev.capa }}" #panel tabindex="-1" role="dialog" aria-modal="true" [attr.aria-label]="titulo(ev)">
+      <button type="button" class="cal__panel-close" (click)="cerrarPanel()" [attr.aria-label]="'Cerrar' | t"><app-icon name="x" [size]="18" /></button>
+      <span class="cal__panel-tag">{{ capaLabel(ev.capa) | t }} · {{ subtipoLabel(ev) | t }}</span>
+      <h3 class="cal__panel-title">{{ titulo(ev) }}</h3>
+      <p class="cal__panel-when">
+        <app-icon name="clock" [size]="16" />
+        {{ cuando(ev) }}
+      </p>
+      @if (ev.privado) {
+        <p class="cal__panel-note">{{ 'Evento privado: solo se muestra que estás ocupado.' | t }}</p>
+      } @else {
+        @if (ev.lugar) {
+          <p class="cal__panel-row"><app-icon name="map-pin" [size]="16" /> {{ ev.lugar }}</p>
+        }
+        @if (ev.estado) {
+          <p class="cal__panel-row"><app-icon name="info" [size]="16" /> {{ ev.estado }}</p>
+        }
+        <div class="cal__panel-actions">
+          @if (enlaceSeguro(ev); as url) {
+            <a class="sgc-btn sgc-btn--primary sgc-btn--sm" [href]="url" target="_blank" rel="noopener noreferrer">
+              <app-icon name="link" [size]="16" /> {{ (ev.capa === 'google' ? 'Abrir enlace de Meet' : 'Abrir enlace') | t }}
+            </a>
+          }
+          @if (rutaDe(ev); as ruta) {
+            <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="ruta">{{ 'Abrir' | t }}</a>
+          }
+        </div>
+      }
+    </aside>
+  }
+</div>

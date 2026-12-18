@@ -290,6 +290,32 @@ export const DUDAS_CATEGORIAS: DudaCategoria[] = [
     ],
   },
   {
+    id: 'mi-agente',
+    titulo: 'Mi agente',
+    items: [
+      {
+        pregunta: '¿Qué es «Mi agente»?',
+        respuesta:
+          'Es tu asistente personal dentro del SGC. Cada persona tiene el suyo, con lo que le toca a su rol: te recuerda lo que debes entregar, anota cuando lo subes, le pregunta a otras personas por ti, te arma tus reportes del día y de la semana y te avisa por la campana, el push o el correo que elijas. Solo recuerda, avisa, pregunta y reporta: nunca inventario, conduces, dinero ni aprobaciones, y todo lo que crea algo en el SGC queda como borrador para que tú lo confirmes. Lo encuentras en el menú, en «Mi agente», y también como conversación fijada arriba en Mensajes.',
+      },
+      {
+        pregunta: '¿Quién ve mis recordatorios y mis preguntas?',
+        respuesta:
+          'Solo tú. Administración puede configurar las plantillas por rol (qué entregables vigila cada agente), pero no ve tus recordatorios ni tus conversaciones con tu agente. Tu jefe ve únicamente cómo va tu equipo con los entregables (cuántos entregaste, pendientes y atrasados), nunca textos libres.',
+      },
+      {
+        pregunta: '¿Cómo marco que ya entregué algo?',
+        respuesta:
+          'Normalmente tu agente lo nota solo cuando subes el documento (bitácora, informe, requisición…). Si lo entregaste por otra vía, en «Lo que te toca entregar» pulsa «Ya lo entregué» y, si quieres, deja una nota de dónde quedó.',
+      },
+      {
+        pregunta: '¿Puedo cambiar la hora de mis reportes o pausar a mi agente?',
+        respuesta:
+          'Sí. En «Ajustes del agente» eliges cómo te avisa, tus horas de silencio y dónde recibir los avisos de mensajes; en «Reportes programados» cambias la hora si tu rol lo permite. Con «Pausar» tu agente deja de avisarte hasta que lo reanudes. En «Lo que recuerda de ti» ves y borras lo que el asistente guardó sobre ti.',
+      },
+    ],
+  },
+  {
     id: 'notas',
     titulo: 'Notas',
     items: [
@@ -312,6 +338,32 @@ export const DUDAS_CATEGORIAS: DudaCategoria[] = [
         pregunta: '¿Cómo comparto una nota con alguien?',
         respuesta:
           'Desde la misma página de la nota, en "Compartir con…", elige a la persona y si puede "ver" o "editar". Puedes hacerlo desde que la creas. Solo el dueño comparte, cambia permisos o elimina la nota; quien la recibe como "ver" la abre en modo solo lectura.',
+      },
+    ],
+  },
+  {
+    id: 'calendario',
+    titulo: 'Calendario',
+    items: [
+      {
+        pregunta: '¿Qué veo en el Calendario?',
+        respuesta:
+          'En Calendario (menú lateral, o "Ver mi calendario" en el Inicio) ves en un solo lugar tres capas: Google (tu Google Calendar, copiado aquí), SGC (reuniones, tareas, mantenimientos y vencimientos) y Mi agente (recordatorios y entregables). Cambia entre Día, Semana, Mes y Agenda, y activa o apaga cada capa con los botones de colores. Al tocar un evento ves sus detalles y, si es del SGC, un botón "Abrir" para ir al registro.',
+      },
+      {
+        pregunta: '¿Por qué un evento sale como «Ocupado»?',
+        respuesta:
+          'Los eventos privados de tu Google se muestran solo como «Ocupado», sin título ni detalles. El SGC solo lee tu Google: nunca escribe ni cambia nada en él.',
+      },
+      {
+        pregunta: '¿Cada cuánto se actualiza mi Google y qué hago si no cuadra?',
+        respuesta:
+          'Se sincroniza solo; arriba del calendario dice "sincronizado hace N min". Si acabas de cambiar algo en Google, pulsa "Sincronizar ahora". Si tu cuenta no es del correo de la empresa (por ejemplo choferes) verás un aviso y solo lo del SGC y tu agente; si hay un problema con Google, el aviso lo explica y lo del SGC sigue disponible.',
+      },
+      {
+        pregunta: '¿Cómo llevo un evento de mi Google al SGC?',
+        respuesta:
+          'En Reuniones pulsa "Mi calendario de Google": ahora se lee de la copia ya sincronizada (más rápido). En el evento que quieras, pulsa "Llevar al SGC" y se crea la reunión.',
       },
     ],
   },

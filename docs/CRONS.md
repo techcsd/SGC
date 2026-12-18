@@ -104,6 +104,17 @@ Más dos crons de retención, mismo archivo: `sgc-wa-purgar-mensajes-grupo`
 (`20 8 * * *` → 4:20 AM RD, borra mensajes+media >180 días) y
 `sgc-wa-purgar-eventos` (`25 8 * * *` → 4:25 AM RD, borra eventos >60 días).
 
+## Crons de la ronda EK (18-dic-2026) — agentes personales y calendario
+
+| jobname | schedule (UTC) | RD | qué hace |
+|---|---|---|---|
+| agente-personal-motor | `*/5 * * * *` | cada 5 min | llama a la edge `agente-personal` `{modo:'motor'}`: recordatorios vencidos, entregables por vencer/atrasados, preguntas entre agentes, reportes que tocan, aviso previo de eventos. Gate `envio_automatico_activo('agentes_personales')` (dev nace apagada). |
+| agente-personal-conciliar | `*/15 * * * *` | cada 15 min | `sgc.agente_entregas_reconciliar()`: re-barre las tablas de origen por si un trigger detector falló y marca atrasadas. Sin gate (solo mantiene datos). |
+| agente-personal-generar | `10 8 * * *` | 4:10 AM | `sgc.agente_entregas_generar(hoy, hoy+7)` + retención (hechos y entregas 180 días; preguntas y recordatorios cerrados 90; informes 180). |
+| calendario-sync-respaldo | `*/5 * * * *` | cada 5 min | `calendario-sync` `{modo:'cron'}`: sincronización incremental del espejo de Google (respaldo del aviso de cambios). Gate `envio_automatico_activo('calendario')`. |
+| calendario-canales-renovar | `20 7 * * *` | 3:20 AM | `calendario-sync` `{modo:'renovar'}`: renueva los canales `events.watch` que vencen en < 36 h. |
+| calendario-retencion | `40 8 * * *` | 4:40 AM | purga eventos con más de 90 días de pasado. |
+
 ## BU1 — Crons por entorno (regla: ningún cron escribe ref ni secret)
 
 Desde BU1, ningún `cron.job.command` ni función lleva el ref del proyecto ni un secreto literal:

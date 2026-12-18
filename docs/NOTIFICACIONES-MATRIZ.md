@@ -38,6 +38,8 @@ por parámetro** (`sgc.parametros`) sin tocar código.
 | Incentivo aprobado/declinado (AT3) | `notificar` | el chofer (a "Mi rendimiento") | — |
 | Informe de incentivo (lunes) | email + push por módulo `incentivos` | Logística, Gerencia, Admin | rol/módulo |
 | Bitácora (alertas) | `notificar_rol` / `notificar_flota_elevado` | chofer_transportista / elevados | — |
+| **Agente personal** (EK) — recordatorio vencido, entregable por vencer/atrasado, pregunta de otro agente, reporte programado, evento por empezar | edge `agente-personal` → `notificar_usuarios` + mensaje en «Mi agente» + push | **solo la persona dueña** (y quien espera un entregable atrasado, según `espera_rol_id`/`espera_usuario_id`) | **sí** (ajustes del agente: canales, horas de silencio, pausa) |
+| **Mensaje de chat** (EK3c) | `send-push` filtra por `producto` | CSD Chat si la persona lo tiene (o lo eligió); si no, CSD App. Los demás avisos nunca van a CSD Chat. | **sí** (`avisos_mensajes_en`: auto / CSD Chat / CSD App / ambas) |
 
 ## `confirmadores_de_conduce(salida)` — la matriz del "por confirmar"
 

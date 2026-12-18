@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
+import { SCOPE_CALENDAR_READONLY, tokenGoogle } from "../_shared/google-token.ts";
 
 // ============================================================================
 // CS10 — "Mi calendario de Google" (lectura) en Reuniones. Hermano de
@@ -30,49 +31,9 @@ const SA_JSON = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
 // deno-lint-ignore no-explicit-any
 type Any = any;
 
-function base64url(bytes: Uint8Array | string): string {
-  const b = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
-  const s = btoa(String.fromCharCode(...b));
-  return s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-function pemToArrayBuffer(pem: string): ArrayBuffer {
-  const clean = pem.replace(/-----BEGIN PRIVATE KEY-----/, "").replace(/-----END PRIVATE KEY-----/, "").replace(/\s+/g, "");
-  const bin = atob(clean);
-  const buf = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-  return buf.buffer;
-}
-// Mismo flujo "service account JWT bearer" que reuniones-calendar, pero con
-// `sub` = el correo de QUIEN CONSULTA (nunca un correo fijo) y scope SOLO lectura.
+// Token de solo lectura con `sub` = el correo de QUIEN CONSULTA: ver _shared/google-token.ts (EK2).
 async function googleReadOnlyToken(subject: string): Promise<string> {
-  const sa = JSON.parse(SA_JSON!);
-  const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const now = Math.floor(Date.now() / 1000);
-  const claims = base64url(JSON.stringify({
-    iss: sa.client_email,
-    scope: "https://www.googleapis.com/auth/calendar.readonly",
-    aud: "https://oauth2.googleapis.com/token",
-    sub: subject,
-    iat: now, exp: now + 3600,
-  }));
-  const signingInput = `${header}.${claims}`;
-  const key = await crypto.subtle.importKey(
-    "pkcs8", pemToArrayBuffer(sa.private_key), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
-  );
-  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(signingInput));
-  const jwt = `${signingInput}.${base64url(new Uint8Array(sig))}`;
-
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: `grant_type=${encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer")}&assertion=${jwt}`,
-  });
-  const tok = await res.json();
-  if (!res.ok || !tok.access_token) {
-    const detalle = JSON.stringify(tok).slice(0, 300);
-    throw new Error(`google_token:${detalle}`);
-  }
-  return tok.access_token;
+  return await tokenGoogle({ saJson: SA_JSON!, subject, scope: SCOPE_CALENDAR_READONLY });
 }
 
 const DOMINIO_SINTETICO = /@(personal|conductores|test)\.constructorasd\.local$/i;
