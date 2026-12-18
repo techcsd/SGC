@@ -29,5 +29,12 @@ Registro de prueba humana (lo exige `release-check`). **Marca cada casilla tú, 
 - [ ] Compa: «recuérdame…» → recordatorio; «recuerda que prefiero…» → memoria; «¿qué tengo pendiente por entregar?», «¿qué tengo hoy?», «¿quién de mi equipo no ha entregado?», «pregúntale a <nombre> si ya mandó la requisición».
 - [ ] Conector de Claude Desktop: las mismas herramientas (`crear_recordatorio`, `mis_entregables`, `mi_agenda`…), con los permisos de la persona.
 
+## Verificado por Claude en dev (18-dic-2026, usuario QA tecnología, navegador) — NO sustituye la firma humana
+- `/mi-agente`, `/calendario` y `/mensajes` abren con el deploy de `dev` (PR #482); `/calendario` muestra el aviso claro «correo sin permiso» para un usuario sin cuenta Google.
+- Recordatorio creado desde `/mi-agente` (con hora): llegó a su hora (cron de 5 min) a la campana y al chat «Mi agente», con «Respóndeme hecho / en 1 hora / mañana»; la pantalla ofrece Fèt / +1 h / Mañana.
+- Chat «Mi agente»: «recuérdame mañana a las 8 …» crea el recordatorio correcto («Listo. Te lo recuerdo mañana a las 8:00 a. m.»).
+- `/admin/agentes-rol` responde 403 a un usuario no admin (correcto). **Sin probar:** panel admin con un admin real, push real, voz, Compa, conector, dos usuarios QA (preguntas/permisos), horas de silencio en pantalla, CSD Chat instalado, usuario con correo externo.
+- Datos de prueba borrados y familias vueltas a apagar en dev.
+
 ## Hechos por pruebas automáticas (no requieren casilla)
 SQL: `ek1-agentes-personales.test.sql`, `ek2-calendario-espejo.test.sql`. Deno: reglas del motor, informes, herramientas, calendario, push por producto, CORS. Evals de Compa en dev: 26/27 (ver HANDOFF).
