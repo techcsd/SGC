@@ -99,3 +99,10 @@
 .rf__ia-seg { display: grid; grid-template-columns: 56px 1fr; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); }
 .rf__ia-seg time { color: var(--Hub); font-variant-numeric: tabular-nums; }
 @media (max-width: 480px) { .rf__ia-seg { grid-template-columns: 1fr; } }
+
+//EK2 chat sobre la reunión
+.rf__chat { display: flex; flex-direction: column; gap: 8px; }
+.rf__chat-msg { background: var(--surface-2); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; margin: 0; white-space: pre-wrap; max-width: 85%; }
+.rf__chat-msg--yo { align-self: flex-end; border-color: var(--Hub); }
+.rf__chat-form { display: flex; gap: 8px; }
+.rf__chat-form input { flex: 1; }

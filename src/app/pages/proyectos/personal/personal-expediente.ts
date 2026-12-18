@@ -128,6 +128,11 @@ export class PersonalExpediente implements OnInit {
       this.trabajandoDoc.set(false);
     }
   }
+  async verPdfDoc(d: PersonalDocumento) {
+    if (!d.docx_path) return;
+    try { await this.docsSvc.abrirPdf(d.docx_path, this.DOC_LABEL[d.categoria as PersonalDocCategoria] ?? 'Documento'); }
+    catch (e: unknown) { this.toast.errorFrom(e, this.i18n.t('No se pudo abrir el PDF')); }
+  }
   async descargarDoc(d: PersonalDocumento) {
     if (!d.docx_path) return;
     try { window.open(await this.docsSvc.url(d.docx_path), '_blank', 'noopener'); }
