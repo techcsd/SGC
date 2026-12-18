@@ -289,13 +289,25 @@ export class ReunionesService {
     if (error) throw new Error(error.message);
   }
 
-  /** Aprueba el acta (crea tareas pendientes) y la marca enviada — ver nota de
-   *  degradación: no hay edge de correo real todavía (docs/REUNIONES.md). */
+  /** Aprueba el acta (crea las tareas de los acuerdos con responsable). El correo de la minuta va aparte (enviarMinuta). */
   async aprobarActa(reunionId: string): Promise<number> {
     const { data, error } = await this.supabase.client.rpc('reunion_acta_aprobar', { p_reunion_id: reunionId });
     if (error) throw new Error(error.message);
-    await this.supabase.client.rpc('reunion_acta_marcar_enviada', { p_reunion_id: reunionId });
     return data as number;
+  }
+
+  /** EK4 — manda la minuta (PDF) por correo a participantes y organizador; la edge marca `enviada_at` solo si el correo salió. */
+  async enviarMinuta(reunionId: string): Promise<number> {
+    const { data, error } = await this.supabase.client.functions.invoke('reunion-minuta', { body: { reunion_id: reunionId } });
+    if (error) {
+      const ctx = (error as { context?: Response }).context;
+      let msg = error.message;
+      try { const j = await ctx?.clone().json(); if (j?.error) msg = String(j.error); } catch { /* mensaje genérico */ }
+      throw new Error(msg);
+    }
+    const d = data as { enviados?: number; error?: string } | null;
+    if (d?.error) throw new Error(d.error);
+    return d?.enviados ?? 0;
   }
 
   // ── EJ4 — grabación de reuniones con IA ────────────────────────────────────────────────────────────

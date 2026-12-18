@@ -10095,5 +10095,14 @@
   "Pregunta lo que quieras sobre esta reunión, por ejemplo: «¿qué se acordó sobre el hormigón?». Responde solo con lo que se dijo.": "Poze nenpòt kesyon sou reyinyon sa a, pa egzanp: «kisa nou dakò sou beton an?». Li reponn sèlman ak sa yo te di.",
   "Buscando en la reunión…": "Ap chèche nan reyinyon an…",
   "Escribe tu pregunta": "Ekri kesyon w",
-  "Ver / guardar PDF": "Wè / sove PDF"
+  "Ver / guardar PDF": "Wè / sove PDF",
+  "{n} tarea(s) creada(s). La minuta con el PDF salió por correo a {k} persona(s).": "{n} tach kreye. Minit la ak PDF la voye pa imèl bay {k} moun.",
+  "Acta aprobada, pero la minuta no salió": "Minit apwouve, men imèl la pa t soti",
+  "Minuta enviada": "Minit voye",
+  "Salió por correo a {k} persona(s), con el PDF adjunto.": "Voye pa imèl bay {k} moun, ak PDF la tache.",
+  "No se pudo enviar la minuta": "Pa t kapab voye minit la",
+  "Reenviar minuta": "Voye minit la ankò",
+  "Enviar minuta": "Voye minit la",
+  "Acta aprobada y minuta enviada por correo.": "Minit apwouve epi voye pa imèl.",
+  "Acta aprobada. La minuta todavía no se ha enviado: usa «Enviar minuta».": "Minit apwouve. Yo poko voye: itilize «Voye minit la»."
 }

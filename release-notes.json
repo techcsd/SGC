@@ -1,5 +1,20 @@
 {
   "web": {
+    "1.246.3": {
+      "titulo": "Reuniones: la minuta sale por correo con PDF",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Reuniones",
+          "d": "Al aprobar el acta, la minuta sale por correo a los participantes y al organizador con el PDF adjunto (resumen, acuerdos, decisiones, riesgos y preguntas abiertas)."
+        },
+        {
+          "t": "mejora",
+          "m": "Reuniones",
+          "d": "Botón «Enviar / Reenviar minuta» en reuniones con acta aprobada; el estado del acta ya solo dice «enviada» si el correo salió de verdad."
+        }
+      ]
+    },
     "1.246.2": {
       "titulo": "Vault: mensajes claros al desbloquear",
       "cambios": [

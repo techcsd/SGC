@@ -172,13 +172,28 @@ export class ReunionFicha implements OnInit {
     this.aprobando.set(true);
     try {
       const n = await this.service.aprobarActa(this.id());
-      this.toast.success(
-        this.i18n.t('Acta aprobada'),
-        this.i18n.t('{n} tarea(s) creada(s). El envío real de la minuta por correo todavía no está conectado — avísales por otro medio por ahora.', { n }),
-      );
+      try {
+        const k = await this.service.enviarMinuta(this.id());
+        this.toast.success(this.i18n.t('Acta aprobada'), this.i18n.t('{n} tarea(s) creada(s). La minuta con el PDF salió por correo a {k} persona(s).', { n, k }));
+      } catch (e) {
+        this.toast.error(this.i18n.t('Acta aprobada, pero la minuta no salió'), e instanceof Error ? e.message : undefined);
+      }
       await this.cargar();
     } catch (e) {
       this.toast.error(this.i18n.t('No se pudo aprobar el acta'), e instanceof Error ? e.message : undefined);
+    } finally {
+      this.aprobando.set(false);
+    }
+  }
+
+  async reenviarMinuta() {
+    this.aprobando.set(true);
+    try {
+      const k = await this.service.enviarMinuta(this.id());
+      this.toast.success(this.i18n.t('Minuta enviada'), this.i18n.t('Salió por correo a {k} persona(s), con el PDF adjunto.', { k }));
+      await this.cargar();
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo enviar la minuta'), e instanceof Error ? e.message : undefined);
     } finally {
       this.aprobando.set(false);
     }
