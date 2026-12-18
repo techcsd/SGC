@@ -168,11 +168,62 @@ async function procesar(svc: Any, g: Any, reunion: Any, userId: string) {
   return { ok: true, acuerdos: acuerdos.length, costo_estimado: costo };
 }
 
+// EK1 — borra el audio crudo a los 90 días con la Storage API (el SQL directo sobre storage.objects está prohibido).
+// La transcripción y el acta se conservan; solo el audio vence (Ley 172-13, minimización).
+async function purgarAudioViejo(svc: Any) {
+  const corte = new Date(Date.now() - 90 * 86400_000).toISOString();
+  const { data: viejas } = await svc.from("reunion_grabaciones").select("id").lt("created_at", corte).is("audio_borrado_at", null).limit(50);
+  let borradas = 0; const errores: string[] = [];
+  for (const g of viejas ?? []) {
+    const { data: partes } = await svc.from("reunion_grabacion_partes").select("path").eq("grabacion_id", g.id);
+    const paths = (partes ?? []).map((p: Any) => p.path);
+    if (paths.length) {
+      const { error } = await svc.storage.from("reuniones-audio").remove(paths);
+      if (error) { errores.push(error.message); continue; }
+    }
+    await svc.from("reunion_grabaciones").update({ audio_borrado_at: new Date().toISOString() }).eq("id", g.id);
+    borradas++;
+  }
+  return { ok: errores.length === 0, grabaciones_purgadas: borradas, errores: errores.slice(0, 3) };
+}
+
+// EK1 — reintenta grabaciones que quedaron atoradas: «procesando» hace más de 15 min (la edge murió) o «subiendo» con todas
+// las partes ya subidas (la app perdió señal justo antes de disparar el proceso). Máx. 3 por corrida; las de error no se reintentan solas.
+async function reintentarAtoradas(svc: Any) {
+  const hace15 = new Date(Date.now() - 15 * 60_000).toISOString();
+  const { data: cand } = await svc.from("reunion_grabaciones").select("*")
+    .in("estado", ["procesando", "subiendo"]).lt("updated_at", hace15).is("audio_borrado_at", null).limit(3);
+  const out: Any[] = [];
+  for (const g of cand ?? []) {
+    if (g.estado === "subiendo" && (!g.partes_esperadas || g.partes_subidas < g.partes_esperadas)) continue;
+    const { data: reunion } = await svc.from("reuniones").select("id, titulo, inicio, proyecto_id, proyectos:proyecto_id(nombre)").eq("id", g.reunion_id).single();
+    const reu = { ...reunion, proyecto_nombre: (reunion as Any)?.proyectos?.nombre ?? null };
+    await svc.from("reunion_grabaciones").update({ estado: "procesando", error: null, updated_at: new Date().toISOString() }).eq("id", g.id);
+    try { out.push({ id: g.id, ...(await procesar(svc, g, reu, g.creada_por)) }); }
+    catch (e) {
+      const amable = e instanceof ErrorUsuario ? e.message : "No se pudo procesar la reunión. Ya avisamos a Tecnología.";
+      await svc.from("reunion_grabaciones").update({ estado: "error", error: amable, updated_at: new Date().toISOString() }).eq("id", g.id);
+      out.push({ id: g.id, error: amable });
+    }
+  }
+  return { ok: true, reintentadas: out };
+}
+
 Deno.serve(async (req: Request) => {
   const cors = construirCors(req);
   const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...cors, "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
+  // EK1 — tareas de mantenimiento disparadas por cron (x-sync-secret, nunca un JWT): reintentar atoradas y borrar audio viejo.
+  const sync = req.headers.get("x-sync-secret");
+  if (sync) {
+    if (sync !== Deno.env.get("INFRA_SYNC_SECRET")) return json({ error: "No autorizado." }, 401);
+    const { tarea } = await req.json().catch(() => ({ tarea: "" }));
+    const svcCron = createClient(SUPABASE_URL, SERVICE_KEY, { db: { schema: "sgc" } });
+    if (tarea === "purgar_audio") return json(await purgarAudioViejo(svcCron));
+    if (tarea === "reintentar") return json(await reintentarAtoradas(svcCron));
+    return json({ error: "Tarea desconocida." }, 400);
+  }
   const auth = req.headers.get("Authorization");
   if (!auth) return json({ error: "No autorizado." }, 401);
 

@@ -255,3 +255,7 @@ verify_jwt = false
 
 [functions.agente-resumen-raykler]
 verify_jwt = false
+
+# EK1 — reunion-procesar: el cron (reintentar / purgar audio) manda x-sync-secret, no JWT; con JWT la propia función valida al usuario (auth.getUser).
+[functions.reunion-procesar]
+verify_jwt = false

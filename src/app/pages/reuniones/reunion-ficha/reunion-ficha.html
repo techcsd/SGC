@@ -105,6 +105,7 @@
                 <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'acuerdos'" (click)="tabIA.set('acuerdos')">{{ 'Acuerdos y sugerencias' | t }}</button>
                 <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'detalle'" (click)="tabIA.set('detalle')">{{ 'Decisiones y riesgos' | t }}</button>
                 <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'transcripcion'" (click)="tabIA.set('transcripcion')">{{ 'Transcripción' | t }}</button>
+                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'preguntar'" (click)="tabIA.set('preguntar')">{{ 'Pregúntale' | t }}</button>
               </div>
 
               @switch (tabIA()) {
@@ -140,6 +141,21 @@
                   <ul class="rf__ia-lista">@for (x of ia.analisis?.riesgos ?? []; track x) { <li>{{ x }}</li> } @empty { <li class="text-muted">—</li> }</ul>
                   <h4>{{ 'Preguntas sin respuesta' | t }}</h4>
                   <ul class="rf__ia-lista">@for (x of ia.analisis?.preguntas_abiertas ?? []; track x) { <li>{{ x }}</li> } @empty { <li class="text-muted">—</li> }</ul>
+                }
+                @case ('preguntar') {
+                  <div class="rf__chat">
+                    @for (m of chat(); track $index) {
+                      <p class="rf__chat-msg" [class.rf__chat-msg--yo]="m.rol === 'user'">{{ m.texto }}</p>
+                    } @empty {
+                      <p class="text-muted">{{ 'Pregunta lo que quieras sobre esta reunión, por ejemplo: «¿qué se acordó sobre el hormigón?». Responde solo con lo que se dijo.' | t }}</p>
+                    }
+                    @if (preguntando()) { <p class="text-muted">{{ 'Buscando en la reunión…' | t }}</p> }
+                    @if (errorChat()) { <p class="text-muted" role="alert">{{ errorChat() }}</p> }
+                    <form class="rf__chat-form" (submit)="$event.preventDefault(); preguntar()">
+                      <input type="text" class="sgc-input" name="pregunta" autocomplete="off" maxlength="600" [attr.aria-label]="'Tu pregunta' | t" [placeholder]="'Escribe tu pregunta' | t" [value]="preguntaTexto()" (input)="preguntaTexto.set($any($event.target).value)" />
+                      <button type="submit" class="sgc-btn sgc-btn--primary" [disabled]="preguntando() || preguntaTexto().trim().length < 3">{{ 'Preguntar' | t }}</button>
+                    </form>
+                  </div>
                 }
                 @case ('transcripcion') {
                   @for (seg of ia.transcripcion ?? []; track seg.segundo) {
