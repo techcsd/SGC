@@ -27,6 +27,11 @@
             {{ (aprobando() ? 'Aprobando…' : 'Aprobar y enviar minuta') | t }}
           </button>
         }
+        @if (esOrganizadorOAdmin() && d.reunion.estado === 'acta_aprobada') {
+          <button type="button" class="sgc-btn sgc-btn--secondary" (click)="reenviarMinuta()" [disabled]="aprobando()">
+            {{ (aprobando() ? 'Enviando…' : (d.acta?.enviada_at ? 'Reenviar minuta' : 'Enviar minuta')) | t }}
+          </button>
+        }
         @if (esOrganizadorOAdmin() && d.reunion.estado !== 'cancelada') {
           <button type="button" class="sgc-btn sgc-btn--secondary" (click)="cancelarReunion()" [disabled]="cancelando()">
             {{ (cancelando() ? 'Cancelando…' : 'Cancelar reunión') | t }}
@@ -279,7 +284,7 @@
               @case ('programada') { {{ 'Programada. El acta se arma después de la reunión.' | t }} }
               @case ('en_curso') { {{ 'En curso.' | t }} }
               @case ('acta_borrador') { {{ 'Borrador listo → revisas → apruebas → se envía la minuta y se crean las tareas.' | t }} }
-              @case ('acta_aprobada') { {{ 'Acta aprobada y minuta enviada.' | t }} }
+              @case ('acta_aprobada') { {{ (d.acta?.enviada_at ? 'Acta aprobada y minuta enviada por correo.' : 'Acta aprobada. La minuta todavía no se ha enviado: usa «Enviar minuta».') | t }} }
               @case ('cancelada') { {{ 'Reunión cancelada.' | t }} }
             }
           </p>

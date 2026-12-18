@@ -10096,5 +10096,14 @@
   "Pregunta lo que quieras sobre esta reunión, por ejemplo: «¿qué se acordó sobre el hormigón?». Responde solo con lo que se dijo.": "Ask anything about this meeting, for example: “what was agreed about the concrete?”. It answers only with what was said.",
   "Buscando en la reunión…": "Searching the meeting…",
   "Escribe tu pregunta": "Type your question",
-  "Ver / guardar PDF": "View / save PDF"
+  "Ver / guardar PDF": "View / save PDF",
+  "{n} tarea(s) creada(s). La minuta con el PDF salió por correo a {k} persona(s).": "{n} task(s) created. The minutes with the PDF were emailed to {k} person(s).",
+  "Acta aprobada, pero la minuta no salió": "Minutes approved, but the email did not go out",
+  "Minuta enviada": "Minutes sent",
+  "Salió por correo a {k} persona(s), con el PDF adjunto.": "Emailed to {k} person(s), with the PDF attached.",
+  "No se pudo enviar la minuta": "Could not send the minutes",
+  "Reenviar minuta": "Resend minutes",
+  "Enviar minuta": "Send minutes",
+  "Acta aprobada y minuta enviada por correo.": "Minutes approved and emailed.",
+  "Acta aprobada. La minuta todavía no se ha enviado: usa «Enviar minuta».": "Minutes approved. They have not been sent yet: use “Send minutes”."
 }
