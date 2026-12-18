@@ -32,6 +32,9 @@ export const ORIGENES_SGC = [
   "https://sgc-ashen.vercel.app",
   "https://app.sgcconstructorasd.com",
   "https://app-dev.sgcconstructorasd.com",
+  // EK3 — CSD Chat (PWA aparte, proyecto Vercel propio; misma cuenta y mismo backend que el SGC).
+  "https://chat.sgcconstructorasd.com",
+  "https://chat-dev.sgcconstructorasd.com",
   "http://localhost:4200",
   "https://localhost", // Capacitor Android (csd-app, server.androidScheme default)
   "capacitor://localhost", // Capacitor iOS (csd-app, server.iosScheme default -- aún no construido, preventivo)

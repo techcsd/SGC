@@ -25,7 +25,7 @@ export const VARIANTE_POR_SEGMENTO: Record<string, VarianteCabecera> = {
   direccion: 'gerencia', inventario: 'inventario', compras: 'compras', rrhh: 'rrhh', proyectos: 'proyectos', obra: 'proyectos',
   flota: 'flota', transporte: 'flota', incentivos: 'flota', 'mi-rendimiento': 'flota', 'solicitudes-movimiento': 'flota',
   bitacora: 'bitacora', documentos: 'documentos', legal: 'legal', ingenieria: 'ingenieria', tareas: 'tareas', reuniones: 'reuniones',
-  tecnologia: 'tecnologia', admin: 'sistema', mensajes: 'mensajes', asistente: 'compa', claude: 'compa',
+  tecnologia: 'tecnologia', admin: 'sistema', mensajes: 'mensajes', asistente: 'compa', claude: 'compa', 'mi-agente': 'compa', calendario: 'reuniones',
 };
 
 /** Pantallas de Tecnología que son de desarrollo (Developer: cursor que parpadea). */

@@ -1,0 +1,27 @@
+<section class="mem" aria-labelledby="mem-titulo">
+  <h2 id="mem-titulo">{{ 'Lo que recuerda de ti' | t }}</h2>
+  @if (cargando()) {
+    <p class="mem__vacio">{{ 'Cargando…' | t }}</p>
+  } @else if (fallo()) {
+    <p class="mem__vacio" role="status">
+      {{ 'No pudimos cargar tu memoria ahora.' | t }}
+      <button type="button" class="mem__link" (click)="cargar()">{{ 'Reintentar' | t }}</button>
+    </p>
+  } @else if (items().length === 0) {
+    <p class="mem__vacio">{{ 'Todavía no recuerda nada de ti. Cuando le pidas «recuerda que…», aparece aquí.' | t }}</p>
+  } @else {
+    <ul class="mem__lista">
+      @for (m of items(); track m.id) {
+        <li class="mem__item">
+          <div class="mem__txt">
+            <span class="mem__clave">{{ m.clave }}</span>
+            <span class="mem__valor">{{ m.valor }}</span>
+          </div>
+          <button type="button" class="mem__del" [disabled]="borrando() === m.id" (click)="borrar(m)" [attr.aria-label]="('Borrar de la memoria' | t) + ': ' + m.clave">
+            <app-icon name="trash" [size]="14" />
+          </button>
+        </li>
+      }
+    </ul>
+  }
+</section>

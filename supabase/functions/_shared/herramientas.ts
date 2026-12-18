@@ -54,6 +54,14 @@ export interface ToolDef {
   // Lectura:
   rpc?: string;
   map?: (i: Any) => Record<string, unknown>;
+  // EK-H1 - recorta lo que devuelve el RPC antes de dárselo al modelo (agente_mi_panel trae recordatorios +
+  // entregas + informes; cada tool solo necesita una parte).
+  salida?: (data: Any) => Any;
+  // EK-H1 - "preguntar_a_agente": resuelve la persona por nombre entre usuarios reales activos (o por id) y abre
+  // la solicitud con agente_solicitud_crear. NUNCA inventa la respuesta.
+  preguntarAAgente?: boolean;
+  // EK-H1 - "mi_agenda": llama calendario_mis_eventos; si el calendario aún no está desplegado devuelve un aviso amable.
+  agenda?: boolean;
   // Escritura (v2): se PREPARA, no se ejecuta hasta la confirmación.
   write?: {
     tipo: string;
@@ -77,6 +85,54 @@ export interface ToolDef {
     map: (i: Any, cap: Cap) => Record<string, unknown>;
   };
 }
+
+
+// -- EK-H1 - agente personal (recordatorios, entregables, agenda, preguntas) -------------
+// Zona horaria de la empresa: República Dominicana = UTC-4 todo el año (sin horario de verano).
+const OFFSET_RD = "-04:00";
+
+/** ISO que el modelo arma desde «mañana a las 8». Si viene sin zona horaria se interpreta en hora de RD. */
+export function normalizarCuando(v: unknown): string {
+  const t = String(v ?? "").trim();
+  if (!t) return "";
+  if (/(Z|[+-]\d{2}:?\d{2})$/i.test(t)) return t;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return `${t}T08:00:00${OFFSET_RD}`;
+  return `${t.length === 16 ? `${t}:00` : t}${OFFSET_RD}`;
+}
+
+/** Repetición válida para agente_recordatorio_crear: {tipo:'diaria'|'semanal'|'dias', dias?:number[]}; null si no hay. */
+export function normalizarRepetir(v: unknown): Record<string, unknown> | null {
+  if (!v) return null;
+  if (typeof v === "string") {
+    const t = v.trim().toLowerCase();
+    return t === "diaria" || t === "semanal" ? { tipo: t } : null;
+  }
+  if (typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    const tipo = String(o.tipo ?? "").toLowerCase();
+    if (tipo === "diaria" || tipo === "semanal") return { tipo };
+    if (tipo === "dias" && Array.isArray(o.dias)) return { tipo, dias: o.dias.map(Number).filter((d) => d >= 0 && d <= 7) };
+  }
+  return null;
+}
+
+/** Medianoche (hora RD) de la fecha dada (AAAA-MM-DD) o de hoy si no hay, como instante ISO. */
+export function inicioDiaRD(fecha?: unknown, ahora: Date = new Date()): string {
+  const f = /^\d{4}-\d{2}-\d{2}$/.test(String(fecha ?? ""))
+    ? String(fecha)
+    : new Date(ahora.getTime() - 4 * 3600_000).toISOString().slice(0, 10);
+  return `${f}T00:00:00${OFFSET_RD}`;
+}
+
+/** Rango [desde, hasta) para mi_agenda: desde (opcional) + dias (1 = solo ese día, máx. 31). */
+export function rangoAgenda(i: Any, ahora: Date = new Date()): { p_desde: string; p_hasta: string } {
+  const desde = inicioDiaRD(i?.desde, ahora);
+  const dias = Math.min(Math.max(Math.trunc(Number(i?.dias ?? 1)) || 1, 1), 31);
+  const hasta = new Date(new Date(desde).getTime() + dias * 86400_000).toISOString();
+  return { p_desde: desde, p_hasta: hasta };
+}
+
+const quitarAcentos = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export const TOOLS: ToolDef[] = [
   // ── LECTURA ──────────────────────────────────────────────────────────────
@@ -184,7 +240,7 @@ export const TOOLS: ToolDef[] = [
     // AY C4 — memoria: recuerda una preferencia del usuario entre conversaciones.
     // CR1 §B1: NO se ofrece en MCP — "la memoria de Claude es la suya".
     name: "recordar",
-    description: "Guarda una preferencia o dato operativo del usuario para recordarlo en futuras conversaciones (p. ej. su obra por defecto, formato preferido, a quién suele asignar). Es SOLO del propio usuario. Úsalo cuando el usuario diga 'recuerda que…' o exprese una preferencia estable.",
+    description: "Guarda una PREFERENCIA o dato estable del usuario para futuras conversaciones (p. ej. su obra por defecto, formato preferido, a quién suele asignar). Es SOLO del propio usuario. Úsalo con 'recuerda que prefiero…', 'anota que…', 'ten en cuenta que siempre…'. NO es un recordatorio con hora: si dice 'recuérdame / avísame / acuérdame … a las / mañana / en X', usa 'crear_recordatorio'.",
     modulos: null, canales: ["compa"], memoria: true,
     input_schema: { type: "object", properties: { clave: { type: "string" }, valor: { type: "string" } }, required: ["clave", "valor"] },
   },
@@ -645,6 +701,69 @@ export const TOOLS: ToolDef[] = [
     description: "LLÁMALA PRIMERO cuando no sepas qué herramienta usar o si el usuario pregunta algo de un área que no reconoces. Devuelve, por módulo del SGC, si ESTA persona (con sus permisos reales) puede verlo y qué herramienta(s) usar para eso. Si un módulo sale con puede_ver=false, esa persona de verdad no tiene acceso — no insistas ni inventes datos.",
     modulos: null, canales: ["compa", "mcp"], input_schema: { type: "object", properties: {}, additionalProperties: false },
     rpc: "que_puedo_consultar", map: () => ({}),
+  },
+
+  // -- EK-H1 - agente personal: recordatorios reales, entregables, agenda y preguntas entre agentes --
+  // Identidad estricta: los RPC usan auth.uid() (el cliente va con el JWT de la persona). Sin gate de módulo.
+  {
+    name: "crear_recordatorio",
+    description: "Crea un RECORDATORIO real para el propio usuario: su agente se lo avisará a la hora indicada (notificación). Úsala con 'recuérdame…', 'avísame…', 'acuérdame…' + cuándo (a las 8, mañana, en 2 horas, el lunes). 'cuando' es una fecha-hora ISO 8601 en hora de República Dominicana (UTC-4), p. ej. 2026-12-19T08:00:00-04:00: conviértela desde lo que dijo la persona usando la fecha y hora actual de tu perfil (o llama 'quien_soy' si no la tienes). Si no dijo la hora, pregúntala. 'repetir' es opcional ('diaria' | 'semanal'). No es una preferencia (eso es 'recordar') ni una tarea para otra persona (eso es 'proponer_tarea'). Confirma al usuario el texto y la hora en lenguaje natural.",
+    modulos: null, canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      texto: { type: "string", description: "Qué hay que recordarle, en pocas palabras (p. ej. 'Llamar a Juan')." },
+      cuando: { type: "string", description: "Fecha-hora ISO 8601 en hora RD, p. ej. 2026-12-19T08:00:00-04:00." },
+      repetir: { type: "string", description: "Opcional: 'diaria' o 'semanal'." },
+    }, required: ["texto", "cuando"], additionalProperties: false },
+    rpc: "agente_recordatorio_crear",
+    map: (i) => ({ p_texto: String(i.texto ?? ""), p_cuando: normalizarCuando(i.cuando), p_repetir: normalizarRepetir(i.repetir), p_origen: "usuario" }),
+    salida: (id) => ({ creado: true, id, mensaje: "Recordatorio creado: tu agente te avisará a esa hora." }),
+  },
+  {
+    name: "mis_recordatorios",
+    description: "Los recordatorios PENDIENTES del propio usuario (texto, cuándo, si se repite). Úsala con '¿qué recordatorios tengo?', '¿qué me tienes anotado para avisarme?'.",
+    modulos: null, canales: ["compa", "mcp"], input_schema: { type: "object", properties: {}, additionalProperties: false },
+    rpc: "agente_mi_panel", map: () => ({}),
+    salida: (d) => {
+      const r = d?.recordatorios ?? [];
+      return r.length ? { recordatorios: r } : { recordatorios: [], mensaje: "No tienes recordatorios pendientes." };
+    },
+  },
+  {
+    name: "mis_entregables",
+    description: "Lo que el propio usuario debe ENTREGAR según su rol (informes, bitácoras, reportes periódicos): pendientes, atrasados y los entregados esta semana, con su fecha límite, más los contadores. Úsala con '¿qué tengo pendiente por entregar?', '¿voy atrasado en algo?'. Es solo lectura: no entrega nada por la persona.",
+    modulos: null, canales: ["compa", "mcp"], input_schema: { type: "object", properties: {}, additionalProperties: false },
+    rpc: "agente_mi_panel", map: () => ({}),
+    salida: (d) => ({ contadores: d?.contadores ?? {}, entregas: d?.entregas ?? [] }),
+  },
+  {
+    name: "estado_entregas_equipo",
+    description: "Para quien tiene gente a cargo: por persona del equipo, cuántas entregas tiene pendientes, atrasadas y hechas esta semana, y cuántas preguntas sin responder. Úsala con '¿quién de mi equipo no ha entregado?', '¿cómo va mi equipo?'. Si la persona no tiene equipo a cargo, la herramienta lo dice — no inventes.",
+    modulos: null, canales: ["compa", "mcp"], input_schema: { type: "object", properties: {}, additionalProperties: false },
+    rpc: "agente_mi_equipo", map: () => ({}),
+    salida: (d) => Array.isArray(d) && d.length
+      ? { equipo: d }
+      : { equipo: [], mensaje: "No tienes un equipo a cargo en el sistema, así que no hay entregas de equipo que mostrar." },
+  },
+  {
+    name: "preguntar_a_agente",
+    description: "Le abre una PREGUNTA a otra persona: el agente de esa persona la responderá si puede con lo que sabe, y si no, se la pasará a ella. Úsala con 'pregúntale a María si ya mandó la requisición'. 'persona' es el nombre (la herramienta lo resuelve entre usuarios reales y activos; si hay varios parecidos devuelve los candidatos: pregúntale al usuario cuál) o 'persona_id' si ya lo tienes. IMPORTANTE: esta herramienta SOLO abre la pregunta; NO tiene la respuesta. NUNCA inventes lo que la otra persona contestaría: di que la pregunta quedó abierta y que su agente responderá si puede, o se la hará llegar a ella.",
+    modulos: null, canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      persona: { type: "string", description: "Nombre de la persona a preguntar." },
+      persona_id: { type: "string", description: "Id de usuario, si ya lo resolviste con buscar_usuarios." },
+      pregunta: { type: "string", description: "La pregunta, tal cual quiere hacerla." },
+    }, required: ["pregunta"], additionalProperties: false },
+    preguntarAAgente: true, rpc: "agente_solicitud_crear", map: () => ({}),
+  },
+  {
+    name: "mi_agenda",
+    description: "La agenda del propio usuario: reuniones, eventos de su calendario, citas y recordatorios, ordenados por hora. 'dias' = cuántos días mostrar (1 = solo hoy, por defecto; máx. 31) y 'desde' (AAAA-MM-DD, opcional, por defecto hoy en hora RD). Úsala con '¿qué tengo hoy?', '¿qué tengo esta semana?' (dias=7), '¿qué tengo mañana?' (desde=mañana). Los eventos privados llegan sin detalle.",
+    modulos: null, canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      dias: { type: "integer", description: "Cuántos días mostrar (1-31). Por defecto 1." },
+      desde: { type: "string", description: "Fecha de inicio AAAA-MM-DD (hora RD). Por defecto hoy." },
+    }, additionalProperties: false },
+    agenda: true, rpc: "calendario_mis_eventos", map: (i) => rangoAgenda(i),
   },
 
   // ── CS5 — cobertura del conector: módulos que hoy no tenían herramienta ────
@@ -1538,5 +1657,46 @@ export async function ejecutarHerramientaLectura(supabase: Any, cfg: ToolDef, in
       return { data: null, error: { message: `Falta el parámetro obligatorio '${campo}'.` } };
     }
   }
-  return await supabase.schema("sgc").rpc(cfg.rpc!, cfg.map!(i));
+  if (cfg.preguntarAAgente) return await ejecutarPreguntaAAgente(supabase, i);
+  const r = await supabase.schema("sgc").rpc(cfg.rpc!, cfg.map!(i));
+  if (cfg.agenda && r.error && /could not find the function|pgrst202|does not exist/i.test(r.error.message ?? "")) {
+    // El calendario (otra ronda) aún no está desplegado en este entorno: aviso amable, no un error.
+    return { data: { eventos: [], mensaje: "El calendario aún no está conectado." }, error: null };
+  }
+  if (cfg.agenda && !r.error) {
+    const ev = Array.isArray(r.data) ? r.data : [];
+    return { data: ev.length ? { eventos: ev } : { eventos: [], mensaje: "No tienes nada agendado en ese rango." }, error: null };
+  }
+  if (cfg.salida && !r.error) return { data: cfg.salida(r.data), error: null };
+  return r;
+}
+
+// EK-H1 - resuelve a la persona por nombre entre usuarios reales/activos y abre la solicitud (sin inventar respuesta).
+const NO_RESPUESTA = "Todavía NO hay respuesta: no inventes una.";
+async function ejecutarPreguntaAAgente(supabase: Any, i: Any) {
+  const pregunta = String(i.pregunta ?? "").trim();
+  if (!pregunta) return { data: null, error: { message: "Falta la pregunta." } };
+  let paraId = String(i.persona_id ?? "").trim();
+  let paraNombre = "";
+  if (!paraId) {
+    const nombre = String(i.persona ?? "").trim();
+    if (!nombre) return { data: null, error: { message: "Falta a quién preguntarle (persona)." } };
+    const { data, error } = await supabase.schema("sgc").rpc("buscar_usuarios", { p_term: nombre });
+    if (error) return { data: null, error };
+    const n = quitarAcentos(nombre);
+    const todos = (Array.isArray(data) ? data : []) as Any[];
+    // Si el nombre completo coincide exacto con una sola persona, es esa; si no, todos los parecidos.
+    const exactos = todos.filter((u) => quitarAcentos(String(u.nombre ?? "")) === n);
+    const candidatos = exactos.length === 1 ? exactos : todos;
+    if (candidatos.length === 0) return { data: { abierta: false, mensaje: `No encontré a nadie activo llamado «${nombre}». Pídele al usuario el nombre completo.` }, error: null };
+    if (candidatos.length > 1) {
+      return { data: { abierta: false, ambiguo: true, candidatos: candidatos.slice(0, 8).map((u) => ({ id: u.id, nombre: u.nombre })), mensaje: "Hay varias personas con ese nombre: pregúntale al usuario a cuál se refiere (no elijas tú)." }, error: null };
+    }
+    paraId = String(candidatos[0].id);
+    paraNombre = String(candidatos[0].nombre ?? "");
+  }
+  const r = await supabase.schema("sgc").rpc("agente_solicitud_crear", { p_para: paraId, p_pregunta: pregunta, p_contexto: {} });
+  if (r.error) return r;
+  const quien = paraNombre ? `para ${paraNombre}` : "abierta";
+  return { data: { abierta: true, id: r.data, mensaje: `Pregunta ${quien}. Su agente la responderá si puede; si no, se la pasará a la persona. ${NO_RESPUESTA}` }, error: null };
 }

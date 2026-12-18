@@ -12,6 +12,14 @@ export const adminRoutes: Routes = [
     title: 'Vault — Administración',
   },
   {
+    // EK1 — plantillas de agente por rol: guard de ROL admin (la RLS de escritura es is_admin(); el módulo `admin`
+    // del padre no basta).
+    path: 'agentes-rol',
+    canActivate: [rolAdminGuard],
+    loadComponent: () => import('./agentes-rol/agentes-rol').then((m) => m.AdminAgentesRol),
+    title: 'Agentes por rol — Administración',
+  },
+  {
     path: '',
     redirectTo: 'usuarios',
     pathMatch: 'full',

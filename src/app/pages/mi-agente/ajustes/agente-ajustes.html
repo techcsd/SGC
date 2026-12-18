@@ -1,0 +1,59 @@
+<section class="aj" aria-labelledby="aj-titulo">
+  <div class="aj__head">
+    <h2 id="aj-titulo">{{ 'Ajustes del agente' | t }}</h2>
+    <button type="button" class="aj__x" (click)="cerrar.emit()" [attr.aria-label]="'Cerrar ajustes' | t"><app-icon name="x" [size]="16" /></button>
+  </div>
+
+  <form class="aj__grid" [formGroup]="form" (ngSubmit)="guardar()">
+    <fieldset class="aj__set">
+      <legend>{{ 'Cómo te avisa' | t }}</legend>
+      <label class="aj__chk"><input type="checkbox" formControlName="campana" /> {{ 'Campana de SGC' | t }}</label>
+      <label class="aj__chk"><input type="checkbox" formControlName="push" /> {{ 'Notificación push' | t }}</label>
+      <label class="aj__chk"><input type="checkbox" formControlName="correo" /> {{ 'Correo' | t }}</label>
+      <label class="aj__chk"><input type="checkbox" formControlName="whatsapp" /> {{ 'WhatsApp' | t }}</label>
+    </fieldset>
+
+    <fieldset class="aj__set">
+      <legend>{{ 'Horas de silencio' | t }}</legend>
+      <div class="aj__dos">
+        <div class="sgc-field">
+          <label for="aj-desde">{{ 'Desde' | t }}</label>
+          <input id="aj-desde" type="time" formControlName="desde" />
+        </div>
+        <div class="sgc-field">
+          <label for="aj-hasta">{{ 'Hasta' | t }}</label>
+          <input id="aj-hasta" type="time" formControlName="hasta" />
+        </div>
+      </div>
+      <label class="aj__chk"><input type="checkbox" formControlName="domingo" /> {{ 'No avisarme los domingos' | t }}</label>
+      @if (errorHora()) {
+        <p class="aj__err" role="alert">{{ 'Revisa las horas de silencio.' | t }}</p>
+      }
+    </fieldset>
+
+    <fieldset class="aj__set">
+      <legend>{{ 'Mensajes y eventos' | t }}</legend>
+      <div class="sgc-field">
+        <label for="aj-avisos">{{ 'Avisos de mensajes en' | t }}</label>
+        <select id="aj-avisos" formControlName="avisos">
+          @for (o of avisosOpciones; track o.v) {
+            <option [value]="o.v">{{ o.t | t }}</option>
+          }
+        </select>
+      </div>
+      <div class="sgc-field">
+        <label for="aj-antic">{{ 'Recordarme un evento con' | t }}</label>
+        <select id="aj-antic" formControlName="anticipacion">
+          @for (m of anticipaciones; track m) {
+            <option [ngValue]="m">{{ m }} {{ 'min de anticipación' | t }}</option>
+          }
+        </select>
+      </div>
+    </fieldset>
+
+    <div class="aj__btns">
+      <button type="submit" class="sgc-btn sgc-btn--primary" [disabled]="guardando()">{{ 'Guardar ajustes' | t }}</button>
+      <button type="button" class="sgc-btn sgc-btn--ghost" (click)="cerrar.emit()">{{ 'Cancelar' | t }}</button>
+    </div>
+  </form>
+</section>

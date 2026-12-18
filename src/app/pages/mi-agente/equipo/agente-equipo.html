@@ -1,0 +1,34 @@
+<section class="eq" aria-labelledby="eq-titulo">
+  <h2 id="eq-titulo">{{ 'Mi equipo' | t }}</h2>
+  <p class="eq__lead">{{ 'Cómo va cada persona con lo que le toca entregar (últimos 14 días).' | t }}</p>
+  <div class="eq__scroll">
+    <table class="eq__tabla">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'Persona' | t }}</th>
+          <th scope="col">{{ 'Rol' | t }}</th>
+          <th scope="col">{{ 'Entregadas esta semana' | t }}</th>
+          <th scope="col">{{ 'Pendientes' | t }}</th>
+          <th scope="col">{{ 'Atrasadas' | t }}</th>
+          <th scope="col">{{ 'Preguntas sin respuesta' | t }}</th>
+        </tr>
+      </thead>
+      <tbody appStagger>
+        @for (f of filas(); track f.usuario_id) {
+          <tr>
+            <th scope="row">{{ f.nombre }}</th>
+            <td>{{ f.roles || '—' }}</td>
+            <td>{{ f.entregadas_semana }}</td>
+            <td>{{ f.pendientes }}</td>
+            <td>
+              @if (f.atrasadas > 0) { <app-badge variant="danger">{{ f.atrasadas }}</app-badge> } @else { 0 }
+            </td>
+            <td>
+              @if (f.preguntas_sin_respuesta > 0) { <app-badge variant="warning">{{ f.preguntas_sin_respuesta }}</app-badge> } @else { 0 }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

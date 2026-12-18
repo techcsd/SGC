@@ -618,8 +618,8 @@
     },
     {
       "pantalla": "dashboard",
-      "total": 75,
-      "cubiertos": 75,
+      "total": 76,
+      "cubiertos": 76,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -968,8 +968,8 @@
     },
     {
       "pantalla": "instalar-app",
-      "total": 6,
-      "cubiertos": 6,
+      "total": 13,
+      "cubiertos": 13,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1348,8 +1348,8 @@
     },
     {
       "pantalla": "mensajes",
-      "total": 34,
-      "cubiertos": 34,
+      "total": 38,
+      "cubiertos": 38,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -2094,6 +2094,76 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
+      "faltantes": []
+    },
+    {
+      "pantalla": "admin/agentes-rol",
+      "total": 39,
+      "cubiertos": 39,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "calendario",
+      "total": 21,
+      "cubiertos": 21,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente/ajustes",
+      "total": 18,
+      "cubiertos": 18,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente/equipo",
+      "total": 8,
+      "cubiertos": 8,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente/memoria",
+      "total": 7,
+      "cubiertos": 7,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente",
+      "total": 56,
+      "cubiertos": 56,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente/reportes",
+      "total": 11,
+      "cubiertos": 11,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
       "faltantes": []
     }
   ]

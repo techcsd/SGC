@@ -182,6 +182,11 @@ verify_jwt = false
 [functions.agente-pendientes]
 verify_jwt = false
 
+# EK2 -- agente-personal: motor (pg_cron cada 5 min) y chat (trigger sobre sgc.mensajes), ambos con
+# x-sync-secret validado dentro de la edge. El modo pdf_url valida el JWT del usuario en el código.
+[functions.agente-personal]
+verify_jwt = false
+
 # EA3 -- Agente Ingeniero: cola (cron 15 min + barrido mar/vie 6am RD) y despacho
 # (repository_dispatch a GitHub). Ambos x-sync-secret desde pg_cron, nunca un JWT.
 [functions.agente-ingeniero-cola]
@@ -258,4 +263,8 @@ verify_jwt = false
 
 # EK1 — reunion-procesar: el cron (reintentar / purgar audio) manda x-sync-secret, no JWT; con JWT la propia función valida al usuario (auth.getUser).
 [functions.reunion-procesar]
+verify_jwt = false
+[functions.calendario-webhook]
+verify_jwt = false
+[functions.calendario-sync]
 verify_jwt = false

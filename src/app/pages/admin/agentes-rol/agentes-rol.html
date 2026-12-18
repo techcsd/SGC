@@ -1,0 +1,205 @@
+<div class="page-header">
+  <div class="page-header__left">
+    <h1 class="page-title">{{ 'Agentes por rol' | t }}</h1>
+  </div>
+</div>
+<p class="ar__lead">
+  {{ 'Cada rol tiene una plantilla; cada persona recibe su propio agente con esa plantilla. Aquí ves y ajustas la configuración; nunca los recordatorios ni las conversaciones de nadie.' | t }}
+</p>
+
+@if (cargando()) {
+  <app-skeleton variant="cards" />
+} @else if (loadError()) {
+  <app-error-state [error]="loadError()" pantalla="los agentes por rol" (retry)="cargar()" />
+} @else {
+  <div class="ar">
+    <!-- Roles -->
+    <nav class="ar__roles" [attr.aria-label]="'Roles' | t">
+      @for (r of roles(); track r.id) {
+        <button type="button" class="ar__rol" [class.ar__rol--on]="r.id === rolId()" [attr.aria-current]="r.id === rolId() ? 'true' : null" (click)="elegirRol(r.id)">
+          <span class="ar__rol-n">
+            {{ r.nombre }}
+            @if (r.plantilla?.semilla_ek) { <span class="ar__prop">{{ 'Propuesta' | t }}</span> }
+          </span>
+          <span class="ar__rol-c" [attr.aria-label]="r.personas + ' ' + ('personas' | t)">{{ r.personas }}</span>
+        </button>
+      }
+    </nav>
+
+    <div class="ar__main">
+      @if (rol(); as r) {
+        @if (!plantilla()) {
+          <p class="ar__vacio" role="status">{{ 'Este rol todavía no tiene plantilla de agente.' | t }}</p>
+        } @else {
+          @if (plantilla()?.semilla_ek) {
+            <div class="ar__aviso" role="status">
+              <span>{{ 'Esta plantilla es una propuesta. Revísala y confírmala para que deje de marcarse así.' | t }}</span>
+              <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="ocupado()" (click)="confirmarPlantilla()">{{ 'Confirmar plantilla' | t }}</button>
+            </div>
+          }
+
+          <!-- Entregables -->
+          <section class="ar__card" aria-labelledby="ar-ent">
+            <div class="ar__card-head">
+              <h2 id="ar-ent">{{ 'Entregables que el agente vigila' | t }}</h2>
+              <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="nuevoEntregable()">
+                <app-icon name="plus" [size]="14" /> {{ 'Agregar entregable' | t }}
+              </button>
+            </div>
+
+            @if (editando()) {
+              <form class="ar__form" [formGroup]="form" (ngSubmit)="guardarEntregable()">
+                <div class="sgc-field ar__f-wide">
+                  <label for="ent-nombre">{{ 'Nombre' | t }} <span class="required">*</span></label>
+                  <input id="ent-nombre" type="text" maxlength="120" formControlName="nombre" />
+                </div>
+                <div class="sgc-field">
+                  <label for="ent-frec">{{ 'Cada cuánto' | t }}</label>
+                  <select id="ent-frec" formControlName="frecuencia">
+                    @for (f of frecuencias; track f) {
+                      <option [value]="f">{{ frecuenciaTexto(f) | t }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="sgc-field">
+                  <label for="ent-hora">{{ 'Hora límite' | t }}</label>
+                  <input id="ent-hora" type="time" formControlName="hora_limite" />
+                </div>
+                @if (form.controls.frecuencia.value === 'diaria' || form.controls.frecuencia.value === 'semanal') {
+                  <fieldset class="ar__dias ar__f-wide">
+                    <legend>{{ 'Días' | t }}</legend>
+                    @for (d of diasOpciones; track d) {
+                      <label class="ar__dia">
+                        <input type="checkbox" [checked]="form.controls.dias.value.includes(d)" (change)="alternarDia(d)" />
+                        {{ diaCorto[d] | t }}
+                      </label>
+                    }
+                  </fieldset>
+                } @else if (form.controls.frecuencia.value === 'mensual') {
+                  <div class="sgc-field">
+                    <label for="ent-diames">{{ 'Día del mes' | t }}</label>
+                    <input id="ent-diames" type="number" min="1" max="31" formControlName="diaMes" />
+                  </div>
+                }
+                <div class="sgc-field ar__f-wide">
+                  <label for="ent-det">{{ 'Cómo sabe que se entregó' | t }}</label>
+                  <select id="ent-det" formControlName="detector">
+                    @for (d of detectores; track d) {
+                      <option [value]="d">{{ detectorLabel[d] | t }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="sgc-field ar__f-wide">
+                  <label for="ent-espera">{{ 'Quién lo espera' | t }}</label>
+                  <select id="ent-espera" formControlName="espera_rol_id">
+                    <option [ngValue]="null">{{ 'Nadie en particular' | t }}</option>
+                    @for (o of roles(); track o.id) {
+                      <option [ngValue]="o.id">{{ o.nombre }}</option>
+                    }
+                  </select>
+                </div>
+                @if (errorForm()) { <p class="ar__err ar__f-wide" role="alert">{{ errorForm() | t }}</p> }
+                <div class="ar__btns ar__f-wide">
+                  <button type="submit" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado()">{{ 'Guardar' | t }}</button>
+                  <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="editando.set(null)">{{ 'Cancelar' | t }}</button>
+                </div>
+              </form>
+            }
+
+            @if (cargandoEntregables()) {
+              <app-skeleton variant="table" [rows]="3" />
+            } @else if (entregables().length === 0) {
+              <p class="ar__vacio">{{ 'Este rol no tiene entregables. El agente solo recordará y avisará.' | t }}</p>
+            } @else {
+              <div class="ar__scroll">
+                <table class="ar__tabla">
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ 'Entregable' | t }}</th>
+                      <th scope="col">{{ 'Cada cuánto' | t }}</th>
+                      <th scope="col">{{ 'Cómo sabe que se entregó' | t }}</th>
+                      <th scope="col">{{ 'Quién lo espera' | t }}</th>
+                      <th scope="col">{{ 'Hora límite' | t }}</th>
+                      <th scope="col"><span class="ar__sr">{{ 'Acciones' | t }}</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (e of entregables(); track e.id) {
+                      <tr [class.ar__off]="!e.activo">
+                        <th scope="row">
+                          {{ e.nombre }}
+                          @if (e.semilla_ek) { <span class="ar__prop">{{ 'Propuesta' | t }}</span> }
+                          @if (!e.activo) { <span class="ar__tag">{{ 'Inactivo' | t }}</span> }
+                        </th>
+                        <td>{{ cadaCuanto(e) }}</td>
+                        <td>{{ detectorLabel[e.detector] | t }}</td>
+                        <td>{{ e.espera_rol_id ? nombreRol(e.espera_rol_id) : '—' }}</td>
+                        <td>{{ horaCorta(e.hora_limite) }}</td>
+                        <td class="ar__acc">
+                          @if (e.semilla_ek) {
+                            <button type="button" class="ar__chip" [disabled]="ocupado()" (click)="confirmarEntregable(e)">{{ 'Confirmar' | t }}</button>
+                          }
+                          <button type="button" class="ar__chip" [disabled]="ocupado()" (click)="editarEntregable(e)">{{ 'Editar' | t }}</button>
+                          <button type="button" class="ar__chip" [disabled]="ocupado()" (click)="alternarActivo(e)">{{ (e.activo ? 'Desactivar' : 'Activar') | t }}</button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+
+          <div class="ar__dos">
+            <!-- Reportes + costo -->
+            <section class="ar__card" aria-labelledby="ar-rep">
+              <h2 id="ar-rep">{{ 'Reportes programados' | t }}</h2>
+              @if (plantilla()!.reportes.length === 0) {
+                <p class="ar__vacio">{{ 'Sin reportes programados.' | t }}</p>
+              }
+              <ul class="ar__ul">
+                @for (rep of plantilla()!.reportes; track rep.tipo) {
+                  <li>{{ tipoLabel[rep.tipo] | t }} · {{ reporteDias(rep.dias) }} · {{ horaCorta(rep.hora) }}</li>
+                }
+              </ul>
+              <label class="ar__chk"><input type="checkbox" [formControl]="puedeHora" /> {{ 'La persona puede cambiar la hora' | t }}</label>
+
+              <div class="sgc-field">
+                <label for="ar-tope">{{ 'Tope de costo de IA por persona y día (US$)' | t }}</label>
+                <input id="ar-tope" type="number" min="0" max="100" step="0.05" [formControl]="tope" />
+                <small class="ar__nota">{{ 'Si se pasa, el agente sigue con recordatorios simples, sin IA.' | t }}</small>
+              </div>
+              <div class="ar__btns">
+                <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado() || tope.invalid" (click)="guardarPlantilla()">{{ 'Guardar' | t }}</button>
+              </div>
+
+              <div class="ar__costo">
+                <span>{{ 'Costo de IA este mes en este rol' | t }}</span>
+                <strong>{{ usd(costoRol()) }}</strong>
+              </div>
+            </section>
+
+            <!-- Autonomía (solo lectura) -->
+            <section class="ar__card" aria-labelledby="ar-aut">
+              <h2 id="ar-aut">{{ 'Lo que hace solo' | t }}</h2>
+              <p class="ar__nota">{{ 'La autonomía la define el sistema; no se cambia desde aquí.' | t }}</p>
+              @for (g of autonomiaGrupos; track g.clave) {
+                <div class="ar__aut">
+                  <app-badge [variant]="g.variante">{{ g.marca | t }}</app-badge>
+                  <div>
+                    <div class="ar__aut-t">{{ g.titulo | t }}</div>
+                    <div class="ar__aut-l">
+                      @for (a of plantilla()!.autonomia[g.clave]; track a; let last = $last) {
+                        <span>{{ autonomiaEtiqueta(a) | t }}{{ last ? '' : ' · ' }}</span>
+                      }
+                    </div>
+                  </div>
+                </div>
+              }
+            </section>
+          </div>
+        }
+      }
+    </div>
+  </div>
+}

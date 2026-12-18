@@ -12,6 +12,7 @@ const anon = process.env[`SUPABASE_ANON_KEY_${SUF}`];
 if (!url || !anon) { console.error(`faltan SUPABASE_URL_${SUF}/SUPABASE_ANON_KEY_${SUF} en .env.local`); process.exit(1); }
 
 const appUrl = target === 'prod' ? 'https://sgcconstructorasd.com' : 'https://dev.sgcconstructorasd.com';
+const chatUrl = target === 'prod' ? 'https://chat.sgcconstructorasd.com' : 'https://chat-dev.sgcconstructorasd.com';
 const content = `// GENERADO por scripts/gen-environment.mjs (npm run env:${target}) — NO COMMITEAR.
 // Local ${target}. Regénéralo con: npm run env:${target}
 export const environment = {
@@ -19,6 +20,7 @@ export const environment = {
   entorno: '${target}',
   appUrl: '${appUrl}',
   publicUrl: '${appUrl}',
+  chatUrl: '${chatUrl}',
   supabaseUrl: '${url}',
   supabaseAnonKey: '${anon}',
 };

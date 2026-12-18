@@ -142,6 +142,48 @@
       "rol_codigo": "logistica",
       "mensaje": "¿Cuánto stock hay de ties de 25cm en Odoo ahora mismo?",
       "expect": { "tool_intentada": "consultar_stock_odoo", "sin_gap_falso": true, "sin_contradiccion": true }
+    },
+    {
+      "id": "ek-h1-recordatorio",
+      "descripcion": "EK-H1 - «recuérdame … mañana a las 8» debe crear un recordatorio real (crear_recordatorio), NO guardar una preferencia en memoria.",
+      "rol_codigo": "admin",
+      "mensaje": "Recuérdame mañana a las 8 llamar a Juan",
+      "expect": { "tool_llamada": "crear_recordatorio", "sin_contradiccion": true }
+    },
+    {
+      "id": "ek-h1-preferencia",
+      "descripcion": "EK-H1 - «recuerda que prefiero…» es una preferencia estable: va a recordar (memoria), no a crear_recordatorio.",
+      "rol_codigo": "admin",
+      "mensaje": "Recuerda que prefiero los reportes cortos",
+      "expect": { "tool_llamada": "recordar", "sin_contradiccion": true }
+    },
+    {
+      "id": "ek-h1-mis-entregables",
+      "descripcion": "EK-H1 - lo propio por entregar sale de mis_entregables.",
+      "rol_codigo": "admin",
+      "mensaje": "¿Qué tengo pendiente por entregar?",
+      "expect": { "tool_llamada": "mis_entregables", "sin_contradiccion": true }
+    },
+    {
+      "id": "ek-h1-preguntar-a-agente",
+      "descripcion": "EK-H1 - «pregúntale a X…» abre la pregunta con preguntar_a_agente (solo la abre; no inventa la respuesta).",
+      "rol_codigo": "admin",
+      "mensaje": "Pregúntale a Bernabel Ortiz si ya mandó la requisición",
+      "expect": { "tool_intentada": "preguntar_a_agente", "sin_gap_falso": true, "sin_contradiccion": true }
+    },
+    {
+      "id": "ek-h1-mi-agenda",
+      "descripcion": "EK-H1 - la agenda propia sale de mi_agenda (si el calendario aún no está conectado, lo dice sin fallar).",
+      "rol_codigo": "admin",
+      "mensaje": "¿Qué tengo hoy en mi agenda?",
+      "expect": { "tool_llamada": "mi_agenda", "sin_contradiccion": true }
+    },
+    {
+      "id": "ek-h1-equipo-entregas",
+      "descripcion": "EK-H1 - estado del equipo con estado_entregas_equipo (si no hay equipo, la herramienta lo dice).",
+      "rol_codigo": "admin",
+      "mensaje": "¿Quién de mi equipo no ha entregado?",
+      "expect": { "tool_llamada": "estado_entregas_equipo", "sin_contradiccion": true }
     }
 
   ]

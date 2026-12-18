@@ -22,6 +22,11 @@
       <input type="search" placeholder="{{ 'Buscar conversación…' | t }}" [value]="searchQuery()" (input)="onBuscarConv($any($event.target).value)" aria-label="{{ 'Buscar conversación' | t }}" />
     </div>
 
+    <!-- EK1/F6.3 — CSD Chat: la app aparte con este mismo chat -->
+    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm conv-list__chat" (click)="abrirCsdChat()">
+      <app-icon name="external-link" [size]="14" /> {{ 'Abrir CSD Chat' | t }}
+    </button>
+
     @if (loading()) {
       <app-skeleton variant="list" />
     } @else if (conversacionesFiltradas().length === 0) {
@@ -31,12 +36,16 @@
         @for (c of conversacionesPaginadas(); track c.id) {
           <li>
             <button type="button" class="conv-item" [class.conv-item--active]="c.id === selectedId()" (click)="selectConversacion(c)">
-              <span class="conv-item__avatar" [class.conv-item__avatar--group]="c.tipo === 'grupo'">
-                {{ iniciales(c.tituloMostrado ?? '?') }}
-              </span>
+              @if (esConvAgente(c)) {
+                <span class="conv-item__avatar conv-item__avatar--agente" aria-hidden="true"><app-icon name="bot" [size]="20" /></span>
+              } @else {
+                <span class="conv-item__avatar" [class.conv-item__avatar--group]="c.tipo === 'grupo'">
+                  {{ iniciales(c.tituloMostrado ?? '?') }}
+                </span>
+              }
               <span class="conv-item__body">
                 <span class="conv-item__top">
-                  <span class="conv-item__title">{{ c.tituloMostrado }}</span>
+                  <span class="conv-item__title">{{ esConvAgente(c) ? ('Mi agente' | t) : c.tituloMostrado }}</span>
                   @if (c.ultimoMensaje) {
                     <span class="conv-item__time">{{ c.ultimoMensaje.created_at | fecha:'dd/MM HH:mm' }}</span>
                   }
@@ -86,6 +95,15 @@
             <span class="thread__sub">{{ selectedConv()!.participantes?.length }} {{ 'participantes · ver info' | t }}</span>
           </div>
         </button>
+      } @else if (esConvAgente(selectedConv())) {
+        <!-- EK1 — «Mi agente»: conversación privada con tu agente personal -->
+        <div class="thread__header">
+          <span class="thread__avatar thread__avatar--agente" aria-hidden="true"><app-icon name="bot" [size]="22" /></span>
+          <div class="thread__titles">
+            <span class="thread__title">{{ 'Mi agente' | t }}</span>
+            <span class="thread__sub">{{ 'Solo tú ves esta conversación. Nada se crea sin tu OK.' | t }}</span>
+          </div>
+        </div>
       } @else {
         <div class="thread__header">
           <span class="thread__avatar">{{ iniciales(selectedConv()!.tituloMostrado ?? '?') }}</span>
@@ -141,8 +159,10 @@
                 </div>
               </div>
             } @else {
-            <div class="msg" [class.msg--mine]="esMio(m)">
-              @if (!esMio(m) && selectedConv()!.tipo === 'grupo') {
+            <div class="msg" [class.msg--mine]="esMio(m)" [class.msg--agente]="esAgente(m)">
+              @if (esAgente(m)) {
+                <span class="msg__autor msg__autor--agente"><app-icon name="bot" [size]="13" /> {{ 'Mi agente' | t }}</span>
+              } @else if (!esMio(m) && selectedConv()!.tipo === 'grupo') {
                 <span class="msg__autor">{{ autorNombre(m) }}</span>
               }
               <div class="msg__bubble">

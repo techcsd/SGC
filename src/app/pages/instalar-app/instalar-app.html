@@ -18,4 +18,26 @@
     </div>
     <p class="ins__nota">{{ 'En el teléfono: abre el enlace y elige «Agregar a la pantalla de inicio».' | t }}</p>
   </section>
+
+  <!-- F6.3 — CSD Chat: la app aparte (mismo chat del SGC y de CSD App) -->
+  <section class="ins__card" aria-labelledby="ins-chat">
+    <h2 id="ins-chat">{{ 'Instalar CSD Chat' | t }}</h2>
+    <p>{{ 'Es el mismo chat del SGC y de CSD App, en una app aparte con su propio ícono y avisos aunque esté cerrada.' | t }}</p>
+
+    <div class="ins__item">
+      @if (chatApk(); as apk) {
+        <a class="ins__btn" [href]="apk.url" download>{{ 'Android: descargar el APK de CSD Chat' | t }}@if (apk.versionName) { ({{ apk.versionName }}) }</a>
+      } @else {
+        <p class="ins__nota">{{ 'Android: el APK de CSD Chat aún no está publicado.' | t }}</p>
+      }
+    </div>
+
+    <div class="ins__item">
+      <a class="ins__btn ins__btn--sec" [href]="chatUrl" target="_blank" rel="noopener">{{ 'Abrir CSD Chat en el navegador' | t }}</a>
+    </div>
+    <ul class="ins__pasos">
+      <li>{{ 'iPhone: ábrelo en Safari, toca Compartir y elige «Agregar a inicio».' | t }}</li>
+      <li>{{ 'PC (Chrome o Edge): abre el enlace y elige «Instalar» en la barra de direcciones, o Menú › «Agregar a inicio».' | t }}</li>
+    </ul>
+  </section>
 </main>

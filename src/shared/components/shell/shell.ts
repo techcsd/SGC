@@ -531,6 +531,18 @@ export class Shell implements OnInit {
       badgeKey: 'mensajes',
     },
     {
+      // EK1 — «Mi agente»: agente personal por rol. Sin gate de módulo (todo usuario autenticado).
+      label: 'Mi agente',
+      icon: 'agente',
+      route: '/mi-agente',
+    },
+    {
+      // EK2 — Calendario unificado: sin gate de módulo, visible para todo usuario autenticado.
+      label: 'Calendario',
+      icon: 'calendario',
+      route: '/calendario',
+    },
+    {
       // Personal + shared notes — no module gate, visible to everyone.
       label: 'Notas',
       icon: 'notas',
@@ -602,6 +614,8 @@ export class Shell implements OnInit {
       // oculto del menú a quien no sea admin aunque alguna vez tuviera el módulo.
       { label: 'Vault', route: '/admin/vault', soloAdmin: true },
       { label: 'Claude', route: '/admin/claude' },
+      // EK1 — plantillas de agente por rol (solo admin: la RLS de escritura es is_admin()).
+      { label: 'Agentes por rol', route: '/admin/agentes-rol', soloAdmin: true },
       { label: 'Animaciones', route: '/admin/animaciones' },
       { label: 'Comentarios y Reportes', route: '/admin/reportes' },
       // F6c (ronda DF) — "Pulso del sistema" se movió a Developer (DG1), junto con

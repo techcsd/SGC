@@ -627,6 +627,27 @@
     },
     "verificar": {
       "enforce": true
+    },
+    "admin/agentes-rol": {
+      "enforce": false
+    },
+    "calendario": {
+      "enforce": false
+    },
+    "mi-agente/ajustes": {
+      "enforce": false
+    },
+    "mi-agente/equipo": {
+      "enforce": false
+    },
+    "mi-agente/memoria": {
+      "enforce": false
+    },
+    "mi-agente": {
+      "enforce": false
+    },
+    "mi-agente/reportes": {
+      "enforce": false
     }
   }
 }
