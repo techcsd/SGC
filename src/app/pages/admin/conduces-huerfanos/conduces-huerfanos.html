@@ -6,7 +6,7 @@
 </div>
 
 <p class="ch-intro">
-  {{ 'Conduces que se quedaron en "despachado" sin que nadie confirmara la entrega. Puede ser que el chofer entregó y su teléfono nunca pudo avisarle al servidor, o que quedó un duplicado de un reintento. Esta lista es de solo lectura; «Anular» pide un motivo y queda registrado.' | t }}
+  {{ 'Conduces que se quedaron en "despachado" sin que nadie confirmara la entrega. Puede ser que el chofer entregó y su teléfono nunca pudo avisarle al servidor, o que quedó un duplicado de un reintento. «Anular» es para duplicados o errores (repone el stock); «Cerrar como realizados» es para conduces que sí se entregaron en su momento (no toca el stock). Ambos piden motivo y quedan registrados.' | t }}
 </p>
 
 <div class="ch-filtros">
@@ -18,6 +18,19 @@
   }
 </div>
 
+@if (cerrables().length) {
+  <div class="ch-filtros">
+    <label class="ch-sel-todos">
+      <input type="checkbox" [checked]="todosSel()" (change)="toggleTodos()" />
+      {{ 'Seleccionar todos' | t }}
+    </label>
+    <button type="button" class="sgc-btn sgc-btn--sm sgc-btn--primary"
+            [disabled]="!seleccion().size || cerrando()" (click)="cerrarSeleccion()">
+      <app-icon name="check" [size]="14" /> {{ 'Cerrar como realizados' | t }} ({{ seleccion().size }})
+    </button>
+  </div>
+}
+
 @if (loading()) {
   <app-skeleton variant="list" [rows]="4" />
 } @else if (!filas().length) {
@@ -28,6 +41,10 @@
       <div class="ch-card">
         <div class="ch-card__head">
           <div>
+            @if (f.estado === 'despachado') {
+              <input type="checkbox" [checked]="seleccion().has(f.id)" (change)="toggle(f.id)"
+                     [attr.aria-label]="('Seleccionar' | t) + ' ' + f.codigo" />
+            }
             <h3 class="ch-card__codigo">{{ f.codigo }}</h3>
             <div class="ch-card__meta">
               <span>{{ 'Creado:' | t }} {{ f.created_at | fecha: 'dd/MM/yyyy HH:mm' }}</span>

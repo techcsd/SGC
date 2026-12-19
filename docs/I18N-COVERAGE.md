@@ -3,13 +3,14 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11323/11325 literales de 209 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11487/11489 literales de 216 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
 | inventario/revision-odoo | scope | 19 | 18 | 1 | 95% |
 | tecnologia/odoo-conciliacion | scope | 59 | 58 | 1 | 98% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
+| admin/agentes-rol | scope | 39 | 39 | 0 | 100% |
 | admin/almacenes-duplicados | enforce | 15 | 15 | 0 | 100% |
 | admin/animaciones | enforce | 33 | 33 | 0 | 100% |
 | admin/app-versiones | enforce | 131 | 131 | 0 | 100% |
@@ -17,7 +18,7 @@
 | admin/bitacora-catalogos | enforce | 7 | 7 | 0 | 100% |
 | admin/claude | enforce | 27 | 27 | 0 | 100% |
 | admin/compa-conversaciones | enforce | 25 | 25 | 0 | 100% |
-| admin/conduces-huerfanos | enforce | 15 | 15 | 0 | 100% |
+| admin/conduces-huerfanos | enforce | 19 | 19 | 0 | 100% |
 | admin/empresa | enforce | 42 | 42 | 0 | 100% |
 | admin/escaneos-qr | scope | 8 | 8 | 0 | 100% |
 | admin/historial-versiones | enforce | 23 | 23 | 0 | 100% |
@@ -54,6 +55,7 @@
 | bitacora/solicitudes-compra | enforce | 26 | 26 | 0 | 100% |
 | bitacora/solicitudes-material | enforce | 75 | 75 | 0 | 100% |
 | borrador-claude | enforce | 25 | 25 | 0 | 100% |
+| calendario | scope | 21 | 21 | 0 | 100% |
 | claude | enforce | 142 | 142 | 0 | 100% |
 | compras/gastos | enforce | 26 | 26 | 0 | 100% |
 | compras/ordenes | enforce | 115 | 115 | 0 | 100% |
@@ -142,6 +144,11 @@
 | legal/firmas-pendientes | enforce | 11 | 11 | 0 | 100% |
 | mensajes/grupo-info | enforce | 29 | 29 | 0 | 100% |
 | mensajes | enforce | 38 | 38 | 0 | 100% |
+| mi-agente/ajustes | scope | 18 | 18 | 0 | 100% |
+| mi-agente/equipo | scope | 8 | 8 | 0 | 100% |
+| mi-agente/memoria | scope | 7 | 7 | 0 | 100% |
+| mi-agente | scope | 56 | 56 | 0 | 100% |
+| mi-agente/reportes | scope | 11 | 11 | 0 | 100% |
 | mi-rendimiento | enforce | 12 | 12 | 0 | 100% |
 | mis-choferes | enforce | 9 | 9 | 0 | 100% |
 | notas/editor | enforce | 32 | 32 | 0 | 100% |
@@ -216,10 +223,3 @@
 | tecnologia/whatsapp | enforce | 202 | 202 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
-| admin/agentes-rol | - | 39 | 39 | 0 | 100% |
-| calendario | - | 21 | 21 | 0 | 100% |
-| mi-agente/ajustes | - | 18 | 18 | 0 | 100% |
-| mi-agente/equipo | - | 8 | 8 | 0 | 100% |
-| mi-agente/memoria | - | 7 | 7 | 0 | 100% |
-| mi-agente | - | 56 | 56 | 0 | 100% |
-| mi-agente/reportes | - | 11 | 11 | 0 | 100% |

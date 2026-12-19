@@ -10,6 +10,9 @@
     "admin/adopcion": {
       "enforce": false
     },
+    "admin/agentes-rol": {
+      "enforce": false
+    },
     "admin/almacenes-duplicados": {
       "enforce": true
     },
@@ -141,6 +144,9 @@
     },
     "borrador-claude": {
       "enforce": true
+    },
+    "calendario": {
+      "enforce": false
     },
     "claude": {
       "enforce": true
@@ -406,6 +412,21 @@
     "mensajes": {
       "enforce": true
     },
+    "mi-agente/ajustes": {
+      "enforce": false
+    },
+    "mi-agente/equipo": {
+      "enforce": false
+    },
+    "mi-agente/memoria": {
+      "enforce": false
+    },
+    "mi-agente": {
+      "enforce": false
+    },
+    "mi-agente/reportes": {
+      "enforce": false
+    },
     "mi-rendimiento": {
       "enforce": true
     },
@@ -627,27 +648,6 @@
     },
     "verificar": {
       "enforce": true
-    },
-    "admin/agentes-rol": {
-      "enforce": false
-    },
-    "calendario": {
-      "enforce": false
-    },
-    "mi-agente/ajustes": {
-      "enforce": false
-    },
-    "mi-agente/equipo": {
-      "enforce": false
-    },
-    "mi-agente/memoria": {
-      "enforce": false
-    },
-    "mi-agente": {
-      "enforce": false
-    },
-    "mi-agente/reportes": {
-      "enforce": false
     }
   }
 }
