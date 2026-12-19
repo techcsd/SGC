@@ -37,6 +37,16 @@
       "faltantes": []
     },
     {
+      "pantalla": "admin/agentes-rol",
+      "total": 39,
+      "cubiertos": 39,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
       "pantalla": "admin/almacenes-duplicados",
       "total": 15,
       "cubiertos": 15,
@@ -108,8 +118,8 @@
     },
     {
       "pantalla": "admin/conduces-huerfanos",
-      "total": 15,
-      "cubiertos": 15,
+      "total": 19,
+      "cubiertos": 19,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -474,6 +484,16 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
+      "faltantes": []
+    },
+    {
+      "pantalla": "calendario",
+      "total": 21,
+      "cubiertos": 21,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
       "faltantes": []
     },
     {
@@ -1357,6 +1377,56 @@
       "faltantes": []
     },
     {
+      "pantalla": "mi-agente/ajustes",
+      "total": 18,
+      "cubiertos": 18,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente/equipo",
+      "total": 8,
+      "cubiertos": 8,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente/memoria",
+      "total": 7,
+      "cubiertos": 7,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente",
+      "total": 56,
+      "cubiertos": 56,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mi-agente/reportes",
+      "total": 11,
+      "cubiertos": 11,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
       "pantalla": "mi-rendimiento",
       "total": 12,
       "cubiertos": 12,
@@ -2094,76 +2164,6 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
-      "faltantes": []
-    },
-    {
-      "pantalla": "admin/agentes-rol",
-      "total": 39,
-      "cubiertos": 39,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
-      "faltantes": []
-    },
-    {
-      "pantalla": "calendario",
-      "total": 21,
-      "cubiertos": 21,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
-      "faltantes": []
-    },
-    {
-      "pantalla": "mi-agente/ajustes",
-      "total": 18,
-      "cubiertos": 18,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
-      "faltantes": []
-    },
-    {
-      "pantalla": "mi-agente/equipo",
-      "total": 8,
-      "cubiertos": 8,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
-      "faltantes": []
-    },
-    {
-      "pantalla": "mi-agente/memoria",
-      "total": 7,
-      "cubiertos": 7,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
-      "faltantes": []
-    },
-    {
-      "pantalla": "mi-agente",
-      "total": 56,
-      "cubiertos": 56,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
-      "faltantes": []
-    },
-    {
-      "pantalla": "mi-agente/reportes",
-      "total": 11,
-      "cubiertos": 11,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
       "faltantes": []
     }
   ]

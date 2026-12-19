@@ -10318,5 +10318,9 @@
   "iPhone: ábrelo en Safari, toca Compartir y elige «Agregar a inicio».": "iPhone: open it in Safari, tap Share and choose \"Add to Home Screen\".",
   "PC (Chrome o Edge): abre el enlace y elige «Instalar» en la barra de direcciones, o Menú › «Agregar a inicio».": "PC (Chrome or Edge): open the link and choose \"Install\" in the address bar, or Menu › \"Add to home\".",
   "Abrir CSD Chat": "Open CSD Chat",
-  "Solo tú ves esta conversación. Nada se crea sin tu OK.": "Only you see this conversation. Nothing is created without your OK."
+  "Solo tú ves esta conversación. Nada se crea sin tu OK.": "Only you see this conversation. Nothing is created without your OK.",
+  "Conduces que se quedaron en \"despachado\" sin que nadie confirmara la entrega. Puede ser que el chofer entregó y su teléfono nunca pudo avisarle al servidor, o que quedó un duplicado de un reintento. «Anular» es para duplicados o errores (repone el stock); «Cerrar como realizados» es para conduces que sí se entregaron en su momento (no toca el stock). Ambos piden motivo y quedan registrados.": "Waybills stuck in \"dispatched\" with no delivery confirmation. The driver may have delivered but the phone could not report it, or a retry left a duplicate. \"Cancel\" is for duplicates or mistakes (restores stock); \"Close as completed\" is for waybills that were delivered at the time (stock unchanged). Both require a reason and are logged.",
+  "Seleccionar todos": "Select all",
+  "Cerrar como realizados": "Close as completed",
+  "Conduces cerrados": "Waybills closed"
 }

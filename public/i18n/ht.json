@@ -10317,5 +10317,9 @@
   "iPhone: ábrelo en Safari, toca Compartir y elige «Agregar a inicio».": "iPhone: louvri l nan Safari, tape Pataje epi chwazi \"Ajoute sou ekran dakèy\".",
   "PC (Chrome o Edge): abre el enlace y elige «Instalar» en la barra de direcciones, o Menú › «Agregar a inicio».": "PC (Chrome oswa Edge): louvri lyen an epi chwazi \"Enstale\" nan ba adrès la, oswa Meni › \"Ajoute sou dakèy\".",
   "Abrir CSD Chat": "Louvri CSD Chat",
-  "Solo tú ves esta conversación. Nada se crea sin tu OK.": "Se ou sèlman ki wè konvèsasyon sa a. Anyen pa kreye san OK ou."
+  "Solo tú ves esta conversación. Nada se crea sin tu OK.": "Se ou sèlman ki wè konvèsasyon sa a. Anyen pa kreye san OK ou.",
+  "Conduces que se quedaron en \"despachado\" sin que nadie confirmara la entrega. Puede ser que el chofer entregó y su teléfono nunca pudo avisarle al servidor, o que quedó un duplicado de un reintento. «Anular» es para duplicados o errores (repone el stock); «Cerrar como realizados» es para conduces que sí se entregaron en su momento (no toca el stock). Ambos piden motivo y quedan registrados.": "Bòdwo ki rete \"voye\" san konfimasyon livrezon. Chofè a ka te livre men telefòn nan pa t ka avèti sèvè a, oswa yon repete kite yon doublon. \"Anile\" se pou doublon oswa erè (remete stòk la); \"Fèmen kòm fèt\" se pou bòdwo ki te livre alè (stòk la pa chanje). Tou de mande yon rezon epi yo anrejistre.",
+  "Seleccionar todos": "Chwazi tout",
+  "Cerrar como realizados": "Fèmen kòm fèt",
+  "Conduces cerrados": "Bòdwo fèmen"
 }

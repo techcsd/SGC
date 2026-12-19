@@ -299,6 +299,18 @@ export class SalidasService {
     return (data ?? []) as ConduceHuerfano[];
   }
 
+  /** HF — cierre administrativo (solo admin): da por realizados conduces viejos que nunca se
+   *  confirmaron. No toca stock. Todo-o-nada; devuelve cuántos cerró. */
+  async cerrarConducesAdministrativo(ids: string[], motivo: string): Promise<number> {
+    const { data, error } = await this.supabase.client.rpc('cerrar_conduces_administrativo', {
+      p_ids: ids,
+      p_motivo: motivo,
+    });
+    if (error) throw new Error(error.message);
+    this.notificaciones.refresh();
+    return (data as number) ?? 0;
+  }
+
   /** AQ10 — Elimina (anula) un conduce pendiente: soft-delete + reversión de stock
    *  + cancelación de ruta + auditoría (server-side). Solo emisor mientras pendiente o admin. */
   async anularConduce(salidaId: string, motivo: string | null): Promise<void> {
