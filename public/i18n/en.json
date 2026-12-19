@@ -10105,5 +10105,9 @@
   "Reenviar minuta": "Resend minutes",
   "Enviar minuta": "Send minutes",
   "Acta aprobada y minuta enviada por correo.": "Minutes approved and emailed.",
-  "Acta aprobada. La minuta todavía no se ha enviado: usa «Enviar minuta».": "Minutes approved. They have not been sent yet: use “Send minutes”."
+  "Acta aprobada. La minuta todavía no se ha enviado: usa «Enviar minuta».": "Minutes approved. They have not been sent yet: use “Send minutes”.",
+  "Conduces cerrados": "Waybills closed",
+  "Cerrar como realizados": "Close as completed",
+  "Seleccionar todos": "Select all",
+  "Conduces que se quedaron en \"despachado\" sin que nadie confirmara la entrega. Puede ser que el chofer entregó y su teléfono nunca pudo avisarle al servidor, o que quedó un duplicado de un reintento. «Anular» es para duplicados o errores (repone el stock); «Cerrar como realizados» es para conduces que sí se entregaron en su momento (no toca el stock). Ambos piden motivo y quedan registrados.": "Waybills stuck in \"dispatched\" with no delivery confirmation. The driver may have delivered but the phone could not report it, or a retry left a duplicate. \"Cancel\" is for duplicates or mistakes (restores stock); \"Close as completed\" is for waybills that were delivered at the time (stock unchanged). Both require a reason and are logged."
 }

@@ -10104,5 +10104,9 @@
   "Reenviar minuta": "Voye minit la ankò",
   "Enviar minuta": "Voye minit la",
   "Acta aprobada y minuta enviada por correo.": "Minit apwouve epi voye pa imèl.",
-  "Acta aprobada. La minuta todavía no se ha enviado: usa «Enviar minuta».": "Minit apwouve. Yo poko voye: itilize «Voye minit la»."
+  "Acta aprobada. La minuta todavía no se ha enviado: usa «Enviar minuta».": "Minit apwouve. Yo poko voye: itilize «Voye minit la».",
+  "Conduces que se quedaron en \"despachado\" sin que nadie confirmara la entrega. Puede ser que el chofer entregó y su teléfono nunca pudo avisarle al servidor, o que quedó un duplicado de un reintento. «Anular» es para duplicados o errores (repone el stock); «Cerrar como realizados» es para conduces que sí se entregaron en su momento (no toca el stock). Ambos piden motivo y quedan registrados.": "Bòdwo ki rete \"voye\" san konfimasyon livrezon. Chofè a ka te livre men telefòn nan pa t ka avèti sèvè a, oswa yon repete kite yon doublon. \"Anile\" se pou doublon oswa erè (remete stòk la); \"Fèmen kòm fèt\" se pou bòdwo ki te livre alè (stòk la pa chanje). Tou de mande yon rezon epi yo anrejistre.",
+  "Seleccionar todos": "Chwazi tout",
+  "Cerrar como realizados": "Fèmen kòm fèt",
+  "Conduces cerrados": "Bòdwo fèmen"
 }

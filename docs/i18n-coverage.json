@@ -108,8 +108,8 @@
     },
     {
       "pantalla": "admin/conduces-huerfanos",
-      "total": 15,
-      "cubiertos": 15,
+      "total": 19,
+      "cubiertos": 19,
       "sin": 0,
       "pct": 100,
       "enScope": true,

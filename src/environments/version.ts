@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.246.3';
-export const APP_VERSION_TITULO: string | null = "Reuniones: la minuta sale por correo con PDF";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Reuniones","d":"Al aprobar el acta, la minuta sale por correo a los participantes y al organizador con el PDF adjunto (resumen, acuerdos, decisiones, riesgos y preguntas abiertas)."},{"t":"mejora","m":"Reuniones","d":"Botón «Enviar / Reenviar minuta» en reuniones con acta aprobada; el estado del acta ya solo dice «enviada» si el correo salió de verdad."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/ffdf062";
+export const APP_VERSION = '1.246.4';
+export const APP_VERSION_TITULO: string | null = "Conduces: cierre administrativo de los viejos";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Conduces","d":"En Conduces huérfanos, el administrador puede seleccionar varios conduces que sí se entregaron en su momento y cerrarlos como realizados (con motivo). No cambia el stock ni pide firmas."},{"t":"mejora","m":"Conduces","d":"El cierre queda registrado (quién, cuándo y motivo) y no empareja ese material viejo con requisiciones pendientes de hoy."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/407f5a9";

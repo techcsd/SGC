@@ -1,5 +1,20 @@
 {
   "web": {
+    "1.246.4": {
+      "titulo": "Conduces: cierre administrativo de los viejos",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Conduces",
+          "d": "En Conduces huérfanos, el administrador puede seleccionar varios conduces que sí se entregaron en su momento y cerrarlos como realizados (con motivo). No cambia el stock ni pide firmas."
+        },
+        {
+          "t": "mejora",
+          "m": "Conduces",
+          "d": "El cierre queda registrado (quién, cuándo y motivo) y no empareja ese material viejo con requisiciones pendientes de hoy."
+        }
+      ]
+    },
     "1.246.3": {
       "titulo": "Reuniones: la minuta sale por correo con PDF",
       "cambios": [
