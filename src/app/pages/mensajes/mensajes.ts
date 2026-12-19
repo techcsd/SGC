@@ -32,6 +32,7 @@ import { Icon } from '../../../shared/ui/icon/icon';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 import { FechaPipe } from '../../../shared/i18n/fecha.pipe';
+import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-mensajes',
   imports: [ReactiveFormsModule, FormDrawer, FechaPipe, UpperCasePipe, NgTemplateOutlet, Skeleton, Paginator, GrupoInfoPanel, Img, Lightbox, VoicePlayer, Icon, TranslatePipe],
@@ -158,7 +159,7 @@ export class Mensajes implements OnInit, OnDestroy {
     const lr = this.lastReadAt();
     if (!lr) return null;
     for (const m of this.mensajes()) {
-      if (m.autor_id !== this.miId && m.tipo !== 'sistema' && m.created_at > lr) return m.id;
+      if (!this.esMio(m) && m.tipo !== 'sistema' && m.created_at > lr) return m.id;
     }
     return null;
   });
@@ -265,6 +266,8 @@ export class Mensajes implements OnInit, OnDestroy {
       const dir = await this.mensajeria.getDirectorio();
       this.directorio.set(dir);
       this.nombrePorId = new Map(dir.map((u) => [u.id, u.nombre]));
+      // EK1 — «Mi agente» fijada arriba: se crea la primera vez (RPC idempotente; nunca rompe el chat si falla).
+      await this.mensajeria.asegurarMiAgente();
       await this.refreshConversaciones();
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : 'Error al cargar la mensajería.');
@@ -338,12 +341,12 @@ export class Mensajes implements OnInit, OnDestroy {
 
       }
       // AV5 — recibí el mensaje en el dispositivo (aunque no esté enfocado) → ✓✓.
-      if (m.autor_id !== this.miId) {
+      if (!this.esMio(m)) {
         void this.mensajeria.marcarEntregada(m.conversacion_id).catch(() => {});
       }
       // QA-058 — solo marcar como leído si la pestaña está enfocada; si el usuario
       // no está mirando, el mensaje sigue contando como no leído.
-      if (m.autor_id !== this.miId && document.visibilityState === 'visible') {
+      if (!this.esMio(m) && document.visibilityState === 'visible') {
         await this.mensajeria.marcarLeido(m.conversacion_id, this.miId);
       }
       // AV5 — el otro pudo abrir/leer: refresca los ✓✓ de mis mensajes.
@@ -821,7 +824,7 @@ export class Mensajes implements OnInit, OnDestroy {
 
   // ── AV5 — estado de mis mensajes (✓ enviado / ✓✓ entregado / ✓✓ azul leído) ──
   estadoMensaje(m: Mensaje): EstadoMensaje | null {
-    if (m.autor_id !== this.miId || m.tipo === 'sistema') return null;
+    if (!this.esMio(m) || m.tipo === 'sistema') return null;
     const recibos = this.recibos();
     if (recibos.length === 0) return 'enviado';
     const t = m.created_at;
@@ -942,8 +945,26 @@ export class Mensajes implements OnInit, OnDestroy {
     }
   }
 
+  /** EK1 — el agente escribe con autor_id = la persona (remitente_agente = true): para la UI NO es «mío». */
   esMio(m: Mensaje): boolean {
-    return m.autor_id === this.miId;
+    return m.autor_id === this.miId && !m.remitente_agente;
+  }
+
+  /** EK1 — mensaje escrito por el agente personal (estilo propio: ícono de robot + «Mi agente»). */
+  esAgente(m: Mensaje): boolean {
+    return !!m.remitente_agente;
+  }
+
+  /** EK1 — la conversación fijada «Mi agente» (nunca es grupo ni directa). */
+  esConvAgente(c: Conversacion | null | undefined): boolean {
+    return c?.tipo === 'agente';
+  }
+
+  /** EK1 — F6.3: CSD Chat es la app aparte con el mismo chat (URL por entorno, nunca hardcodeada). */
+  readonly chatUrl = environment.chatUrl;
+
+  abrirCsdChat(): void {
+    window.open(this.chatUrl, '_blank', 'noopener,noreferrer');
   }
 
   // ── AX3 — links clickeables en los mensajes de texto (paridad con la app) ────

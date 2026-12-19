@@ -1,7 +1,7 @@
-# Release 1.246.4 — Cierre administrativo de conduces viejos (19-dic-2026)
+# Release 1.247.1 — Cierre administrativo de conduces viejos (19-dic-2026)
 
 - Equipo/tester: Claude (BD sgc-dev + build local)
-- Versión de origen: 1.246.3
+- Versión de origen: 1.247.0
 - Resultado: PARCIAL — falta probar la pantalla con un admin en navegador
 - Probado por: Claude · 2026-12-19
 - Fecha: 2026-12-19

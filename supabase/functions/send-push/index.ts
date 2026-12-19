@@ -11,6 +11,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { puedeEnviarPush } from "../_shared/entorno.ts";
 import { envRequerido } from "../_shared/env.ts";
+import { filtrarPorProducto, normalizarPreferencia, type PreferenciaMensajes } from "../_shared/push-producto.ts";
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -77,17 +78,21 @@ async function enviarWebPush(
   cuerpo: string | undefined,
   dataStr: Record<string, string>,
   logEntrega: (usuario_id: string | null, destino: string, estado: string, motivo: string | null) => void,
+  // EK3c — deja solo las suscripciones del producto que corresponde a este aviso.
+  // deno-lint-ignore no-explicit-any
+  filtrar: (subs: any[]) => any[] = (x) => x,
 ): Promise<{ sent: number; failed: number }> {
   const pub = Deno.env.get("VAPID_PUBLIC_KEY");
   const priv = Deno.env.get("VAPID_PRIVATE_KEY");
   const subject = Deno.env.get("VAPID_SUBJECT") || "mailto:tecnologia@constructorasd.com";
   if (!pub || !priv) return { sent: 0, failed: 0 }; // VAPID aún no configurado — no bloquea FCM.
 
-  const { data: subs } = await supabase
+  let { data: subs } = await supabase
     .from("push_suscripciones_web")
-    .select("id, endpoint, p256dh, auth, usuario_id")
+    .select("id, endpoint, p256dh, auth, usuario_id, producto")
     .in("usuario_id", userIds)
     .eq("activa", true);
+  subs = subs ? filtrar(subs) : subs;
   if (!subs || subs.length === 0) return { sent: 0, failed: 0 };
 
   webpush.setVapidDetails(subject, pub, priv);
@@ -156,13 +161,27 @@ Deno.serve(async (req: Request) => {
 
   // CO17 — Web Push corre SIEMPRE en paralelo a FCM (canal independiente: un
   // usuario puede tener solo suscripción Web Push, solo FCM, o ambos).
-  const webPushResultado = await enviarWebPush(supabase, user_ids, titulo, cuerpo, dataStr, logEntrega);
-
-  const { data: tokens } = await supabase
+  // EK3c — con dos apps (CSD App y CSD Chat) cada aviso llega a UNA: los mensajes a CSD Chat si la
+  // persona lo tiene (o lo eligió), los demás avisos siguen en CSD App / web. Ver _shared/push-producto.ts.
+  const prefs = new Map<string, PreferenciaMensajes>();
+  if (tipo === "mensaje") {
+    const { data: ags } = await supabase.from("agente_personal").select("usuario_id, ajustes").in("usuario_id", user_ids);
+    for (const a of ags ?? []) prefs.set(a.usuario_id, normalizarPreferencia(a.ajustes?.avisos_mensajes_en));
+  }
+  const { data: todosTokens } = await supabase
     .from("device_tokens")
-    .select("token, plataforma, usuario_id")
+    .select("token, plataforma, usuario_id, producto")
     .in("usuario_id", user_ids)
     .eq("activo", true);
+  const { data: todasSubs } = await supabase
+    .from("push_suscripciones_web").select("usuario_id, producto").in("usuario_id", user_ids).eq("activa", true);
+  const todosDispositivos = [...(todosTokens ?? []), ...(todasSubs ?? [])];
+  // deno-lint-ignore no-explicit-any
+  const filtrar = (lista: any[]) => filtrarPorProducto(tipo, lista, prefs, todosDispositivos);
+
+  const webPushResultado = await enviarWebPush(supabase, user_ids, titulo, cuerpo, dataStr, logEntrega, filtrar);
+
+  const tokens = todosTokens ? filtrar(todosTokens) : todosTokens;
 
   if (!tokens || tokens.length === 0) {
     // BF4 — cada usuario sin dispositivo deja su traza (diagnóstico "no me llegó").

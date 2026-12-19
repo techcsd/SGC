@@ -1,6 +1,6 @@
 {
   "web": {
-    "1.246.4": {
+    "1.247.1": {
       "titulo": "Conduces: cierre administrativo de los viejos",
       "cambios": [
         {
@@ -12,6 +12,56 @@
           "t": "mejora",
           "m": "Conduces",
           "d": "El cierre queda registrado (quién, cuándo y motivo) y no empareja ese material viejo con requisiciones pendientes de hoy."
+        }
+      ]
+    },
+    "1.247.0": {
+      "titulo": "Agentes personales por rol, Calendario y CSD Chat",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Mi agente",
+          "d": "Cada persona tiene su agente: te recuerda lo que toca entregar, te avisa si algo se atrasa, te pregunta o responde por ti con lo que tú ya podrías ver, y te arma un resumen de la mañana, del día y de la semana. Nunca toca inventario, conduces ni dinero, y lo que crea registros queda como borrador."
+        },
+        {
+          "t": "nuevo",
+          "m": "Mi agente",
+          "d": "«Recuérdame mañana a las 8…»: crea recordatorios con hora y repetición desde Mi agente, el chat «Mi agente» o Compa. Con horas de silencio (7 p. m. a 6:30 a. m. y domingos) y botones Hecho / En 1 hora / Mañana."
+        },
+        {
+          "t": "nuevo",
+          "m": "Mi agente",
+          "d": "Las entregas se marcan solas cuando subes la bitácora, el informe semanal, la requisición, el checklist o el combustible; también puedes marcar «Ya lo entregué». Los jefes ven quién entregó y quién no en «Mi equipo»."
+        },
+        {
+          "t": "nuevo",
+          "m": "Administración",
+          "d": "Admin › Agentes por rol: qué entrega cada rol, a qué hora, qué reportes recibe y el tope de costo. Lo sembrado aparece como «Propuesta» hasta que un jefe lo confirme."
+        },
+        {
+          "t": "nuevo",
+          "m": "Calendario",
+          "d": "Nuevo Calendario con tu Google (solo lectura, siempre al día), las reuniones, tareas, mantenimientos y vencimientos del SGC, y tus recordatorios y entregas. «Mi calendario de Google» en Reuniones ya lee de aquí y es mucho más rápido."
+        },
+        {
+          "t": "nuevo",
+          "m": "Mensajes",
+          "d": "Conversación fija «Mi agente» arriba de tus chats y acceso a CSD Chat, el chat del SGC como app aparte (web e instalación en el celular). Los avisos de mensajes llegan a CSD Chat si lo tienes, y a CSD App si no."
+        },
+        {
+          "t": "mejora",
+          "m": "Compa",
+          "d": "Compa y el conector de Claude entienden «recuérdame…» (antes lo guardaban como una preferencia), consultan tus entregas, tu agenda y tu equipo, y pueden preguntarle a otra persona a través de su agente."
+        },
+        {
+          "t": "mejora",
+          "m": "Avisos",
+          "d": "Los avisos de agentes de Flota e Inventario ahora salen de la plantilla de cada rol en vez de una lista fija; reciben los mismos usuarios que antes."
+        },
+        {
+          "t": "seguridad",
+          "m": "Mensajes",
+          "d": "Nadie puede escribir como el agente de otra persona; el administrador no lee la conversación de una persona con su agente."
         }
       ]
     },

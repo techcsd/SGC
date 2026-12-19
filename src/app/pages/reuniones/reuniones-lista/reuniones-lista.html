@@ -64,7 +64,7 @@
                     <span class="rl__item-meta">
                       @if (ev.lugar) { {{ ev.lugar }} · }
                       @if (ev.organizador) { {{ 'organiza' | t }} {{ ev.organizador }} · }
-                      {{ ev.participantes ?? 0 }} {{ 'participantes' | t }}
+                      @if (ev.participantes !== null) { {{ ev.participantes }} {{ 'participantes' | t }} }
                     </span>
                   }
                 </span>

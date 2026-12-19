@@ -138,6 +138,8 @@ export const ICON_PATHS = {
   thermometer: '<path d="M14 14.8V4a2 2 0 0 0-4 0v10.8a4 4 0 1 0 4 0z"/>',
   droplet: '<path d="M12 2.7 6.3 8.4a8 8 0 1 0 11.4 0z"/>',
   wind: '<path d="M3 8h11a3 3 0 1 0-3-4M3 12h15a3 3 0 1 1-3 4M3 16h8a2.5 2.5 0 1 1-2 4"/>',
+  // ── EK1 — agente personal ──
+  bot: '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/>',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;

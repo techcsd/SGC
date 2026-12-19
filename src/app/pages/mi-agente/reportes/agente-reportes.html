@@ -1,0 +1,62 @@
+<section class="rp" aria-labelledby="rp-titulo">
+  <h2 id="rp-titulo">{{ 'Reportes programados' | t }}</h2>
+
+  @if (reportes().length === 0) {
+    <p class="rp__vacio">{{ 'Tu rol no tiene reportes programados.' | t }}</p>
+  } @else {
+    <ul class="rp__prog">
+      @for (r of reportes(); track r.tipo) {
+        <li>
+          <strong>{{ tipoLabel[r.tipo] | t }}</strong>
+          · {{ dias(r.dias) }} · {{ ajustes().hora_reportes && r.tipo === 'dia' ? ajustes().hora_reportes : horaCorta(r.hora) }}
+        </li>
+      }
+    </ul>
+  }
+
+  @if (puedeCambiarHora()) {
+    <div class="rp__hora">
+      <div class="sgc-field">
+        <label for="rp-hora">{{ 'Hora de tu resumen del día' | t }}</label>
+        <input id="rp-hora" type="time" [formControl]="horaCtl" />
+      </div>
+      <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="guardando() || !horaCtl.value" (click)="guardarHora(horaCtl.value)">{{ 'Guardar' | t }}</button>
+      @if (ajustes().hora_reportes) {
+        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="guardando()" (click)="guardarHora(null)">{{ 'Hora estándar' | t }}</button>
+      }
+    </div>
+    @if (errorHora()) {
+      <p class="rp__err" role="alert">{{ 'Escribe una hora válida.' | t }}</p>
+    }
+  } @else if (plantillas().length > 0) {
+    <p class="rp__vacio">{{ 'La hora de tus reportes la fija Administración para tu rol.' | t }}</p>
+  }
+
+  <h3 class="rp__sub">{{ 'Últimos reportes' | t }}</h3>
+  @if (informes().length === 0) {
+    <p class="rp__vacio">{{ 'Todavía no hay reportes. Aparecen aquí cuando tu agente arme el primero.' | t }}</p>
+  }
+  <ul class="rp__lista">
+    @for (i of informes(); track i.id) {
+      <li>
+        <button type="button" class="rp__fila" [attr.aria-expanded]="abierto() === i.id" (click)="ver(i)">
+          <span>{{ tipoLabel[i.tipo] | t }} · {{ i.periodo | fecha:'dd/MM/yyyy' }}</span>
+          @if (i.pdf_path) { <span class="rp__pdf">PDF</span> }
+        </button>
+        @if (abierto() === i.id) {
+          <div class="rp__md" role="region" [attr.aria-label]="tipoLabel[i.tipo] | t">
+            @if (cargandoInforme()) {
+              <p class="rp__vacio">{{ 'Cargando…' | t }}</p>
+            } @else if (contenido()) {
+              <!-- markdown del servidor: se escapa antes de dar formato (markdown-simple.util), nunca HTML crudo -->
+              <div [innerHTML]="contenidoHtml()"></div>
+              <!-- TODO(EK-motor): descarga del PDF (informe 'semana'): firmar `pdf_path` con el bucket que use el motor cuando exista. -->
+            } @else {
+              <p class="rp__vacio">{{ 'Este reporte está vacío.' | t }}</p>
+            }
+          </div>
+        }
+      </li>
+    }
+  </ul>
+</section>

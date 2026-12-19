@@ -8,6 +8,8 @@
       <h1 class="dashboard-greeting">{{ getGreeting() }}</h1>
       <p class="dashboard-subtitle">{{ 'Resumen general del sistema' | t }}</p>
     </div>
+    <!-- EK2 — acceso al Calendario unificado -->
+    <a class="dashboard-header__cal" routerLink="/calendario">{{ 'Ver mi calendario' | t }}</a>
   </div>
 
   @if (error()) {
@@ -75,12 +77,18 @@
       <a class="chofer-quick__btn" routerLink="/app-movil">{{ 'CSD App (móvil)' | t }}</a>
     </div>
 
+    <!-- EK1 — Mi agente (todo usuario autenticado) -->
+    <app-mi-agente-resumen />
+
   } @else {
 
     <!-- DB1 — «Hoy, en vivo» (Realtime + mapa esquemático de flota). El propio
          componente se oculta si el rol no tiene inventario/flota/proyectos/dirección. -->
     <!-- EC2 — secciones que esta persona ocultó (con botón para volver a mostrarlas) -->
     <app-secciones-ocultas />
+
+    <!-- EK1 — Mi agente (todo usuario autenticado) -->
+    <app-mi-agente-resumen />
 
     <app-tablero-vivo />
 

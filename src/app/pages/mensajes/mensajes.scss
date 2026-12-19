@@ -911,3 +911,25 @@
 // AX3 — link clickeable dentro de un mensaje de texto.
 .msg__link { color: #1a56db; text-decoration: underline; word-break: break-all; }
 .msg--mine .msg__link { color: #0b3aa3; }
+
+// ── EK1 — «Mi agente» fijada arriba + mensajes del agente + CSD Chat (F6.3) ──────────────
+.conv-list__chat { margin: 0 14px 8px; align-self: flex-start; }
+
+.conv-item__avatar--agente,
+.thread__avatar--agente {
+  background: var(--sgc-sidebar-bg);
+  color: var(--accent);
+}
+
+.msg__autor--agente {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--sgc-text-secondary);
+}
+
+// Burbuja del agente: acento a la izquierda con borde (sin color solo: lleva ícono + etiqueta «Mi agente»).
+.msg--agente .msg__bubble {
+  background: var(--sgc-surface-2);
+  border-color: var(--accent);
+}

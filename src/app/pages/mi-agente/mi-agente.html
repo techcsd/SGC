@@ -1,0 +1,284 @@
+<div class="ma">
+  <!-- Encabezado -->
+  <header class="ma__head">
+    <div class="ma__head-main">
+      <span class="ma__avatar" aria-hidden="true"><app-icon name="bot" [size]="26" /></span>
+      <div>
+        <h1 class="page-title">{{ 'Mi agente' | t }}</h1>
+        <p class="ma__lead">
+          {{ 'Trabaja para ti: recuerda, pregunta a otros, nota lo que entregas y arma tus reportes. Nada se crea sin tu OK.' | t }}
+        </p>
+        @if (rolesTexto()) {
+          <p class="ma__roles">{{ rolesTexto() }}</p>
+        }
+      </div>
+    </div>
+    <div class="ma__head-actions">
+      @if (agente()) {
+        <app-badge [variant]="pausado() ? 'warning' : 'success'" [dot]="true">
+          {{ (pausado() ? 'En pausa' : 'Activo') | t }}
+        </app-badge>
+        <button type="button" class="sgc-btn sgc-btn--ghost" [attr.aria-expanded]="ajustesAbiertos()" (click)="ajustesAbiertos.set(!ajustesAbiertos())">
+          <app-icon name="sliders" [size]="16" /> {{ 'Ajustes del agente' | t }}
+        </button>
+        <button type="button" class="sgc-btn sgc-btn--ghost" [disabled]="ocupado()" (click)="alternarPausa()">
+          <app-icon [name]="pausado() ? 'play' : 'clock'" [size]="16" /> {{ (pausado() ? 'Reanudar' : 'Pausar') | t }}
+        </button>
+      }
+      <a class="sgc-btn sgc-btn--primary" routerLink="/mensajes">
+        <app-icon name="message-square" [size]="16" /> {{ 'Pedirle algo' | t }}
+      </a>
+    </div>
+  </header>
+
+  @if (esJefe()) {
+    <div class="ma__tabs" role="tablist" [attr.aria-label]="'Secciones de Mi agente' | t">
+      <button type="button" role="tab" class="ma__tab" [class.ma__tab--on]="pestana() === 'agente'" [attr.aria-selected]="pestana() === 'agente'" (click)="pestana.set('agente')">{{ 'Mi agente' | t }}</button>
+      <button type="button" role="tab" class="ma__tab" [class.ma__tab--on]="pestana() === 'equipo'" [attr.aria-selected]="pestana() === 'equipo'" (click)="pestana.set('equipo')">{{ 'Mi equipo' | t }}</button>
+    </div>
+  }
+
+  @if (cargando()) {
+    <app-skeleton variant="cards" />
+  } @else if (loadError()) {
+    <app-error-state [error]="loadError()" pantalla="tu agente" (retry)="cargar()" />
+  } @else if (pestana() === 'equipo' && esJefe()) {
+    <app-agente-equipo [filas]="equipo()" />
+  } @else if (!agente()) {
+    <p class="ma__vacio" role="status">
+      {{ 'Tu agente se activa solo cuando tu cuenta tiene un rol asignado. Si ya lo tienes y no aparece, avisa a Administración.' | t }}
+    </p>
+  } @else {
+    <!-- Contadores -->
+    <section class="ma__kpis" aria-label="{{ 'Resumen' | t }}" appStagger>
+      <div class="ma__kpi">
+        <span class="ma__kpi-l">{{ 'Por entregar' | t }}</span>
+        <strong class="ma__kpi-n">{{ contadores().por_entregar }}</strong>
+      </div>
+      <div class="ma__kpi" [class.ma__kpi--alerta]="contadores().atrasadas > 0">
+        <span class="ma__kpi-l">{{ 'Atrasadas' | t }}</span>
+        <strong class="ma__kpi-n">{{ contadores().atrasadas }}</strong>
+      </div>
+      <div class="ma__kpi">
+        <span class="ma__kpi-l">{{ 'Recordatorios' | t }}</span>
+        <strong class="ma__kpi-n">{{ contadores().recordatorios }}</strong>
+      </div>
+      <div class="ma__kpi" [class.ma__kpi--aviso]="contadores().preguntas > 0">
+        <span class="ma__kpi-l">{{ 'Preguntas para ti' | t }}</span>
+        <strong class="ma__kpi-n">{{ contadores().preguntas }}</strong>
+      </div>
+    </section>
+
+    @if (ajustesAbiertos()) {
+      <app-agente-ajustes [agente]="agente()" (guardado)="ajustesGuardados()" (cerrar)="ajustesAbiertos.set(false)" />
+    }
+
+    <div class="ma__cols">
+      <div class="ma__col ma__col--main">
+        <!-- Lo que te toca entregar -->
+        <section class="ma__card" aria-labelledby="ma-entregas">
+          <div class="ma__card-head">
+            <h2 id="ma-entregas">{{ 'Lo que te toca entregar' | t }}</h2>
+            <span class="ma__hint">{{ 'Tu agente lo nota solo cuando lo subes.' | t }}</span>
+          </div>
+          @if (entregas().abiertas.length === 0 && entregas().cerradas.length === 0) {
+            <p class="ma__vacio">{{ 'No tienes entregables configurados para tu rol.' | t }}</p>
+          }
+          <ul class="ma__lista" appStagger>
+            @for (e of entregas().abiertas; track e.id) {
+              <li class="ma__fila">
+                <div class="ma__fila-main">
+                  <div>
+                    <div class="ma__fila-t">{{ e.nombre | t }}</div>
+                    <div class="ma__fila-s">
+                      @if (e.vence_at) { {{ 'Vence' | t }} {{ e.vence_at | fecha:'dd/MM HH:mm' }} } @else { {{ frecuenciaTexto(e.frecuencia) | t }} }
+                    </div>
+                  </div>
+                  <div class="ma__fila-acc">
+                    <app-badge [variant]="varianteEntrega(e.estado)">{{ textoEstadoEntrega(e.estado) | t }}</app-badge>
+                    <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [attr.aria-expanded]="entregaAbierta() === e.id" (click)="abrirEntrega(e)">
+                      <app-icon name="check" [size]="14" /> {{ 'Ya lo entregué' | t }}
+                    </button>
+                  </div>
+                </div>
+                @if (entregaAbierta() === e.id) {
+                  <div class="ma__inline">
+                    <div class="sgc-field">
+                      <label [for]="'nota-' + e.id">{{ 'Nota' | t }} <span class="sgc-field__opt">({{ 'opcional' | t }})</span></label>
+                      <input [id]="'nota-' + e.id" type="text" maxlength="500" [formControl]="notaEntrega" placeholder="{{ 'Dónde lo dejaste o a quién se lo diste' | t }}" />
+                    </div>
+                    <div class="ma__inline-btns">
+                      <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado()" (click)="yaLoEntregue(e)">{{ 'Confirmar' | t }}</button>
+                      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="entregaAbierta.set(null)">{{ 'Cancelar' | t }}</button>
+                    </div>
+                  </div>
+                }
+              </li>
+            }
+            @for (e of entregas().cerradas; track e.id) {
+              <li class="ma__fila ma__fila--cerrada">
+                <div class="ma__fila-main">
+                  <div>
+                    <div class="ma__fila-t">{{ e.nombre | t }}</div>
+                    <div class="ma__fila-s">
+                      {{ 'Entregado' | t }} {{ e.entregado_at | fecha:'dd/MM HH:mm' }}
+                      @if (e.detectado_por === 'manual') { · {{ 'lo anotaste tú' | t }} }
+                    </div>
+                  </div>
+                  <app-badge variant="success">{{ 'Entregado' | t }}</app-badge>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <!-- Conversaciones entre agentes -->
+        <section class="ma__card" aria-labelledby="ma-conv">
+          <div class="ma__card-head">
+            <h2 id="ma-conv">{{ 'Conversaciones entre agentes' | t }}</h2>
+            <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [attr.aria-expanded]="preguntaAbierta()" (click)="preguntaAbierta.set(!preguntaAbierta())">
+              <app-icon name="plus" [size]="14" /> {{ 'Preguntarle a alguien' | t }}
+            </button>
+          </div>
+
+          @if (preguntaAbierta()) {
+            <div class="ma__inline">
+              <div class="sgc-field">
+                <label>{{ 'Persona' | t }}</label>
+                <app-user-picker [allowOtro]="false" [value]="preguntaPara()" placeholder="{{ 'Buscar por nombre o rol…' | t }}" (selected)="elegirPersona($event)" />
+              </div>
+              <div class="sgc-field">
+                <label for="ma-pregunta">{{ 'Tu pregunta' | t }}</label>
+                <textarea id="ma-pregunta" rows="2" maxlength="1000" [formControl]="preguntaTexto" placeholder="{{ '¿A qué hora llega el camión de varillas?' | t }}"></textarea>
+              </div>
+              <div class="ma__inline-btns">
+                <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado() || !puedePreguntar() || !preguntaTexto.value.trim()" (click)="preguntar()">{{ 'Enviar' | t }}</button>
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="preguntaAbierta.set(false)">{{ 'Cancelar' | t }}</button>
+              </div>
+            </div>
+          }
+
+          @if (solicitudes().length === 0) {
+            <p class="ma__vacio">{{ 'Aún no hay preguntas entre agentes en los últimos 30 días.' | t }}</p>
+          }
+          <ul class="ma__lista" appStagger>
+            @for (s of solicitudes(); track s.id) {
+              <li class="ma__fila">
+                <div class="ma__fila-main">
+                  <div>
+                    <div class="ma__fila-t">
+                      @if (s.para_usuario === miId) {
+                        <strong>{{ s.de_nombre }}</strong> {{ 'te pregunta' | t }}
+                      } @else {
+                        {{ 'Preguntaste a' | t }} <strong>{{ s.para_nombre }}</strong>
+                      }
+                    </div>
+                    <div class="ma__fila-q">«{{ s.pregunta }}»</div>
+                    @if (s.respuesta) {
+                      <div class="ma__fila-r">
+                        <strong>{{ (s.respondida_por === 'agente' ? 'Respondió su agente' : 'Respuesta') | t }}:</strong> {{ s.respuesta }}
+                      </div>
+                    }
+                    <div class="ma__fila-s">{{ s.created_at | fecha:'dd/MM HH:mm' }} · {{ textoEstadoSolicitud(s.estado) | t }}@if (s.estado === 'abierta' && s.intentos > 0) { · {{ 'insistió' | t }} {{ s.intentos }}× }</div>
+                  </div>
+                  <div class="ma__fila-acc">
+                    @if (s.estado === 'abierta' && s.para_usuario === miId) {
+                      <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="respondiendoId.set(respondiendoId() === s.id ? null : s.id)">{{ 'Responder' | t }}</button>
+                    }
+                    @if (s.estado === 'abierta' && s.de_usuario === miId) {
+                      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="ocupado()" (click)="cancelarPregunta(s.id)">{{ 'Cancelar' | t }}</button>
+                    }
+                  </div>
+                </div>
+                @if (respondiendoId() === s.id) {
+                  <div class="ma__inline">
+                    <div class="sgc-field">
+                      <label [for]="'resp-' + s.id">{{ 'Tu respuesta' | t }}</label>
+                      <textarea [id]="'resp-' + s.id" rows="2" maxlength="1000" [formControl]="respuestaTexto"></textarea>
+                    </div>
+                    <div class="ma__inline-btns">
+                      <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado() || !respuestaTexto.value.trim()" (click)="responder(s.id)">{{ 'Enviar respuesta' | t }}</button>
+                      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="respondiendoId.set(null)">{{ 'Cancelar' | t }}</button>
+                    </div>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      </div>
+
+      <div class="ma__col">
+        <!-- Recordatorios -->
+        <section class="ma__card" aria-labelledby="ma-rec">
+          <div class="ma__card-head">
+            <h2 id="ma-rec">{{ 'Recordatorios' | t }}</h2>
+            <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [attr.aria-expanded]="recordatorioAbierto()" (click)="recordatorioAbierto() ? recordatorioAbierto.set(false) : abrirRecordatorio()">
+              <app-icon name="plus" [size]="14" /> {{ 'Nuevo' | t }}
+            </button>
+          </div>
+
+          @if (recordatorioAbierto()) {
+            <div class="ma__inline">
+              <div class="sgc-field">
+                <label for="rec-texto">{{ 'Qué quieres recordar' | t }}</label>
+                <input id="rec-texto" type="text" maxlength="500" [formControl]="recTexto" />
+              </div>
+              <div class="ma__dos">
+                <div class="sgc-field">
+                  <label for="rec-cuando">{{ 'Cuándo' | t }}</label>
+                  <input id="rec-cuando" type="datetime-local" [formControl]="recCuando" />
+                </div>
+                <div class="sgc-field">
+                  <label for="rec-rep">{{ 'Repetir' | t }}</label>
+                  <select id="rec-rep" [formControl]="recRepetir">
+                    <option value="">{{ 'No repetir' | t }}</option>
+                    <option value="diaria">{{ 'Todos los días' | t }}</option>
+                    <option value="semanal">{{ 'Cada semana' | t }}</option>
+                  </select>
+                </div>
+              </div>
+              <div class="ma__inline-btns">
+                <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado() || !recTexto.value.trim()" (click)="crearRecordatorio()">{{ 'Guardar' | t }}</button>
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="recordatorioAbierto.set(false)">{{ 'Cancelar' | t }}</button>
+              </div>
+            </div>
+          }
+
+          @if (recordatorios().length === 0) {
+            <p class="ma__vacio">{{ 'No tienes recordatorios pendientes.' | t }}</p>
+          }
+          <ul class="ma__lista" appStagger>
+            @for (r of recordatorios(); track r.id) {
+              <li class="ma__fila">
+                <div class="ma__rec">
+                  <span class="ma__rec-hora">{{ r.cuando | fecha:'dd/MM HH:mm' }}</span>
+                  <div class="ma__rec-body">
+                    <span>{{ r.texto }}</span>
+                    @if (r.origen !== 'usuario') {
+                      <span class="ma__tag">{{ (r.origen === 'calendario' ? 'Calendario' : r.origen === 'entregable' ? 'Entregable' : 'Tu agente') | t }}</span>
+                    }
+                    @if (repetirTexto(r.repetir); as rep) {
+                      <span class="ma__tag">{{ rep | t }}</span>
+                    }
+                  </div>
+                </div>
+                <div class="ma__rec-acc">
+                  <button type="button" class="ma__chip" [disabled]="ocupado()" (click)="hecho(r.id)">{{ 'Hecho' | t }}</button>
+                  <button type="button" class="ma__chip" [disabled]="ocupado()" (click)="posponerUnaHora(r.id)">{{ '+1 h' | t }}</button>
+                  <button type="button" class="ma__chip" [disabled]="ocupado()" (click)="posponerManana(r.id)">{{ 'Mañana' | t }}</button>
+                  <button type="button" class="ma__chip ma__chip--x" [disabled]="ocupado()" (click)="cancelarRecordatorio(r.id)" [attr.aria-label]="('Cancelar recordatorio' | t) + ': ' + r.texto">
+                    <app-icon name="x" [size]="12" />
+                  </button>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <app-agente-reportes [informes]="panel()?.informes ?? []" [ajustes]="ajustes()" (cambio)="refrescarAjustes()" />
+        <app-agente-memoria [miId]="miId" />
+      </div>
+    </div>
+  }
+</div>
