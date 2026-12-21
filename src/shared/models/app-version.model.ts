@@ -1,4 +1,4 @@
-export type Plataforma = 'web' | 'movil';
+export type Plataforma = 'web' | 'movil' | 'movil_chat';
 
 /** Etiqueta de cambio (estilo "Keep a Changelog"). */
 export type CambioTag = 'nuevo' | 'mejora' | 'arreglo' | 'seguridad';
