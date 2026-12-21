@@ -1,7 +1,7 @@
 ---
 titulo: Política de Privacidad
-version: 2026-10-30
-vigencia: 30 de octubre de 2026
+version: 2026-12-21
+vigencia: 21 de diciembre de 2026
 estado: borrador
 ---
 
@@ -30,6 +30,11 @@ Tratamos únicamente los datos necesarios para la operación de la Empresa:
 | **Número de teléfono y mensajes de WhatsApp** (solo si tu número fue autorizado por Tecnología) | Permitir que hables con el asistente "Compa" por WhatsApp, con los mismos permisos de tu cuenta |
 | Identificadores del dispositivo, token de notificaciones, plataforma y versión | Enviarte notificaciones y dar soporte |
 | Registros de error y diagnóstico | Resolver fallas técnicas |
+| **Actividad de trabajo en el sistema** (qué entregaste y cuándo: parte diario, informe semanal, requisiciones, tareas completadas, documentos firmados, combustible; solo un resumen corto) | Que tu **agente personal** te recuerde lo que toca entregar y avise a quien lo espera. Un agente solo comparte con otro lo que quien pregunta ya puede ver |
+| **Recordatorios y preguntas entre agentes** (texto, hora, quién preguntó a quién) | Recordarte cosas y coordinar sin perseguirse por chat. El texto de tus recordatorios solo lo ves tú (ni el administrador) |
+| **Calendario de Google de tu cuenta de la empresa** (título, lugar, hora, asistentes y enlace de la reunión; los eventos privados se guardan solo como «Ocupado») | Ver tu calendario de Google y el del sistema juntos y recordarte cada evento. Es una **copia de solo lectura**: el sistema **no escribe nada** en tu Google. Solo cuentas @constructorasd.com; solo tú lo ves |
+| **Audio de reuniones presenciales** (grabado con aviso a los presentes) y su transcripción | Armar el acta de la reunión (ver sección 3). El audio crudo se borra a los 90 días |
+| Fecha de nacimiento y documentos legales del personal de obra (contratos, descargos, renuncias) | Pólizas de seguro y expediente legal; solo los ven la persona, RRHH, Legal y el administrador |
 | Datos biométricos (huella/rostro) | **Solo para desbloquear la app en tu teléfono. Nunca salen del dispositivo** ni se envían a la Empresa |
 
 **Base del tratamiento:** la relación laboral o contractual entre tú y la Empresa, y el interés legítimo de la Empresa en administrar sus operaciones.
@@ -41,7 +46,8 @@ Tratamos únicamente los datos necesarios para la operación de la Empresa:
 Algunas funciones envían datos a proveedores de IA de terceros, **solo si tú lo autorizas** la primera vez que las usas:
 
 - **Asistente "Compa"** y **lectura de recibos**: usan **Anthropic (Claude)**. Se envía lo que escribes, la foto del recibo y los datos de la Empresa necesarios para responder.
-- **Transcripción de notas de voz**: usa **Groq** (y **OpenAI** como respaldo). Se envía el audio de la nota.
+- **Transcripción de notas de voz y de reuniones grabadas**: usa **Groq** (y **OpenAI** como respaldo). Se envía el audio.
+- **Tu agente personal**: usa **Anthropic (Claude)** para entender frases como «recuérdame mañana a las 8…» y para redactar tus resúmenes. Sin tu autorización sigue funcionando con reglas fijas, sin enviar nada a la IA. El agente solo **recuerda, avisa, pregunta y reporta**: lo que crea registros es un borrador que tú confirmas, y nunca toca inventario, conduces ni dinero, ni aprueba o borra.
 
 Estos proveedores procesan los datos para dar el resultado y **no los usan para publicidad**. Puedes **otorgar o revocar** este permiso en *Perfil › Privacidad*. Si no lo otorgas, el resto de la Aplicación funciona igual (por ejemplo, la nota de voz se guarda sin transcribir).
 
@@ -62,7 +68,7 @@ Para operar, la Empresa usa proveedores de servicios ("procesadores") que tratan
 - **Anthropic** (EE. UU.) — IA del asistente y lectura de recibos.
 - **Groq / OpenAI** (EE. UU.) — transcripción de notas de voz.
 - **Meta Platforms** (EE. UU./global) — canal oficial de **WhatsApp Business Platform** para hablar con "Compa" (solo números autorizados por Tecnología).
-- **Google** (EE. UU./global) — notificaciones push (Firebase Cloud Messaging) y mapas (Google Maps Platform).
+- **Google** (EE. UU./global) — notificaciones push (Firebase Cloud Messaging), mapas (Google Maps Platform) y **Google Calendar** (lectura de tu calendario de la empresa, solo lectura).
 - **Open-Meteo** (UE) — clima de las obras (solo coordenadas, sin datos personales).
 - **OpenStreetMap / Nominatim** (UE) — búsqueda de direcciones.
 - **Odoo** (sistema contable y de inventario de la empresa) — recibe de SGC los movimientos de inventario, las órdenes de compra y los ajustes. En el historial de cada movimiento puede aparecer el **nombre de la persona** que despachó o recibió (sin correo ni cédula) y, como adjunto, el PDF firmado del conduce.
@@ -72,6 +78,8 @@ No vendemos tus datos ni los compartimos con terceros para fines distintos a los
 ## 6. Cuánto tiempo conservamos los datos
 
 Conservamos los datos mientras exista tu relación con la Empresa y el tiempo necesario para las finalidades descritas. Los **registros operativos y contables** (conduces, inventario, combustible) se conservan por obligación legal y contable aun después de que elimines tu cuenta, pero con tu identidad **anonimizada** (ver sección 8). Los **mensajes de WhatsApp** (texto y transcripciones) se conservan **90 días** y luego se borran automáticamente.
+
+**Datos del agente personal y del calendario:** la actividad de trabajo y las entregas se conservan **180 días**; los recordatorios y las preguntas entre agentes ya cerrados, **90 días**; los resúmenes personales, **180 días**; los eventos de tu calendario con más de **90 días** de pasado se eliminan. El audio crudo de las reuniones se borra a los **90 días** (la transcripción y el acta se quedan).
 
 ## 7. Seguridad
 
@@ -102,7 +110,7 @@ Podemos actualizar esta política. Cuando el cambio sea relevante, subiremos el 
 
 **Constructora SD** operates the **CSD App**, an **internal work tool** for its employees, drivers and collaborators (accounts are created by the company; there is no open public sign-up). The app processes: account data (name, email, phone, **national ID (cédula)**, job, role); **precise location — including in the background — for drivers who share it, only while their work status is active** (it turns off when the driver sets status to "Inactive" or logs out, after an explicit in-app disclosure and permission prompt); photos, signatures, documents; **voice notes (audio)**, which are transcribed; device identifiers and push tokens; and diagnostic logs. **Biometrics never leave the device.**
 
-Certain features send data to **third-party AI** only **with the user's explicit consent** (revocable in *Profile › Privacy*): **Anthropic (Claude)** for the assistant and receipt reading, **Groq/OpenAI** for voice transcription. Other processors: **Supabase, Vercel, Resend (backup: Brevo), Google (FCM / Maps), Open-Meteo, OpenStreetMap** — several located in the USA (international transfer). The company's accounting and inventory system **Odoo** receives inventory movements, purchase orders and adjustments; the **name** of the person who dispatched or received may appear in the movement history (no email or national ID), and the signed delivery PDF may be attached. We **do not** use data for advertising, **do not** track across apps/sites, and the app is **not directed to children**.
+Certain features send data to **third-party AI** only **with the user's explicit consent** (revocable in *Profile › Privacy*): **Anthropic (Claude)** for the assistant and receipt reading, **Groq/OpenAI** for voice transcription. Your personal agent (reminders, deliverables, summaries) uses **Anthropic (Claude)** only with consent; the work calendar mirror is **read-only** from **Google Calendar** (company accounts only); recorded in-person meetings use **Groq/OpenAI** for transcription. Other processors: **Supabase, Vercel, Resend (backup: Brevo), Google (FCM / Maps), Open-Meteo, OpenStreetMap** — several located in the USA (international transfer). The company's accounting and inventory system **Odoo** receives inventory movements, purchase orders and adjustments; the **name** of the person who dispatched or received may appear in the movement history (no email or national ID), and the signed delivery PDF may be attached. We **do not** use data for advertising, **do not** track across apps/sites, and the app is **not directed to children**.
 
 **Compa on WhatsApp.** Employees whose phone number has been explicitly authorized by the Technology team (a case-by-case allowlist, never open to the public) can message the same "Compa" assistant over **Meta's official WhatsApp Business Platform**, with the same account permissions. Messages (or voice-note transcriptions) sent this way are shared with **Meta** (message delivery) and **Anthropic** (generating the reply). A first-use notice discloses this before any real reply. Authorization here is **administrative** (granted by Technology) rather than the in-app toggle, since WhatsApp is an external channel with no in-app session to show that toggle in; access can be revoked by Technology at any time, effective immediately. WhatsApp message logs are kept for **90 days** and then deleted automatically.
 
