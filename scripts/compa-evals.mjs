@@ -97,7 +97,7 @@ async function correrCaso(caso) {
   const res = await fetch(`${env.url}/functions/v1/assistant`, {
     method: 'POST',
     headers: { apikey: env.serviceKey, Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ mensaje: caso.mensaje }),
+    body: JSON.stringify({ mensaje: caso.mensaje.replaceAll('{{n}}', String(Date.now() % 100000)) }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) return { id: caso.id, ok: false, motivo: `HTTP ${res.status}: ${JSON.stringify(data).slice(0, 200)}`, email };
@@ -167,7 +167,9 @@ async function correrCasoWhatsapp(caso) {
   const fallos = [];
   let ultima = {}, convId = null, primeraConvId = null;
   try {
-    for (const m of caso.secuencia ?? [caso.mensaje]) {
+    // {{n}} → número único por corrida: evita que una preferencia ya guardada en corridas anteriores haga que Compa no llame 'recordar'
+    for (const m0 of caso.secuencia ?? [caso.mensaje]) {
+      const m = m0.replaceAll('{{n}}', String(Date.now() % 100000));
       ultima = await llamarWhatsapp(telefono, m, convId);
       convId = ultima?.conversacion_id ?? convId;
       if (primeraConvId === null) primeraConvId = convId;
