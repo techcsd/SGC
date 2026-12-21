@@ -1,5 +1,15 @@
 {
   "web": {
+    "1.248.3": {
+      "titulo": "La app guarda de nuevo todos los datos de bitácora y salidas",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "App móvil",
+          "d": "La bitácora vuelve a guardar si una actividad es aproximada, y las salidas de inventario vuelven a guardar la unidad capturada (por ejemplo «2 atados (240 PZA)»). Además se unificaron las últimas funciones duplicadas de la app (conduces y notificaciones por módulo)."
+        }
+      ]
+    },
     "1.248.2": {
       "titulo": "Menos errores por funciones duplicadas en la app",
       "cambios": [
