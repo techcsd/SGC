@@ -1,5 +1,15 @@
 {
   "web": {
+    "1.247.4": {
+      "titulo": "Ya se puede registrar combustible desde la web",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Flota",
+          "d": "Registrar combustible desde la web volvía a fallar con un error de función duplicada en la base de datos. Quedó una sola versión y las echadas se registran de nuevo. Las echadas del 15-dic que no se pudieron registrar necesitan permiso de registro retroactivo de Flota."
+        }
+      ]
+    },
     "1.247.3": {
       "titulo": "Política de Privacidad actualizada",
       "cambios": [
