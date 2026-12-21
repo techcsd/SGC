@@ -1,5 +1,15 @@
 {
   "web": {
+    "1.248.2": {
+      "titulo": "Menos errores por funciones duplicadas en la app",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Sistema",
+          "d": "Se limpiaron 5 funciones duplicadas que usa la app móvil (bitácora, entradas y salidas de inventario, compras en ferretería y devoluciones del chofer). Evita que un error de «función ambigua» pueda impedir guardar desde la app."
+        }
+      ]
+    },
     "1.248.1": {
       "titulo": "Menos errores por funciones duplicadas",
       "cambios": [
