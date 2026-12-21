@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.247.2';
-export const APP_VERSION_TITULO: string | null = "CSD Chat al alcance en App móvil";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"App móvil","d":"La página App móvil ahora tiene una sección «CSD Chat»: descarga del APK para Android (cuando esté publicado), botón y QR para abrirlo como app web, y los pasos para instalarlo en iPhone (Safari › Compartir › Añadir a pantalla de inicio) y en PC."},{"t":"mejora","m":"Mensajes","d":"Las pruebas automáticas de Compa quedan estables (recordatorios y reportes en PDF)."},{"t":"nuevo","m":"Historial de versiones","d":"El historial de versiones (Administración) tiene una pestaña «CSD Chat» y muestra su versión actual junto a la web y CSD App; los releases del APK de CSD Chat quedan registrados sin disparar el aviso de actualización de CSD App."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/ee4dbfe";
+export const APP_VERSION = '1.247.3';
+export const APP_VERSION_TITULO: string | null = "Política de Privacidad actualizada";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"mejora","m":"Privacidad","d":"La Política de Privacidad ahora explica los datos del agente personal (actividad, recordatorios, preguntas entre agentes), el calendario de Google de solo lectura, el audio de reuniones y los documentos legales del personal, con sus tiempos de conservación. Se te pedirá aceptarla de nuevo."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/11f3dfe";

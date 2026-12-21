@@ -1,5 +1,12 @@
 # HANDOFF — SGC
 
+## 🟢 21-dic-2026 — Web 1.247.2 EN PROD: CSD Chat accesible en App móvil + movil_chat
+- **EN PROD:** web 1.247.2 (PR #495), migración `2026-12-21-ek3-app-versiones-movil-chat` (CHECK + 2 sobrecargas de `registrar_version`), edge `assistant` (solo doc/evals). Tarjeta «CSD Chat» en `/app-movil` (APK + PWA iPhone/PC + QR), pestaña «CSD Chat» en Historial de versiones. Evals Compa 27/27 (`admin-requisiciones-pdf` acepta `generar_reporte_pdf` directo; `ek-h1-preferencia` usa `{{n}}` único por corrida).
+- **APKs (csd-app 2.84.2, en prod y dev):** `app-releases/version.json` (CSD App) y `app-releases/chat/version.json` (CSD Chat) publicados; `movil` y `movil_chat` `publicada=true`. Regla permanente: cada release compila y deja ambos APK descargables en App móvil (CLAUDE.md/VERSIONADO.md).
+- **Agentes personales + calendario encendidos en prod y dev** (`scripts/data-fixes/2026-12-19-ek-encender-agentes-escalonado.mjs`).
+- **Nota técnica:** `audit-buckets-upsert-policy` lee el checkout hermano `dev2/csd-app`; si está en otra rama usa `CSD_APP_SRC=<ruta/src>` con un worktree de su `dev`.
+- **Pendiente:** QA humana en navegador (`qa/release-1.247.2.md` y `release-1.247.0.md`; la extensión de Chrome no se conectó), política de privacidad/formularios de tienda (CI13, aprobada por Xaviel, falta publicarla), `version_publicada('movil_chat')` hace fallback a la fila `movil` si no hay versión de chat.
+
 ## 🟢 19-dic-2026 — Ronda EK: agentes personales y calendario ENCENDIDOS en prod (OK de Xaviel)
 - **Estado real:** web 1.247.x, migraciones ek1/ek-h1/ek2 y las 7 edges ya estaban en prod (la entrada del 18-dic dice «web NO en main»: obsoleta, PR #482/#485 la subieron). Hoy se encendieron las familias `agentes_personales` y `calendario` de forma escalonada con `scripts/data-fixes/2026-12-19-ek-encender-agentes-escalonado.mjs` (etapa 1: solo tecnologia@ activo; motor respondió 200, 0 errores; etapa 2: sin pausas, 53 agentes).
 - **Calendario prod:** 20 cuentas conectadas (1,546 eventos), 19 `sin_permiso`, 14 `no_empresa`. `events.watch` sin confirmar (queda el cron de 5 min).

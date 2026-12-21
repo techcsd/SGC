@@ -1,5 +1,15 @@
 {
   "web": {
+    "1.247.3": {
+      "titulo": "Política de Privacidad actualizada",
+      "cambios": [
+        {
+          "t": "mejora",
+          "m": "Privacidad",
+          "d": "La Política de Privacidad ahora explica los datos del agente personal (actividad, recordatorios, preguntas entre agentes), el calendario de Google de solo lectura, el audio de reuniones y los documentos legales del personal, con sus tiempos de conservación. Se te pedirá aceptarla de nuevo."
+        }
+      ]
+    },
     "1.247.2": {
       "titulo": "CSD Chat al alcance en App móvil",
       "cambios": [
