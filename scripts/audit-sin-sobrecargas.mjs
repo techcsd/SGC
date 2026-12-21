@@ -42,8 +42,8 @@ export function rpcsLlamadas(dirs) {
 if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('audit-sin-sobrecargas.mjs')) {
   const env = await resolverEnv(process.argv.slice(2));
   const dirs = [join(ROOT, 'src')];
-  const csd = process.env.CSD_APP_DIR || join(ROOT, '..', 'csd-app');
-  if (existsSync(join(csd, 'src'))) dirs.push(join(csd, 'src'));
+  const csd = [process.env.CSD_APP_DIR, join(ROOT, '..', 'csd-app'), join(ROOT, '..', '..', 'dev2', 'csd-app')].find((d) => d && existsSync(join(d, 'src')));
+  if (csd) dirs.push(join(csd, 'src'));
   const excepciones = JSON.parse(readFileSync(join(ROOT, 'scripts', 'sin-sobrecargas.excepciones.json'), 'utf8'));
   const llamadas = rpcsLlamadas(dirs);
   const rows = await dbQuery(env, `

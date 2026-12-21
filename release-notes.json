@@ -1,5 +1,15 @@
 {
   "web": {
+    "1.248.1": {
+      "titulo": "Menos errores por funciones duplicadas",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Sistema",
+          "d": "Se limpiaron 8 funciones de la base de datos que estaban duplicadas (inventario, retiros, devoluciones, entradas, versiones, notas de reunión, tarjetas de combustible y validación de kilometraje). Eran restos que podían volver a causar el error que impidió registrar combustible."
+        }
+      ]
+    },
     "1.248.0": {
       "titulo": "Reportes por voz, cierre de conduces y etiquetas en lote",
       "cambios": [

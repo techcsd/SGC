@@ -1,10 +1,9 @@
 {
-  "crear_retiro_material": "Deuda preexistente detectada por EL-H2 (21-dic-2026): hay 2 firmas en prod. Pendiente de revisar y dropear la vieja (ver HANDOFF); el guardián solo bloquea sobrecargas NUEVAS.",
-  "inventario_almacen": "Deuda preexistente detectada por EL-H2 (21-dic-2026): hay 2 firmas en prod. Pendiente de revisar y dropear la vieja (ver HANDOFF); el guardián solo bloquea sobrecargas NUEVAS.",
-  "registrar_devolucion_obra": "Deuda preexistente detectada por EL-H2 (21-dic-2026): hay 2 firmas en prod. Pendiente de revisar y dropear la vieja (ver HANDOFF); el guardián solo bloquea sobrecargas NUEVAS.",
-  "registrar_entrada_inventario": "Deuda preexistente detectada por EL-H2 (21-dic-2026): hay 2 firmas en prod. Pendiente de revisar y dropear la vieja (ver HANDOFF); el guardián solo bloquea sobrecargas NUEVAS.",
-  "registrar_version": "Deuda preexistente detectada por EL-H2 (21-dic-2026): hay 2 firmas en prod. Pendiente de revisar y dropear la vieja (ver HANDOFF); el guardián solo bloquea sobrecargas NUEVAS.",
-  "reunion_nota_guardar": "Deuda preexistente detectada por EL-H2 (21-dic-2026): hay 2 firmas en prod. Pendiente de revisar y dropear la vieja (ver HANDOFF); el guardián solo bloquea sobrecargas NUEVAS.",
-  "sugerir_vehiculo_tarjeta": "Deuda preexistente detectada por EL-H2 (21-dic-2026): hay 2 firmas en prod. Pendiente de revisar y dropear la vieja (ver HANDOFF); el guardián solo bloquea sobrecargas NUEVAS.",
-  "validar_km_vehiculo": "Deuda preexistente detectada por EL-H2 (21-dic-2026): hay 2 firmas en prod. Pendiente de revisar y dropear la vieja (ver HANDOFF); el guardián solo bloquea sobrecargas NUEVAS."
+  "chofer_registrar_compra_ferreteria": "Deuda de la APP MÓVIL detectada por EL5 (21-dic-2026): 2 firmas en prod. Pendiente de coordinar con la sesión de csd-app (añadir defaults a la grande y dropear la chica).",
+  "chofer_registrar_devolucion": "Deuda de la APP MÓVIL detectada por EL5 (21-dic-2026): 2 firmas en prod. Pendiente de coordinar con la sesión de csd-app (añadir defaults a la grande y dropear la chica).",
+  "crear_bitacora_app": "Deuda de la APP MÓVIL detectada por EL5 (21-dic-2026): 2 firmas en prod. Pendiente de coordinar con la sesión de csd-app (añadir defaults a la grande y dropear la chica).",
+  "crear_conduce_simple": "Deuda de la APP MÓVIL detectada por EL5 (21-dic-2026): 2 firmas en prod. Pendiente de coordinar con la sesión de csd-app (añadir defaults a la grande y dropear la chica).",
+  "notificar_modulo": "Deuda de la APP MÓVIL detectada por EL5 (21-dic-2026): 2 firmas en prod. Pendiente de coordinar con la sesión de csd-app (añadir defaults a la grande y dropear la chica).",
+  "registrar_entrada_app": "Deuda de la APP MÓVIL detectada por EL5 (21-dic-2026): 2 firmas en prod. Pendiente de coordinar con la sesión de csd-app (añadir defaults a la grande y dropear la chica).",
+  "registrar_salida_app": "Deuda de la APP MÓVIL detectada por EL5 (21-dic-2026): 2 firmas en prod. Pendiente de coordinar con la sesión de csd-app (añadir defaults a la grande y dropear la chica)."
 }
