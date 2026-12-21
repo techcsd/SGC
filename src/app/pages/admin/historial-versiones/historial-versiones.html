@@ -16,6 +16,10 @@
     [attr.aria-selected]="plataforma() === 'movil'" (click)="setPlataforma('movil')">
     <app-icon name="smartphone" [size]="15" /> {{ 'App móvil' | t }} <span class="hv-tab__count">{{ totalMovil() }}</span>
   </button>
+  <button type="button" role="tab" class="hv-tab" [class.hv-tab--active]="plataforma() === 'movil_chat'"
+    [attr.aria-selected]="plataforma() === 'movil_chat'" (click)="setPlataforma('movil_chat')">
+    <app-icon name="smartphone" [size]="15" /> {{ 'CSD Chat' | t }} <span class="hv-tab__count">{{ totalChat() }}</span>
+  </button>
 </div>
 
 @if (error()) { <div class="page-error" role="alert">{{ error() }}</div> }
@@ -35,6 +39,7 @@
       <div class="hv-kpi__both">
         <span class="hv-kpi__both-row"><app-icon name="monitor" [size]="14" /> {{ 'Web' | t }} <strong>{{ ultimaWeb() ? 'v' + ultimaWeb() : '—' }}</strong></span>
         <span class="hv-kpi__both-row"><app-icon name="smartphone" [size]="14" /> {{ 'App' | t }} <strong>{{ ultimaMovil() ? 'v' + ultimaMovil() : '—' }}</strong></span>
+        <span class="hv-kpi__both-row"><app-icon name="smartphone" [size]="14" /> {{ 'Chat' | t }} <strong>{{ ultimaChat() ? 'v' + ultimaChat() : '—' }}</strong></span>
       </div>
     </div>
     <div class="hv-kpi sgc-card">
@@ -142,7 +147,7 @@
                 <app-icon name="link" [size]="16" /> {{ 'Ver cambios en el código' | t }}
               </a>
             }
-            @if (v.plataforma === 'movil' && v.apk_url) {
+            @if ((v.plataforma === 'movil' || v.plataforma === 'movil_chat') && v.apk_url) {
               <a class="sgc-btn sgc-btn--ghost sgc-btn--sm hv-action" [href]="v.apk_url" target="_blank" rel="noopener">
                 <app-icon name="download" [size]="16" /> {{ 'Descargar APK v' | t }}{{ v.version }}
               </a>

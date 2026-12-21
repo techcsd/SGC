@@ -64,6 +64,7 @@ export class AdminHistorialVersiones implements OnInit {
 
   totalWeb = computed(() => this.todas().filter((v) => v.plataforma === 'web').length);
   totalMovil = computed(() => this.todas().filter((v) => v.plataforma === 'movil').length);
+  totalChat = computed(() => this.todas().filter((v) => v.plataforma === 'movil_chat').length);
 
   /** Z27 — KPIs de la plataforma activa: total, última versión + fecha, conteo por tipo y releases 30/90 días. */
   kpis = computed(() => {
@@ -96,6 +97,7 @@ export class AdminHistorialVersiones implements OnInit {
   /** Z27 — versión actual de AMBAS plataformas, mostradas a la vez (getHistorial viene ordenado desc). */
   ultimaWeb = computed(() => this.todas().find((v) => v.plataforma === 'web')?.version ?? null);
   ultimaMovil = computed(() => this.todas().find((v) => v.plataforma === 'movil')?.version ?? null);
+  ultimaChat = computed(() => this.todas().find((v) => v.plataforma === 'movil_chat')?.version ?? null);
 
   /** Z27 — mini-gráfico: releases por mes (últimos 6 meses) de la plataforma activa. */
   chartPorMes = computed<BarDatum[]>(() => {

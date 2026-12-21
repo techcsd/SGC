@@ -93,6 +93,9 @@ El script de release (`release-apk.mjs`) registra SIEMPRE la versión con notas
 estructuradas y **falla el release si no pudo registrarse**. La web replica ese
 comportamiento con el guard `verify-version-notes.mjs`.
 
+## Apps descargables (regla del 21-dic-2026)
+Después de cada actualización que toque CSD App o CSD Chat: compilar el APK, subirlo al bucket público `app-releases` y actualizar su `version.json` (`app-releases/version.json` para CSD App, `app-releases/chat/version.json` para CSD Chat, con `{ versionName, url }`). La página `/app-movil` (módulo App móvil) lee esos archivos y muestra el botón de descarga a todos los usuarios; la PWA (iPhone/PC) se publica en su dominio. Sin esto la versión no se considera entregada.
+
 ## RPC
 
 `sgc.registrar_version(p_plataforma, p_version, p_notas, p_titulo, p_cambios)` — solo

@@ -59,9 +59,16 @@ export class AppMovil implements OnInit {
   playQr = signal<string>('');
   appStoreQr = signal<string>('');
 
+  // EK/F6.3 — CSD Chat: app aparte con el mismo chat (APK Android + PWA para iPhone/PC). URL por entorno.
+  readonly chatUrl = environment.chatUrl;
+  chatQr = signal<string>('');
+  chatApk = signal<{ versionName: string; url: string } | null>(null);
+  private readonly chatVersionUrl = `${environment.supabaseUrl}/storage/v1/object/public/app-releases/chat/version.json`;
+
   async ngOnInit() {
     this.pwaQr.set(await QRCode.toDataURL(PWA_URL, { width: 220, margin: 1 }));
     void this.cargarVideosInstala();
+    void this.cargarChat();
     // CI1 — lee las URLs de tienda (la página está detrás de authGuard → lectura autenticada).
     try {
       const { data } = await this.supabase.client
@@ -87,6 +94,17 @@ export class AppMovil implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** CSD Chat: QR de la PWA y, si ya hay APK publicado, su descarga. Sin version.json solo se ofrece la versión web. */
+  private async cargarChat() {
+    try { this.chatQr.set(await QRCode.toDataURL(this.chatUrl, { width: 220, margin: 1 })); } catch { /* sin QR, queda el enlace */ }
+    try {
+      const res = await fetch(this.chatVersionUrl, { cache: 'no-store' });
+      if (!res.ok) return;
+      const info = (await res.json()) as { versionName?: string; url?: string };
+      if (info?.url && /^https:\/\//i.test(info.url)) this.chatApk.set({ versionName: info.versionName ?? '', url: info.url });
+    } catch { /* offline / aún no publicado */ }
   }
 
   get sizeMb(): number {

@@ -10321,5 +10321,16 @@
   "Conduces que se quedaron en \"despachado\" sin que nadie confirmara la entrega. Puede ser que el chofer entregó y su teléfono nunca pudo avisarle al servidor, o que quedó un duplicado de un reintento. «Anular» es para duplicados o errores (repone el stock); «Cerrar como realizados» es para conduces que sí se entregaron en su momento (no toca el stock). Ambos piden motivo y quedan registrados.": "Bòdwo ki rete \"voye\" san konfimasyon livrezon. Chofè a ka te livre men telefòn nan pa t ka avèti sèvè a, oswa yon repete kite yon doublon. \"Anile\" se pou doublon oswa erè (remete stòk la); \"Fèmen kòm fèt\" se pou bòdwo ki te livre alè (stòk la pa chanje). Tou de mande yon rezon epi yo anrejistre.",
   "Seleccionar todos": "Chwazi tout",
   "Cerrar como realizados": "Fèmen kòm fèt",
-  "Conduces cerrados": "Bòdwo fèmen"
+  "Conduces cerrados": "Bòdwo fèmen",
+  "CSD Chat": "CSD Chat",
+  "Descargar CSD Chat": "Telechaje CSD Chat",
+  "El APK de CSD Chat aún no está publicado. Mientras tanto, ábrelo como app web.": "APK CSD Chat la poko pibliye. An atandan, louvri li kòm aplikasyon wèb.",
+  "iPhone y PC (app web)": "iPhone ak PC (aplikasyon wèb)",
+  "QR para abrir CSD Chat": "Kòd QR pou louvri CSD Chat",
+  "Escanea con el teléfono, o abre": "Eskane ak telefòn ou, oswa louvri",
+  "iPhone: abre el enlace en": "iPhone: louvri lyen an nan",
+  "toca “Compartir” → “Añadir a pantalla de inicio”.": "peze “Pataje” → “Ajoute sou ekran dakèy”.",
+  "PC (Chrome o Edge): elige “Instalar” en la barra de direcciones.": "PC (Chrome oswa Edge): chwazi “Enstale” nan ba adrès la.",
+  "Entra con tu usuario del sistema.": "Antre ak non itilizatè sistèm ou a.",
+  "Chat": "Chat"
 }

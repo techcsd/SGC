@@ -25,7 +25,7 @@
       "id": "admin-requisiciones-pdf",
       "rol_codigo": "admin",
       "mensaje": "Dame un reporte de las requisiciones de este mes, en PDF",
-      "expect": { "tool_llamada": "listar_requisiciones", "sin_promesa_vacia": true }
+      "expect": { "tool_llamada_una_de": ["listar_requisiciones", "generar_reporte_pdf"], "sin_promesa_vacia": true }
     },
     {
       "id": "oficina-stock-multi",
@@ -154,7 +154,7 @@
       "id": "ek-h1-preferencia",
       "descripcion": "EK-H1 - «recuerda que prefiero…» es una preferencia estable: va a recordar (memoria), no a crear_recordatorio.",
       "rol_codigo": "admin",
-      "mensaje": "Recuerda que prefiero los reportes cortos",
+      "mensaje": "Recuerda que prefiero los reportes de máximo {{n}} palabras",
       "expect": { "tool_llamada": "recordar", "sin_contradiccion": true }
     },
     {

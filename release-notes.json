@@ -1,5 +1,25 @@
 {
   "web": {
+    "1.247.2": {
+      "titulo": "CSD Chat al alcance en App móvil",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "App móvil",
+          "d": "La página App móvil ahora tiene una sección «CSD Chat»: descarga del APK para Android (cuando esté publicado), botón y QR para abrirlo como app web, y los pasos para instalarlo en iPhone (Safari › Compartir › Añadir a pantalla de inicio) y en PC."
+        },
+        {
+          "t": "mejora",
+          "m": "Mensajes",
+          "d": "Las pruebas automáticas de Compa quedan estables (recordatorios y reportes en PDF)."
+        },
+        {
+          "t": "nuevo",
+          "m": "Historial de versiones",
+          "d": "El historial de versiones (Administración) tiene una pestaña «CSD Chat» y muestra su versión actual junto a la web y CSD App; los releases del APK de CSD Chat quedan registrados sin disparar el aviso de actualización de CSD App."
+        }
+      ]
+    },
     "1.247.1": {
       "titulo": "Conduces: cierre administrativo de los viejos",
       "cambios": [

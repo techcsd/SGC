@@ -10322,5 +10322,16 @@
   "Conduces que se quedaron en \"despachado\" sin que nadie confirmara la entrega. Puede ser que el chofer entregó y su teléfono nunca pudo avisarle al servidor, o que quedó un duplicado de un reintento. «Anular» es para duplicados o errores (repone el stock); «Cerrar como realizados» es para conduces que sí se entregaron en su momento (no toca el stock). Ambos piden motivo y quedan registrados.": "Waybills stuck in \"dispatched\" with no delivery confirmation. The driver may have delivered but the phone could not report it, or a retry left a duplicate. \"Cancel\" is for duplicates or mistakes (restores stock); \"Close as completed\" is for waybills that were delivered at the time (stock unchanged). Both require a reason and are logged.",
   "Seleccionar todos": "Select all",
   "Cerrar como realizados": "Close as completed",
-  "Conduces cerrados": "Waybills closed"
+  "Conduces cerrados": "Waybills closed",
+  "CSD Chat": "CSD Chat",
+  "Descargar CSD Chat": "Download CSD Chat",
+  "El APK de CSD Chat aún no está publicado. Mientras tanto, ábrelo como app web.": "The CSD Chat APK isn't published yet. Meanwhile, open it as a web app.",
+  "iPhone y PC (app web)": "iPhone and PC (web app)",
+  "QR para abrir CSD Chat": "QR code to open CSD Chat",
+  "Escanea con el teléfono, o abre": "Scan with your phone, or open",
+  "iPhone: abre el enlace en": "iPhone: open the link in",
+  "toca “Compartir” → “Añadir a pantalla de inicio”.": "tap “Share” → “Add to Home Screen”.",
+  "PC (Chrome o Edge): elige “Instalar” en la barra de direcciones.": "PC (Chrome or Edge): choose “Install” in the address bar.",
+  "Entra con tu usuario del sistema.": "Sign in with your system username.",
+  "Chat": "Chat"
 }
