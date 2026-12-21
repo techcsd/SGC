@@ -10333,5 +10333,12 @@
   "toca “Compartir” → “Añadir a pantalla de inicio”.": "tap “Share” → “Add to Home Screen”.",
   "PC (Chrome o Edge): elige “Instalar” en la barra de direcciones.": "PC (Chrome or Edge): choose “Install” in the address bar.",
   "Entra con tu usuario del sistema.": "Sign in with your system username.",
-  "Chat": "Chat"
+  "Chat": "Chat",
+  "Nada se cierra solo: los conduces que sí se entregaron en su momento los cierras tú, con motivo.": "Nothing closes by itself: you close the delivery notes that were delivered at the time, with a reason.",
+  "Cerrar como entregados en su momento": "Close as delivered at the time",
+  "Se darán por entregados completos. No se mueve el inventario: la salida ya lo descontó.": "They will be marked as fully delivered. Inventory does not move: the issue already deducted it.",
+  "Fecha real de entrega (opcional)": "Actual delivery date (optional)",
+  "Motivo (obligatorio, mínimo 10 caracteres)": "Reason (required, at least 10 characters)",
+  "conduce(s)": "delivery note(s)",
+  "Solicitudes de material sin aprobar y conduces despachados sin recepción, de más antiguos a más recientes. Nada se cierra solo: los conduces que sí se entregaron en su momento los cierras tú, con motivo.": "Material requests awaiting approval and dispatched delivery notes with no receipt, oldest first. Nothing closes by itself: you close the delivery notes that were delivered at the time, with a reason."
 }

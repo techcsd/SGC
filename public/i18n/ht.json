@@ -10332,5 +10332,12 @@
   "toca “Compartir” → “Añadir a pantalla de inicio”.": "peze “Pataje” → “Ajoute sou ekran dakèy”.",
   "PC (Chrome o Edge): elige “Instalar” en la barra de direcciones.": "PC (Chrome oswa Edge): chwazi “Enstale” nan ba adrès la.",
   "Entra con tu usuario del sistema.": "Antre ak non itilizatè sistèm ou a.",
-  "Chat": "Chat"
+  "Chat": "Chat",
+  "Nada se cierra solo: los conduces que sí se entregaron en su momento los cierras tú, con motivo.": "Pa gen anyen ki fèmen poukont li: ou menm ou fèmen bòdwo ki te livre alè a, ak yon rezon.",
+  "Cerrar como entregados en su momento": "Fèmen kòm livre alè a",
+  "Se darán por entregados completos. No se mueve el inventario: la salida ya lo descontó.": "Yo pral make yo kòm livre nèt. Envantè a pa bouje: soti a te deja retire l.",
+  "Fecha real de entrega (opcional)": "Dat reyèl livrezon (opsyonèl)",
+  "Motivo (obligatorio, mínimo 10 caracteres)": "Rezon (obligatwa, omwen 10 karaktè)",
+  "conduce(s)": "bòdwo livrezon",
+  "Solicitudes de material sin aprobar y conduces despachados sin recepción, de más antiguos a más recientes. Nada se cierra solo: los conduces que sí se entregaron en su momento los cierras tú, con motivo.": "Demann materyèl ki poko apwouve ak bòdwo ki voye san resepsyon, pi ansyen yo an premye. Pa gen anyen ki fèmen poukont li: ou menm ou fèmen bòdwo ki te livre alè a, ak yon rezon."
 }

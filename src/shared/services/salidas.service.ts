@@ -311,6 +311,19 @@ export class SalidasService {
     return (data as number) ?? 0;
   }
 
+  /** EL3.4 — cierra conduces despachados nunca confirmados «realizados en su momento» (admin o módulo inventario).
+   *  Fecha real opcional, motivo ≥10, tope 100, no toca stock. Todo-o-nada; devuelve cuántos cerró. */
+  async cerrarConducesEnSuMomento(ids: string[], motivo: string, fecha: string | null): Promise<number> {
+    const { data, error } = await this.supabase.client.rpc('conduces_cerrar_en_su_momento', {
+      p_ids: ids,
+      p_fecha: fecha || null,
+      p_motivo: motivo,
+    });
+    if (error) throw new Error(error.message);
+    this.notificaciones.refresh();
+    return (data as number) ?? 0;
+  }
+
   /** AQ10 — Elimina (anula) un conduce pendiente: soft-delete + reversión de stock
    *  + cancelación de ruta + auditoría (server-side). Solo emisor mientras pendiente o admin. */
   async anularConduce(salidaId: string, motivo: string | null): Promise<void> {

@@ -2,7 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { agenteEnPausa } from "../_shared/agente-pausa.ts";
 import { envRequerido } from "../_shared/env.ts";
-import { transcripcionAtascada, envioAtascado, errorEsRepetido, dedupClaveError } from "../_shared/agentes-reglas.ts";
+import { transcripcionAtascada, envioAtascado, errorEsRepetido, dedupClaveError, errorEsRuidoDeCampo } from "../_shared/agentes-reglas.ts";
 
 // ============================================================================
 // DF2 — Agente Vigía (Nivel 2). Lo invoca pg_cron cada 5 min (x-sync-secret,
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
   const { data: acciones } = await svc.from("agente_acciones_permitidas").select("id, clave");
   const accionId = (clave: string) => acciones?.find((a: { clave: string }) => a.clave === clave)?.id ?? null;
 
-  const resumen = { transcripciones_reintentadas: 0, envios_recordados: 0, reportes_abiertos: 0 };
+  const resumen = { transcripciones_reintentadas: 0, envios_recordados: 0, reportes_abiertos: 0, errores_de_campo_ignorados: 0 };
 
   async function registrarAccion(accionClave: string, queHizo: string, resultado: string, reversible: boolean) {
     const accId = accionId(accionClave);
@@ -147,16 +147,20 @@ Deno.serve(async (req) => {
     const desde = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { data: errores } = await svc
       .from("app_error_reports")
-      .select("error_type, message")
+      .select("error_type, message, context")
       .gte("created_at", desde)
       .limit(500);
 
     const conteos = new Map<string, number>();
+    let ruidoDeCampo = 0;
     for (const e of errores ?? []) {
+      // EL3.2 — sin señal / GPS apagado en el teléfono: no es un fallo del sistema, no abre ticket.
+      if (errorEsRuidoDeCampo(e.context)) { ruidoDeCampo++; continue; }
       const clave = dedupClaveError(e.error_type, e.message);
       conteos.set(clave, (conteos.get(clave) ?? 0) + 1);
     }
 
+    resumen.errores_de_campo_ignorados += ruidoDeCampo;
     const { data: reportero } = await svc
       .from("usuarios_roles")
       .select("usuario_id, roles!inner(codigo)")
@@ -197,7 +201,7 @@ Deno.serve(async (req) => {
   if (agenteId) {
     await svc.from("agente_eventos").insert({
       agente_id: agenteId, tipo: "ronda", estado: "observando",
-      resumen: `Transcripciones reintentadas: ${resumen.transcripciones_reintentadas} · Envíos recordados: ${resumen.envios_recordados} · Reportes abiertos: ${resumen.reportes_abiertos}`,
+      resumen: `Transcripciones reintentadas: ${resumen.transcripciones_reintentadas} · Envíos recordados: ${resumen.envios_recordados} · Reportes abiertos: ${resumen.reportes_abiertos} · Avisos de campo (sin señal/GPS) ignorados: ${resumen.errores_de_campo_ignorados}`,
       evidencia_json: resumen,
     });
   }

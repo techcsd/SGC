@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.247.3';
-export const APP_VERSION_TITULO: string | null = "Política de Privacidad actualizada";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"mejora","m":"Privacidad","d":"La Política de Privacidad ahora explica los datos del agente personal (actividad, recordatorios, preguntas entre agentes), el calendario de Google de solo lectura, el audio de reuniones y los documentos legales del personal, con sus tiempos de conservación. Se te pedirá aceptarla de nuevo."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/11f3dfe";
+export const APP_VERSION = '1.247.4';
+export const APP_VERSION_TITULO: string | null = "Ya se puede registrar combustible desde la web";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"arreglo","m":"Flota","d":"Registrar combustible desde la web volvía a fallar con un error de función duplicada en la base de datos. Quedó una sola versión y las echadas se registran de nuevo. Las echadas del 15-dic que no se pudieron registrar necesitan permiso de registro retroactivo de Flota."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/b0d9785";

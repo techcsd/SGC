@@ -15,3 +15,12 @@
   tbody tr + tr td { border-top: 1px solid var(--main); }
   a { color: var(--Hub); }
 }
+
+.pc-cierre {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px 16px; margin-bottom: 14px; display: grid; gap: 10px; max-width: 560px;
+  label { display: grid; gap: 4px; color: var(--main-ultra-light); }
+  input, textarea { background: var(--surface-2); color: inherit; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-family: var(--font-body); }
+  input:focus-visible, textarea:focus-visible { border-color: var(--Hub); outline: none; }
+  &__acciones { display: flex; gap: 8px; justify-content: flex-end; }
+}
