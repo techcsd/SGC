@@ -14,6 +14,19 @@
 > el código (edges en `supabase/functions/*`, servicios en `src/` y en `../dev2/csd-app/src/`).
 > Responsable del documento: Tecnología (tecnologia@constructorasd.com).
 
+## 🔴 Ronda EL (21-dic-2026) — reportes de Soporte por nota de voz: la política y los formularios de tienda deben REVISARSE
+
+Dato nuevo: la persona puede **enviar un reporte de Soporte grabando su voz** (web; la app móvil lo hereda con el contrato del HANDOFF). Cualquier empleado puede grabar, así que es **voz de empleados** (dato personal, Ley 172-13).
+
+| Dato | Dónde vive | Para qué | Tercero | Conservación |
+|---|---|---|---|---|
+| **Audio de la nota de voz** del reporte | bucket privado `reportes` (`<usuario>/<reporte>/voz-<uuid>.<ext>`); ruta en `reportes_usuario.voz_audio_path`. Lo lee solo su autor y la administración (política del bucket). | Que Tecnología escuche el reporte | — | **90 días tras resolver/descartar el reporte**; lo borra la edge `reporte-desde-voz` (modo `purga`, cron diario) por la **Storage API**, nunca por SQL. |
+| **Transcripción** y **resumen** de la nota | `reportes_usuario.voz_transcripcion`, `voz_resumen` (JSON: tipo, asunto, pantalla, pasos, viñetas) | Llenar el reporte y leerlo sin escuchar | **Groq** (voz → texto, `transcribe-now` / `reporte-desde-voz`, `STT_PROVIDER`; OpenAI de respaldo) y **Anthropic (Claude Haiku)** (texto → reporte, `reporte-desde-voz`) | Se queda con el reporte (como su descripción). |
+
+- **Consentimiento de IA (CI10):** verificado en el servidor (`transcribe-now` y `reporte-desde-voz` devuelven 403 `sin_consentimiento_ia`; el modo servidor consulta el consentimiento de QUIEN grabó). Sin consentimiento el audio se guarda y se envía **sin transcribir** (`voz_estado='sin_consentimiento'`) y la grabadora avisa: «Tu voz se convierte en texto con un servicio externo».
+- **Tope de costo:** `REPORTE_VOZ_TOPE_DIA_USD` (default 2 USD/día) sobre `uso_ia` (`funcion='reporte_desde_voz'`).
+- **Acción para Xaviel:** revisar la Política de Privacidad (§ audio de reportes + retención de 90 días) y los formularios de «Seguridad de datos» (Google Play) / «Privacidad de la app» (App Store) antes de la próxima publicación de la app móvil.
+
 ## 🔴 Ronda EK (18-dic-2026) — agentes personales, calendario de Google y CSD Chat: la política y los formularios de tienda deben REVISARSE
 
 | Dato nuevo | Dónde vive | Para qué | Tercero que lo procesa | Retención |

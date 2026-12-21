@@ -3,11 +3,12 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11502/11504 literales de 216 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11543/11546 literales de 216 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
 | inventario/revision-odoo | scope | 19 | 18 | 1 | 95% |
+| inventario/pendientes-cierre | scope | 30 | 29 | 1 | 97% |
 | tecnologia/odoo-conciliacion | scope | 59 | 58 | 1 | 98% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
 | admin/agentes-rol | scope | 39 | 39 | 0 | 100% |
@@ -29,7 +30,7 @@
 | admin/otros-valores | enforce | 11 | 11 | 0 | 100% |
 | admin/parametros | enforce | 13 | 13 | 0 | 100% |
 | admin/pulso-sistema | enforce | 3 | 3 | 0 | 100% |
-| admin/reportes | enforce | 42 | 42 | 0 | 100% |
+| admin/reportes | enforce | 53 | 53 | 0 | 100% |
 | admin/roles | enforce | 167 | 167 | 0 | 100% |
 | admin/solicitudes-eliminacion | enforce | 7 | 7 | 0 | 100% |
 | admin/unidades | enforce | 10 | 10 | 0 | 100% |
@@ -128,12 +129,11 @@
 | inventario/material-no-catalogado | enforce | 40 | 40 | 0 | 100% |
 | inventario/movimientos | enforce | 18 | 18 | 0 | 100% |
 | inventario/odoo-ajustes | scope | 49 | 49 | 0 | 100% |
-| inventario/pendientes-cierre | scope | 20 | 20 | 0 | 100% |
 | inventario/por-firmar | enforce | 25 | 25 | 0 | 100% |
 | inventario/proveedores-transporte | enforce | 22 | 22 | 0 | 100% |
 | inventario/reportes | enforce | 44 | 44 | 0 | 100% |
 | inventario/reposicion | enforce | 32 | 32 | 0 | 100% |
-| inventario/requisiciones | enforce | 170 | 170 | 0 | 100% |
+| inventario/requisiciones | enforce | 176 | 176 | 0 | 100% |
 | inventario/retiros | enforce | 99 | 99 | 0 | 100% |
 | inventario/salidas | enforce | 140 | 140 | 0 | 100% |
 | inventario/stock-odoo | enforce | 27 | 27 | 0 | 100% |
@@ -173,7 +173,7 @@
 | proyectos/historial | enforce | 15 | 15 | 0 | 100% |
 | proyectos/kpi | enforce | 27 | 27 | 0 | 100% |
 | proyectos/lista | enforce | 164 | 164 | 0 | 100% |
-| proyectos/personal | enforce | 427 | 427 | 0 | 100% |
+| proyectos/personal | enforce | 436 | 436 | 0 | 100% |
 | reuniones/reunion-ficha | enforce | 78 | 78 | 0 | 100% |
 | reuniones/reuniones-lista | enforce | 56 | 56 | 0 | 100% |
 | rrhh/activos | enforce | 41 | 41 | 0 | 100% |
@@ -193,7 +193,7 @@
 | rrhh/reportes | enforce | 19 | 19 | 0 | 100% |
 | rrhh/tramites | enforce | 44 | 44 | 0 | 100% |
 | solicitudes-movimiento | enforce | 82 | 82 | 0 | 100% |
-| soporte | enforce | 57 | 57 | 0 | 100% |
+| soporte | enforce | 63 | 63 | 0 | 100% |
 | tareas/gestion | enforce | 30 | 30 | 0 | 100% |
 | tareas/historial | enforce | 13 | 13 | 0 | 100% |
 | tareas/mis-tareas | enforce | 6 | 6 | 0 | 100% |
@@ -223,3 +223,11 @@
 | tecnologia/whatsapp | enforce | 202 | 202 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
+
+## Literales en `.ts` sin `t()` (DP-07c — toasts/confirm/alert/placeholder/label/titulo/mensaje)
+
+**1 literal(es) sin t()** en 1 archivo(s) (de 155 archivo(s) .ts con algo detectado).
+
+| Archivo | sin t() | ejemplos |
+|---|---:|---|
+| src/app/pages/inventario/pendientes-cierre/pendientes-cierre.ts | 1 | ${n} ${n === 1 ? 'conduce cerrado' : 'conduces cerrados'}. |

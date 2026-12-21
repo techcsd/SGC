@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { construirHtmlEtiquetas, contenidoQrEtiqueta, EtiquetaDatos, tamanoNombreMm } from './etiqueta-carnet.util';
+import { construirHtmlEtiquetas, contenidoQrEtiqueta, EtiquetaDatos, repetirCopias, tamanoNombreMm } from './etiqueta-carnet.util';
 
 const dato = (n: number): EtiquetaDatos => ({
   nombre: `Persona ${n}`, obra: 'Riviera Bay', documento: '001-0000000-1', codigo: `CSD-00000${n}`, qr: 'data:image/png;base64,AAAA',
@@ -63,5 +63,24 @@ describe('etiqueta 2×1 (EJ5)', () => {
     expect(tamanoNombreMm('Ana Paz')).toBe(3.2);
     expect(tamanoNombreMm('Juan Carlos Rodríguez Peña de León')).toBe(2.4);
     expect(tamanoNombreMm('Juan Carlos Rodríguez Peña')).toBeLessThan(3.2);
+  });
+});
+
+describe('EL1 — varias personas × copias', () => {
+  it('repetirCopias repite cada persona seguida y ajusta copias fuera de 1–10', () => {
+    expect(repetirCopias(['A', 'B'], 3)).toEqual(['A', 'A', 'A', 'B', 'B', 'B']);
+    expect(repetirCopias(['A'], 0)).toEqual(['A']);
+    expect(repetirCopias(['A'], 99)).toHaveLength(10);
+  });
+
+  it('etiqueta una por página: N personas × copias = N×copias páginas .pag', () => {
+    const html = construirHtmlEtiquetas([dato(1), dato(2), dato(3)], 'etiqueta', 1, 2);
+    expect((html.match(/class="pag"/g) ?? []).length).toBe(6);
+  });
+
+  it('hoja de 30 con inicio y copias: las casillas vacías previas + copias, desbordando a otra hoja', () => {
+    const html = construirHtmlEtiquetas([dato(1), dato(2), dato(3)], 'etiquetas_carta', 29, 2);
+    expect((html.match(/class="et et--vacia"/g) ?? []).length).toBe(28);
+    expect((html.match(/class="hoja"/g) ?? []).length).toBe(2); // 28 vacías + 6 = 34 casillas
   });
 });

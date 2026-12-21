@@ -145,6 +145,10 @@ verify_jwt = false
 verify_jwt = false
 [functions.leer-cedulas-lote]
 verify_jwt = false
+# EL2 — reporte por voz: modo cliente (JWT validado en la función) y modos de cron (x-sync-secret).
+[functions.reporte-desde-voz]
+verify_jwt = false
+
 [functions.resumir-reporte]
 verify_jwt = false
 # DB4 — server-to-server (pg_net + x-sync-secret, patrón generar-informe-obra).
