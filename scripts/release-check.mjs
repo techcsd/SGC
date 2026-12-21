@@ -275,6 +275,18 @@ function check5Seguridad() {
   return reportar('seguridad-public', 'Tablas de `public` expuestas sin RLS/política — CU2', 'PASS', ['sin tablas expuestas en `public` (sgc.* queda para audit-rls-tablas-nuevas.mjs, on-demand).']);
 }
 
+// ── Check 5b — EL-H2: ninguna función llamada por el front con más de una versión en la base ────────────
+function check5bSobrecargas() {
+  const out = correr(`node scripts/audit-sin-sobrecargas.mjs --env ${env.entorno} --yes`);
+  if (!out.ok) {
+    return reportar('sobrecargas', 'Funciones sin sobrecargas (EL-H2)', 'FAIL', [
+      'scripts/audit-sin-sobrecargas.mjs: una función de sgc llamada por el front tiene más de una versión (PostgREST no podrá elegir):',
+      ...out.out.split('\n').filter(Boolean).slice(-15),
+    ]);
+  }
+  return reportar('sobrecargas', 'Funciones sin sobrecargas (EL-H2)', 'PASS', ['ninguna función llamada por el front tiene sobrecargas sin justificar.']);
+}
+
 // ── Check 6 — build + tests (último por ser el más lento) ───────────────────
 function correr(cmd) {
   try {
@@ -336,6 +348,7 @@ await check2();
 check3();
 check4();
 check5Seguridad();
+check5bSobrecargas();
 check6();
 check7();
 

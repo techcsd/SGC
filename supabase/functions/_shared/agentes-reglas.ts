@@ -33,6 +33,16 @@ export function reporteSinResponder(
   return edadHoras >= horas;
 }
 
+// EL3.2 — causas de campo que NO son un fallo del sistema (teléfono sin señal / GPS apagado): el Vigía
+// las cuenta aparte en su informe pero no abre un reporte de soporte por ellas.
+export const CAUSAS_RUIDO_DE_CAMPO: readonly string[] = ['sin_senal', 'gps_apagado_en_telefono'];
+
+export function errorEsRuidoDeCampo(context: unknown): boolean {
+  if (!context || typeof context !== 'object') return false;
+  const causa = (context as Record<string, unknown>)['causa'];
+  return typeof causa === 'string' && CAUSAS_RUIDO_DE_CAMPO.includes(causa);
+}
+
 export function dedupClaveError(errorType: string, message: string): string {
   return `${errorType}::${message}`;
 }

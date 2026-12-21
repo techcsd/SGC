@@ -5,7 +5,7 @@
 </div>
 
 <p class="pc-intro">
-  {{ 'Solicitudes de material sin aprobar y conduces despachados sin recepción, de más antiguos a más recientes. Es solo lectura: nada se cierra solo.' | t }}
+  {{ 'Solicitudes de material sin aprobar y conduces despachados sin recepción, de más antiguos a más recientes. Nada se cierra solo: los conduces que sí se entregaron en su momento los cierras tú, con motivo.' | t }}
 </p>
 
 @if (loading()) {
@@ -50,6 +50,32 @@
               (click)="cambiarDias(d)">{{ d }} {{ 'días' | t }}</button>
     }
   </div>
+  @if (cerrables().length) {
+    <div class="pc-filtros">
+      <label class="pc-muted"><input type="checkbox" [checked]="todosSel()" (change)="toggleTodos()" /> {{ 'Seleccionar todos' | t }}</label>
+      <button type="button" class="sgc-btn sgc-btn--sm sgc-btn--primary" [disabled]="!seleccion().size || cerrando()" (click)="panelAbierto.set(true)">
+        {{ 'Cerrar como entregados en su momento' | t }} ({{ seleccion().size }})
+      </button>
+    </div>
+    @if (panelAbierto() && seleccion().size) {
+      <!-- Cierre en su momento: fecha real + motivo -->
+      <div class="pc-cierre" role="group" [attr.aria-label]="'Cerrar como entregados en su momento' | t">
+        <p class="pc-muted">{{ 'Se darán por entregados completos. No se mueve el inventario: la salida ya lo descontó.' | t }}</p>
+        <label>{{ 'Fecha real de entrega (opcional)' | t }}
+          <input type="date" [max]="hoy" [value]="fechaReal()" (input)="fechaReal.set($any($event.target).value)" />
+        </label>
+        <label>{{ 'Motivo (obligatorio, mínimo 10 caracteres)' | t }}
+          <textarea rows="2" [value]="motivo()" (input)="motivo.set($any($event.target).value)"></textarea>
+        </label>
+        <div class="pc-cierre__acciones">
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="panelAbierto.set(false)">{{ 'Cancelar' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="!motivoValido() || cerrando()" (click)="cerrarEnSuMomento()">
+            {{ 'Cerrar' | t }} {{ seleccion().size }} {{ 'conduce(s)' | t }}
+          </button>
+        </div>
+      </div>
+    }
+  }
   @if (!conduces().length) {
     <p class="pc-vacio">{{ 'No hay conduces por cerrar con ese filtro.' | t }}</p>
   } @else {
@@ -57,13 +83,14 @@
       <table>
         <thead>
           <tr>
-            <th>{{ 'Conduce' | t }}</th><th>{{ 'Días abierto' | t }}</th><th>{{ 'Despachante' | t }}</th>
+            <th></th><th>{{ 'Conduce' | t }}</th><th>{{ 'Días abierto' | t }}</th><th>{{ 'Despachante' | t }}</th>
             <th>{{ 'Destino' | t }}</th><th>{{ 'Estado' | t }}</th><th></th>
           </tr>
         </thead>
         <tbody>
           @for (c of conduces(); track c.id) {
             <tr>
+              <td>@if (c.estado === 'despachado') { <input type="checkbox" [checked]="seleccion().has(c.id)" (change)="toggle(c.id)" [attr.aria-label]="('Seleccionar' | t) + ' ' + c.codigo" /> }</td>
               <td><a [routerLink]="['/inventario/salidas', c.id, 'conduce']">{{ c.codigo }}</a></td>
               <td>{{ c.dias_abierto }}</td>
               <td>{{ c.despachante ?? '—' }}</td>

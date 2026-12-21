@@ -57,3 +57,25 @@ describe('PersonalCarnet — impresión (EI9)', () => {
     expect(html).toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 });
+
+describe('EL1 — carnets de varias personas', () => {
+  it('4 pares por hoja carta: 5 personas × 1 copia = 2 hojas; cada persona con su número', async () => {
+    const { construirHtmlLotePersonas } = await import('./carnet-html.util');
+    const mk = (n: number) => ({
+      persona: { id: `p${n}`, nombre: `Persona${n}`, apellido: 'X', nacionalidad: 'dominicano', carnet_numero: `CSD-00000${n}`, proyecto: { nombre: 'Obra' } } as unknown as PersonalObra,
+      foto: '', qr: 'data:image/png;base64,AAAA',
+    });
+    const html = construirHtmlLotePersonas([1, 2, 3, 4, 5].map(mk));
+    expect((html.match(/class="hoja-carnets"/g) ?? []).length).toBe(2);
+    expect((html.match(/class="par"/g) ?? []).length).toBe(5);
+    expect(html).toContain('CSD-000005');
+  });
+
+  it('copias: 2 personas × 3 copias = 6 pares en 2 hojas', async () => {
+    const { construirHtmlLotePersonas } = await import('./carnet-html.util');
+    const mk = (n: number) => ({ persona: { id: `p${n}`, nombre: `P${n}`, nacionalidad: 'dominicano', carnet_numero: `CSD-00000${n}` } as unknown as PersonalObra, foto: '', qr: '' });
+    const html = construirHtmlLotePersonas([mk(1), mk(2)], '', 3);
+    expect((html.match(/class="par"/g) ?? []).length).toBe(6);
+    expect((html.match(/class="hoja-carnets"/g) ?? []).length).toBe(2);
+  });
+});

@@ -6,6 +6,7 @@ import {
   obraSinBitacoraHoy,
   reporteSinResponder,
   agenteBajoTope,
+  errorEsRuidoDeCampo,
 } from "./agentes-reglas.ts";
 
 const AHORA = "2026-11-01T12:00:00.000Z";
@@ -60,4 +61,13 @@ Deno.test("agenteBajoTope: costo bajo el tope → puede usar IA", () => {
 Deno.test("agenteBajoTope: costo igual o sobre el tope → corta a solo determinista", () => {
   assertEquals(agenteBajoTope(5, 5), false);
   assertEquals(agenteBajoTope(7, 5), false);
+});
+
+// EL3.2 — el Vigía no abre ticket por teléfonos sin señal / GPS apagado.
+Deno.test("errorEsRuidoDeCampo: sin_senal y gps_apagado_en_telefono son ruido", () => {
+  assertEquals(errorEsRuidoDeCampo({ causa: "sin_senal" }), true);
+  assertEquals(errorEsRuidoDeCampo({ causa: "gps_apagado_en_telefono" }), true);
+  assertEquals(errorEsRuidoDeCampo({ causa: "bug_real" }), false);
+  assertEquals(errorEsRuidoDeCampo(null), false);
+  assertEquals(errorEsRuidoDeCampo("sin_senal"), false);
 });

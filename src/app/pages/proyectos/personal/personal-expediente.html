@@ -288,7 +288,7 @@
               <select class="sgc-select pob-exp__modo" [value]="modoImpresion()" (change)="modoImpresion.set($any($event.target).value)" [attr.aria-label]="i18n.t('Tipo de impresión')">
               <option value="carta">{{ 'Hoja carta (normal)' | t }}</option>
               <option value="cr80">{{ 'Impresora de carnets (CR80)' | t }}</option>
-              <option value="lote">{{ 'Hoja con 8 carnets (lote)' | t }}</option>
+              <option value="lote">{{ 'Hoja con 4 copias de este carnet' | t }}</option>
               <option value="etiqueta">{{ 'Etiqueta 2×1 (51×25 mm)' | t }}</option>
               <option value="etiquetas_carta">{{ 'Hoja de etiquetas (30 por carta)' | t }}</option>
             </select>
@@ -298,6 +298,8 @@
               </label>
             }
             <button type="button" class="sgc-btn sgc-btn--primary" (click)="imprimirCarnet()">{{ 'Imprimir / PDF' | t }}</button>
+            <p class="text-muted pob-exp__pista">{{ '¿Varias personas? Elígelas en la lista de Personal de obra' | t }}:
+              <a routerLink="/proyectos/personal" [queryParams]="{ obra: p.proyecto_id, lote: '1' }">{{ 'Imprimir etiquetas de varias personas' | t }}</a></p>
             } @else {
               <span class="sgc-badge sgc-badge--danger">{{ 'Persona vetada: no se imprime su carnet' | t }}</span>
             }

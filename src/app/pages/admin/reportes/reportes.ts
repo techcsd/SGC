@@ -19,13 +19,14 @@ import { NotasService } from '../../../../shared/services/notas.service';
 import { formatFechaMedia, formatFechaHumana } from '../../../../shared/utils/fecha.util';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 import { Paginator } from '../../../../shared/ui/paginator/paginator';
+import { Icon } from '../../../../shared/ui/icon/icon';
 
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { localeActual } from '../../../../shared/i18n/locale.util';
 @Component({
   selector: 'app-admin-reportes',
-  imports: [ReactiveFormsModule, FormDrawer, Skeleton, Paginator, TranslatePipe],
+  imports: [ReactiveFormsModule, FormDrawer, Skeleton, Paginator, TranslatePipe, Icon],
   templateUrl: './reportes.html',
   styleUrl: './reportes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +52,8 @@ export class AdminReportes implements OnInit {
   // ── Filters ──────────────────────────────────────────────
   filterEstado = signal<'all' | ReporteEstado>('all');
   filterTipo = signal<'all' | ReporteTipo>('all');
+  /** EL2 — «Solo con voz». */
+  filterVoz = signal(false);
   searchQuery = signal('');
 
   // ── Pagination ───────────────────────────────────────────
@@ -82,6 +85,7 @@ export class AdminReportes implements OnInit {
     return this.reportes().filter((r) => {
       if (estado !== 'all' && r.estado !== estado) return false;
       if (tipo !== 'all' && r.tipo !== tipo) return false;
+      if (this.filterVoz() && r.origen !== 'voz') return false;
       if (q && !r.asunto.toLowerCase().includes(q) && !(r.usuario?.nombre ?? '').toLowerCase().includes(q)) {
         return false;
       }
@@ -125,6 +129,11 @@ export class AdminReportes implements OnInit {
     this.page.set(1);
   }
 
+  onFilterVoz(on: boolean) {
+    this.filterVoz.set(on);
+    this.page.set(1);
+  }
+
   onFilterTipo(value: string) {
     this.filterTipo.set(value as 'all' | ReporteTipo);
     this.page.set(1);
@@ -159,8 +168,31 @@ export class AdminReportes implements OnInit {
     this.fotoUrls.set(new Map());
     this.iaResumen.set(r.ia_resumen ?? null);
     this.iaError.set('');
+    this.vozUrl.set(null);
+    this.vozVelocidad.set(1);
     this.drawerOpen.set(true);
     void this.resolveFotoUrls(r.fotos ?? []);
+    if (r.origen === 'voz' && r.voz_audio_path && !r.voz_audio_borrado_en) void this.cargarAudio(r.voz_audio_path);
+  }
+
+  // ── EL2 — nota de voz del reporte: reproductor (1×/1,5×/2×); el resumen y la transcripción salen del propio reporte ──
+  vozUrl = signal<string | null>(null);
+  vozError = signal('');
+  vozVelocidad = signal(1);
+  readonly VELOCIDADES = [1, 1.5, 2];
+
+  private async cargarAudio(path: string) {
+    this.vozError.set('');
+    try {
+      this.vozUrl.set(await this.reportesService.getAudioUrl(path));
+    } catch {
+      this.vozError.set(this.i18n.t('No se pudo cargar el audio. Inténtalo de nuevo.'));
+    }
+  }
+
+  cambiarVelocidad(v: number, audio: HTMLAudioElement) {
+    this.vozVelocidad.set(v);
+    audio.playbackRate = v;
   }
 
   // ── DB6 — «Resumir para ronda» (IA) ──────────────────────────────────────────

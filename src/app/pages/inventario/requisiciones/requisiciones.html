@@ -701,6 +701,34 @@
               </div>
               }
 
+              <!-- EL3.5 — conduce suelto ANTES de confirmar: lo vinculado cuenta en el avance y no se vuelve a despachar -->
+              <div class="sgc-field">
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="saving()" (click)="abrirVincular()">{{ 'Vincular conduce suelto…' | t }}</button>
+                <p class="sgc-hint">{{ 'Si ya se despachó material para este pedido con un conduce, vincúlalo antes de confirmar: cuenta en el avance y no se despacha dos veces.' | t }}</p>
+                @if (mostrarVincular()) {
+                  <div class="req-detail__vincular">
+                    @if (cargandoSueltos()) {
+                      <p class="req-detail__hint">{{ 'Cargando conduces…' | t }}</p>
+                    } @else if (conducesSueltos().length === 0) {
+                      <p class="req-detail__hint">{{ 'No hay conduces sueltos para vincular.' | t }}</p>
+                    } @else {
+                      <ul class="req-sueltos">
+                        @for (c of conducesSueltos(); track c.id) {
+                          <li>
+                            <span class="req-sueltos__info">
+                              {{ formatFecha(c.fecha) }} · {{ c.motivo || i18n.t('conduce') }}
+                              @if (c.despachante_nombre) { · {{ c.despachante_nombre }} }
+                            </span>
+                            <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="saving()" (click)="vincular(c.id)">{{ 'Vincular' | t }}</button>
+                          </li>
+                        }
+                      </ul>
+                    }
+                    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="mostrarVincular.set(false)">{{ 'Cerrar' | t }}</button>
+                  </div>
+                }
+              </div>
+
               <!-- AT7 — mapeo de cada renglón al catálogo (componente compartido) -->
               <div class="sgc-field">
                 <label class="filters-bar__label">{{ 'Renglones' | t }} ({{ mappedItems().length }})</label>

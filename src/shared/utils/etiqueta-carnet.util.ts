@@ -67,8 +67,18 @@ const ESTILOS_COMUNES = `
  *  - `etiqueta`: una página de 51×25 mm (sin márgenes) por etiqueta, para impresora de etiquetas.
  *  - `etiquetas_carta`: hoja carta con rejilla 3×10 (30 casillas); `inicio` (1–30) deja vacías las casillas anteriores
  *    (para reaprovechar una hoja ya usada). Si hay más de 30, sigue en otra hoja.
+ *  - `copias` (1–10): repite cada etiqueta (EL1, varias personas × varias copias).
  */
-export function construirHtmlEtiquetas(items: EtiquetaDatos[], modo: ModoEtiqueta, inicio = 1): string {
+export const COPIAS_MAX = 10;
+
+/** EL1 — repite cada persona `copias` veces SEGUIDAS (A, A, A, B, B, B). Copias fuera de 1–10 se ajustan. */
+export function repetirCopias<T>(items: readonly T[], copias = 1): T[] {
+  const n = Math.min(Math.max(Math.floor(copias) || 1, 1), COPIAS_MAX);
+  return items.flatMap((it) => Array.from({ length: n }, () => it));
+}
+
+export function construirHtmlEtiquetas(items: EtiquetaDatos[], modo: ModoEtiqueta, inicio = 1, copias = 1): string {
+  items = repetirCopias(items, copias);
   const titulo = 'Etiquetas';
   let estilos: string;
   let cuerpo: string;

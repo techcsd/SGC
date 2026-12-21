@@ -1,14 +1,15 @@
 import { ADJUNTO_ACCEPT, tamanoLegible, validarAdjunto } from '../../../shared/utils/reporte-adjunto.util';
-import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, viewChild, OnInit, OnDestroy } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { ReportesUsuarioService } from '../../../shared/services/reportes-usuario.service';
+import { ErrorVoz, ReportesUsuarioService, VozParaEnviar } from '../../../shared/services/reportes-usuario.service';
+import { GrabadoraAudio } from '../../../shared/components/grabadora-audio/grabadora-audio';
 import { UserService } from '../../core/services/user.service';
 import { FormDrawer } from '../../../shared/components/form-drawer/form-drawer';
 import { ErrorState } from '../../../shared/ui/error-state/error-state';
 import { LightboxService } from '../../../shared/ui/lightbox/lightbox.service';
 import { resolverFotoUrls, urlsEnOrden } from '../../../shared/utils/reporte-fotos.util';
-import { ReporteAdjunto, ReporteUsuario, REPORTE_TIPO_LABELS, REPORTE_ESTADO_LABELS, ReporteTipo } from '../../../shared/models/reporte-usuario.model';
+import { ReporteAdjunto, ReporteUsuario, REPORTE_TIPO_LABELS, REPORTE_ESTADO_LABELS, ReporteTipo, ReporteVozEstado, ReporteVozEstructurado } from '../../../shared/models/reporte-usuario.model';
 import { DonutChart, DonutDatum } from '../../../shared/ui/donut-chart/donut-chart';
 import { BarChart, BarDatum } from '../../../shared/ui/bar-chart/bar-chart';
 import { formatFechaHumana } from '../../../shared/utils/fecha.util';
@@ -22,12 +23,12 @@ import { I18nService } from '../../../shared/i18n/i18n.service';
 
 @Component({
   selector: 'app-soporte',
-  imports: [ReactiveFormsModule, RouterLink, DonutChart, BarChart, Skeleton, Icon, TranslatePipe, FormDrawer, ErrorState],
+  imports: [ReactiveFormsModule, RouterLink, DonutChart, BarChart, Skeleton, Icon, TranslatePipe, FormDrawer, ErrorState, GrabadoraAudio],
   templateUrl: './soporte.html',
   styleUrl: './soporte.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Soporte implements OnInit {
+export class Soporte implements OnInit, OnDestroy {
   private reportesService = inject(ReportesUsuarioService);
   private userService = inject(UserService);
   private bienvenida = inject(BienvenidaService);
@@ -80,6 +81,75 @@ export class Soporte implements OnInit {
     descripcion: new FormControl('', [Validators.required, Validators.maxLength(2000)]),
   });
 
+  // ── EL2 — «Cuéntalo con tu voz» ─────────────────────────────────────────────────────────────
+  readonly MAX_SEGUNDOS_VOZ = 180;
+  private grabadora = viewChild(GrabadoraAudio);
+  vozBlob = signal<Blob | null>(null);
+  vozUrl = signal<string | null>(null);
+  vozDuracion = signal(0);
+  vozProcesando = signal(false);
+  vozAviso = signal('');
+  vozTranscripcion = signal<string | null>(null);
+  vozResumen = signal<ReporteVozEstructurado | null>(null);
+  vozEstado = signal<ReporteVozEstado>('pendiente');
+
+  onVozDuracion(s: number) { this.vozDuracion.set(s); }
+
+  async onVozGrabada(blob: Blob) {
+    this.limpiarVoz(false);
+    this.vozBlob.set(blob);
+    this.vozUrl.set(URL.createObjectURL(blob));
+    this.vozProcesando.set(true);
+    this.vozAviso.set('');
+    try {
+      // 1) voz → texto (exige consentimiento de IA: lo verifica el servidor)
+      const texto = await this.reportesService.transcribirVoz(blob);
+      if (!texto) {
+        this.vozEstado.set('pendiente');
+        this.vozAviso.set(this.i18n.t('No se entendió lo que dijiste. Puedes grabar de nuevo o enviar la nota así.'));
+        return;
+      }
+      this.vozTranscripcion.set(texto);
+      // 2) texto → reporte (la persona lo revisa y puede corregir antes de enviar)
+      try {
+        const r = await this.reportesService.estructurarVoz(texto);
+        this.vozResumen.set(r);
+        this.form.patchValue({ tipo: r.tipo, asunto: r.asunto, descripcion: r.descripcion });
+      } catch {
+        this.form.patchValue({ asunto: this.i18n.t('Reporte por voz'), descripcion: texto.slice(0, 1500) });
+      }
+      this.vozEstado.set('listo');
+    } catch (e: unknown) {
+      const code = e instanceof ErrorVoz ? e.code : '';
+      this.vozEstado.set(code === 'sin_consentimiento_ia' ? 'sin_consentimiento' : 'pendiente');
+      this.vozAviso.set(e instanceof Error ? this.i18n.t(e.message) : this.i18n.t('No pudimos convertir tu voz en texto. Envía la nota así y la completamos después.'));
+    } finally {
+      this.vozProcesando.set(false);
+    }
+  }
+
+  regrabarVoz() {
+    this.limpiarVoz(true);
+  }
+
+  private limpiarVoz(reiniciarGrabadora: boolean) {
+    const u = this.vozUrl();
+    if (u) URL.revokeObjectURL(u);
+    this.vozBlob.set(null);
+    this.vozUrl.set(null);
+    this.vozDuracion.set(0);
+    this.vozAviso.set('');
+    this.vozTranscripcion.set(null);
+    this.vozResumen.set(null);
+    this.vozEstado.set('pendiente');
+    if (reiniciarGrabadora) this.grabadora()?.reiniciar();
+  }
+
+  ngOnDestroy() {
+    const u = this.vozUrl();
+    if (u) URL.revokeObjectURL(u);
+  }
+
   /** Replays the first-run guided tour: clear the flag and reload into the
    *  dashboard so the shell re-triggers it. */
   verGuia(): void {
@@ -99,6 +169,8 @@ export class Soporte implements OnInit {
   fotoUrls = signal<Record<string, string>>({});
   fotosFallidas = signal(0);
   descargaError = signal('');
+  /** EL2 — la nota de voz del reporte abierto (URL firmada; solo la ve su autor y la administración). */
+  detalleVozUrl = signal<string | null>(null);
 
   async abrirDetalle(r: ReporteUsuario) {
     this.detalle.set(r); // muestra de inmediato lo que ya tenemos
@@ -107,12 +179,16 @@ export class Soporte implements OnInit {
     this.descargaError.set('');
     this.fotoUrls.set({});
     this.fotosFallidas.set(0);
+    this.detalleVozUrl.set(null);
     this.detalleCargando.set(true);
     try {
       // Versión fresca: estado, respuesta del equipo, fotos y adjuntos al día.
       const fresco = await this.reportesService.getReporte(r.id);
       this.detalle.set(fresco);
       this.detalleCargando.set(false);
+      if (fresco.origen === 'voz' && fresco.voz_audio_path && !fresco.voz_audio_borrado_en) {
+        this.reportesService.getAudioUrl(fresco.voz_audio_path).then((u) => this.detalleVozUrl.set(u), () => undefined);
+      }
       await this.cargarFotos();
     } catch (e: unknown) {
       this.detalleError.set(e ?? new Error('No se pudo cargar el reporte.'));
@@ -264,8 +340,13 @@ export class Soporte implements OnInit {
   }
 
   async onSave() {
+    // EL2 — con una nota de voz sin transcribir, el servidor completa el reporte después: se envía con un texto provisional.
+    if (this.vozBlob() && this.vozEstado() !== 'listo') {
+      if (!this.form.value.asunto?.trim()) this.form.patchValue({ asunto: this.i18n.t('Reporte por voz') });
+      if (!this.form.value.descripcion?.trim()) this.form.patchValue({ descripcion: this.i18n.t('Nota de voz: la transcripción se agrega en unos minutos.') });
+    }
     this.form.markAllAsTouched();
-    if (this.form.invalid || this.saving()) return;
+    if (this.form.invalid || this.saving() || this.vozProcesando()) return;
 
     const usuarioId = this.userService.profile()?.id;
     if (!usuarioId) return;
@@ -284,6 +365,7 @@ export class Soporte implements OnInit {
         },
         this.fotos().map((f) => f.file),
         this.documentos(),
+        this.vozParaEnviar(),
       );
       this.reportes.update((list) => [created, ...list]);
       this.documentos.set([]);
@@ -293,12 +375,22 @@ export class Soporte implements OnInit {
       this.form.reset({ tipo: 'comentario', asunto: '', descripcion: '' });
       for (const f of this.fotos()) URL.revokeObjectURL(f.preview);
       this.fotos.set([]);
+      this.limpiarVoz(true);
       this.sent.set(true);
     } catch (e: unknown) {
       this.saveError.set(e instanceof Error ? e.message : this.i18n.t('Error al enviar tu reporte.'));
     } finally {
       this.saving.set(false);
     }
+  }
+
+  private vozParaEnviar(): VozParaEnviar | null {
+    const blob = this.vozBlob();
+    if (!blob) return null;
+    return {
+      blob, duracionS: this.vozDuracion(), transcripcion: this.vozTranscripcion(), resumen: this.vozResumen(),
+      estado: this.vozEstado(),
+    };
   }
 
   get f() {

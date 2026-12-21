@@ -4,6 +4,9 @@
     "inventario/revision-odoo": {
       "enforce": false
     },
+    "inventario/pendientes-cierre": {
+      "enforce": false
+    },
     "tecnologia/odoo-conciliacion": {
       "enforce": false
     },
@@ -362,9 +365,6 @@
       "enforce": true
     },
     "inventario/odoo-ajustes": {
-      "enforce": false
-    },
-    "inventario/pendientes-cierre": {
       "enforce": false
     },
     "inventario/por-firmar": {

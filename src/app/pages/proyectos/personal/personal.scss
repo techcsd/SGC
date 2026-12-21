@@ -267,3 +267,6 @@
 .pob-check { width: 36px; text-align: center; }
 .pob-lote { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 12px; margin-bottom: 10px; background: var(--surface-2); border: 1px solid var(--Hub); border-radius: 14px; }
 .pob-lote__casilla { display: flex; gap: 6px; align-items: center; font-size: 0.85rem; input { width: 64px; } }
+
+.pob-lote-cta { display: flex; justify-content: flex-end; margin-bottom: 10px; }
+.pob-lote__aviso { font-size: 0.8rem; color: var(--main-ultra-light); }

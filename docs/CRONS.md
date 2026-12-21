@@ -104,6 +104,15 @@ Más dos crons de retención, mismo archivo: `sgc-wa-purgar-mensajes-grupo`
 (`20 8 * * *` → 4:20 AM RD, borra mensajes+media >180 días) y
 `sgc-wa-purgar-eventos` (`25 8 * * *` → 4:25 AM RD, borra eventos >60 días).
 
+## Crons de la ronda EL (21-dic-2026) — reportes por voz
+
+| jobname | schedule (UTC) | RD | qué hace |
+|---|---|---|---|
+| reporte-voz-servidor | `*/5 * * * *` | cada 5 min | `reporte-desde-voz` modo `servidor`: transcribe, resume y llena **solo lo vacío** de los reportes de voz que llegaron sin transcribir (app sin señal). Lote de 5; respeta el tope diario de costo. |
+| reporte-voz-purga | `30 8 * * *` | 4:30 AM | `reporte-desde-voz` modo `purga`: borra (Storage API) el audio de reportes resueltos/descartados hace más de 90 días; la transcripción se queda. |
+
+Ambos usan `x-sync-secret` (vault `infra_sync_secret`) y `sgc.edge_base_url()` — sin ref ni secret hardcodeados.
+
 ## Crons de la ronda EK (18-dic-2026) — agentes personales y calendario
 
 | jobname | schedule (UTC) | RD | qué hace |

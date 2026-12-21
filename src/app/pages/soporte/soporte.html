@@ -57,6 +57,31 @@
         </select>
       </div>
 
+      <!-- EL2 — reporte por voz: grabas, se transcribe y se llena el formulario; revisas y envías -->
+      <div class="sgc-field soporte__voz">
+        <label>{{ 'Cuéntalo con tu voz' | t }}</label>
+        <app-grabadora-audio [maxSegundos]="MAX_SEGUNDOS_VOZ" (duracion)="onVozDuracion($event)" (grabado)="onVozGrabada($event)" />
+        <p class="soporte__fotos-hint">{{ 'Tu voz se convierte en texto con un servicio externo. Máximo 3 minutos; puedes corregir el texto antes de enviar.' | t }}</p>
+        @if (vozProcesando()) {
+          <p class="soporte__fotos-hint" role="status">{{ 'Entendiendo lo que dijiste…' | t }}</p>
+        }
+        @if (vozAviso()) {
+          <p class="soporte__fotos-hint" role="status">{{ vozAviso() }}</p>
+        }
+        @if (vozUrl()) {
+          <audio class="soporte__voz-audio" controls [src]="vozUrl()!"></audio>
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="regrabarVoz()">{{ 'Grabar de nuevo' | t }}</button>
+        }
+        @if (vozResumen(); as r) {
+          <div class="soporte__voz-resumen" role="status">
+            <strong>{{ 'Esto entendimos' | t }}</strong>
+            <ul>
+              @for (b of r.resumen; track $index) { <li>{{ b }}</li> }
+            </ul>
+          </div>
+        }
+      </div>
+
       <div class="sgc-field">
         <label for="asunto">{{ 'Asunto' | t }} <span class="required" aria-hidden="true">*</span></label>
         <input
@@ -214,6 +239,9 @@
       } @else {
         <p class="soporte__item-asunto">{{ d.asunto }}</p>
         <p class="soporte__item-desc">{{ d.descripcion }}</p>
+        @if (detalleVozUrl(); as u) {
+          <audio class="soporte__voz-audio" controls [src]="u" [attr.aria-label]="'Tu nota de voz' | t"></audio>
+        }
         @if (d.editado_en) { <p class="soporte__item-date">{{ 'Editado' | t }}: {{ formatFechaHora(d.editado_en) }}</p> }
         @if (puedeEditar(d)) {
           <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="iniciarEdicion(d)">{{ 'Editar mi reporte' | t }}</button>
