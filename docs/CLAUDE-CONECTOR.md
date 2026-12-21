@@ -329,6 +329,17 @@ sin gate, como ya era Mensajería/Notas/Mis tareas en la web):
 | `mi_actividad_auditoria` | `auditoria_listar` (ya existía) | `admin` | La RPC ya exige `puede_ver_auditoria()` — doble gate |
 | `listar_usuarios_admin` | `listar_usuarios_admin` | `admin` | Nombre/correo/roles — **nunca** contraseñas/PINs |
 
+**Herramientas EK (agentes personales y calendario)**
+
+| Herramienta | RPC | Alcance |
+|---|---|---|
+| `crear_recordatorio` | `agente_recordatorio_crear` | identidad estricta (solo para uno mismo, `auth.uid()`) |
+| `mis_recordatorios` | `agente_mi_panel` | identidad estricta (solo los suyos) |
+| `mis_entregables` | `agente_mi_panel` | identidad estricta (solo los suyos) |
+| `estado_entregas_equipo` | `agente_mi_equipo` | solo jefes: devuelve únicamente a las personas que ya puede ver según permisos existentes |
+| `preguntar_a_agente` | `agente_solicitud_crear` | crea la solicitud entre agentes; NUNCA inventa la respuesta |
+| `mi_agenda` | `calendario_mis_eventos` | identidad estricta (solo su calendario espejo + capas SGC de su alcance) |
+
 **Exenciones documentadas** (el guard `scripts/cobertura-conector.mjs` las
 acepta; motivo por qué NO tienen herramienta propia esta ronda):
 
