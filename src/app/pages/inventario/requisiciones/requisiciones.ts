@@ -1049,7 +1049,8 @@ export class Requisiciones implements OnInit {
       this.toast.success(this.i18n.t('Conduce vinculado'), 'El avance ya cuenta este despacho.');
       this.mostrarVincular.set(false);
       await this.cargarAvance(s.id);
-      await this.loadAll();
+      // EL3.5 — en el panel de aprobación no se recarga la lista (se perdería lo mapeado): solo el avance.
+      if (this.mode() !== 'aprobar') await this.loadAll();
     } catch (e) {
       this.actionError.set(e instanceof Error ? e.message : 'No se pudo vincular.');
     } finally {

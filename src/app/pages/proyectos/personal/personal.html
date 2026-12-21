@@ -144,15 +144,42 @@
     </div>
   } @else {
     <div class="sgc-card">
-      @if (seleccion().size > 0) {
+      @if (!hayLote()) {
+        <div class="pob-lote-cta">
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirLote()">{{ 'Imprimir etiquetas…' | t }}</button>
+        </div>
+      } @else {
+        <!-- EL1 — impresión en lote: formato, copias por persona y total -->
         <div class="pob-lote" role="region" [attr.aria-label]="'Acciones sobre lo elegido' | t">
           <strong>{{ seleccion().size }} {{ 'elegida(s)' | t }}</strong>
-          <label class="pob-lote__casilla">{{ 'Empezar en la casilla' | t }}
-            <input type="number" min="1" max="30" class="sgc-input" [value]="etiquetaInicio()" (input)="etiquetaInicio.set(+$any($event.target).value || 1)" />
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="elegirTodasFiltradas()">
+            {{ (filObra() ? 'Elegir todas las de esta obra' : 'Elegir todas las mostradas') | t }} ({{ filtrados().length }})
+          </button>
+          <label class="pob-lote__casilla">{{ 'Formato' | t }}
+            <select class="sgc-select" [value]="loteFormato()" (change)="loteFormato.set($any($event.target).value)">
+              <option value="etiqueta">{{ 'Etiqueta 2×1, una por página' | t }}</option>
+              <option value="etiquetas_carta">{{ 'Hoja de 30 etiquetas por carta' | t }}</option>
+              <option value="carnets">{{ 'Carnets de varias personas (4 por hoja carta)' | t }}</option>
+            </select>
           </label>
-          <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="imprimirEtiquetasLote('etiquetas_carta')">{{ 'Imprimir etiquetas (hoja carta)' | t }}</button>
-          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="imprimirEtiquetasLote('etiqueta')">{{ 'Imprimir etiquetas (una por página)' | t }}</button>
-          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="limpiarSeleccion()">{{ 'Quitar selección' | t }}</button>
+          <label class="pob-lote__casilla">{{ 'Copias por persona' | t }}
+            <input type="number" min="1" max="10" class="sgc-input" [value]="copias()" (input)="setCopias(+$any($event.target).value)" />
+          </label>
+          @if (loteFormato() === 'etiquetas_carta') {
+            <label class="pob-lote__casilla">{{ 'Empezar en la casilla' | t }}
+              <input type="number" min="1" max="30" class="sgc-input" [value]="etiquetaInicio()" (input)="etiquetaInicio.set(+$any($event.target).value || 1)" />
+            </label>
+          }
+          <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="!totalAImprimir() || imprimiendoLote() || excedeTope()" (click)="imprimirLote()">
+            {{ 'Imprimir' | t }} {{ totalAImprimir() }} {{ (loteFormato() === 'carnets' ? 'carnets' : 'etiquetas') | t }}
+          </button>
+          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="cerrarLote()">{{ 'Cerrar' | t }}</button>
+          @if (excedeTope()) {
+            <span class="pob-lote__aviso" role="alert">{{ (loteFormato() === 'carnets' ? 'Máximo 60 carnets por impresión' : 'Máximo 300 etiquetas por impresión') | t }}</span>
+          }
+          @if (seleccion().size > seleccionadosConCarnet().length) {
+            <span class="pob-lote__aviso">{{ seleccion().size - seleccionadosConCarnet().length }} {{ 'persona(s) sin carnet se omitirán.' | t }}</span>
+          }
         </div>
       }
       <div class="pob-tabla">

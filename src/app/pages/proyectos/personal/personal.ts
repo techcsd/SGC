@@ -17,7 +17,8 @@ import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawe
 import { StaggerDirective } from '../../../../shared/motion/stagger.directive';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
-import { imprimirEtiquetas } from './etiquetas-impresion';
+import { imprimirEtiquetas, imprimirCarnetsLote } from './etiquetas-impresion';
+import { environment } from '../../../../environments/environment';
 import { VetoPersonalService } from '../../../../shared/services/veto-personal.service';
 import { VetoAccionDrawer } from '../../../../shared/components/veto/veto-accion-drawer';
 
@@ -155,13 +156,62 @@ export class PersonalObraLista implements OnInit {
     this.seleccion.set(new Set(this.filtrados().map((p) => p.id)));
   }
   limpiarSeleccion() { this.seleccion.set(new Set()); }
-  async imprimirEtiquetasLote(modo: 'etiqueta' | 'etiquetas_carta') {
+  // ── EL1 — lote: formato, copias por persona y total visible ───────────────────────────────────────
+  readonly TOPE_LOTE = 300;      // personas × copias por impresión
+  readonly TOPE_CARNETS = 60;    // carnets de varias personas (cada uno baja su foto)
+  loteAbierto = signal(false);
+  loteFormato = signal<'etiqueta' | 'etiquetas_carta' | 'carnets'>('etiqueta');
+  copias = signal(1);
+  imprimiendoLote = signal(false);
+  hayLote = computed(() => this.loteAbierto() || this.seleccion().size > 0);
+  /** Etiquetas (o carnets) que saldrán: personas con carnet × copias. */
+  totalAImprimir = computed(() => this.seleccionadosConCarnet().length * this.copias());
+  excedeTope = computed(() => {
+    const n = this.seleccionadosConCarnet().length;
+    return this.loteFormato() === 'carnets' ? n > this.TOPE_CARNETS : n * this.copias() > this.TOPE_LOTE;
+  });
+  abrirLote() { this.loteAbierto.set(true); }
+  cerrarLote() { this.loteAbierto.set(false); this.seleccion.set(new Set()); }
+  setCopias(v: number) { this.copias.set(Math.min(Math.max(Math.floor(v) || 1, 1), 10)); }
+  /** «Elegir todas las de esta obra (N)»: las que se ven con los filtros actuales. */
+  elegirTodasFiltradas() { this.seleccion.set(new Set(this.filtrados().map((p) => p.id))); }
+
+  private async fotoDataUrl(personaId: string): Promise<string> {
+    try {
+      const fotos = await this.service.getFotos(personaId);
+      const f = fotos.find((x) => x.tipo === 'persona');
+      if (!f) return '';
+      const res = await fetch(await this.service.fotoUrl(f.foto_path));
+      const blob = await res.blob();
+      return await new Promise<string>((r) => { const fr = new FileReader(); fr.onloadend = () => r(typeof fr.result === 'string' ? fr.result : ''); fr.readAsDataURL(blob); });
+    } catch { return ''; }
+  }
+
+  async imprimirLote() {
     const lista = this.seleccionadosConCarnet();
     if (!lista.length) { this.toast.warning(this.i18n.t('Sin carnet'), this.i18n.t('Ninguna de las personas elegidas tiene carnet emitido.')); return; }
+    if (this.excedeTope()) {
+      this.toast.warning(this.i18n.t('Demasiadas para una impresión'), this.loteFormato() === 'carnets'
+        ? `${this.i18n.t('Máximo de carnets por impresión:')} ${this.TOPE_CARNETS}.`
+        : `${this.i18n.t('Máximo de etiquetas por impresión:')} ${this.TOPE_LOTE}.`);
+      return;
+    }
     const omitidas = this.seleccionados().length - lista.length;
-    const n = await imprimirEtiquetas(lista, modo, this.etiquetaInicio());
-    if (!n) { this.toast.warning(this.i18n.t('No se abrió la impresión'), this.i18n.t('Permite las ventanas emergentes e intenta de nuevo.')); return; }
-    if (omitidas) this.toast.info(this.i18n.t('Etiquetas listas'), `${omitidas} ${this.i18n.t('persona(s) sin carnet se omitieron.')}`);
+    this.imprimiendoLote.set(true);
+    try {
+      let n: number;
+      if (this.loteFormato() === 'carnets') {
+        const conFoto: { persona: PersonalObra; foto: string }[] = [];
+        for (const p of lista) conFoto.push({ persona: p, foto: await this.fotoDataUrl(p.id) });
+        n = await imprimirCarnetsLote(conFoto, environment.publicUrl, this.copias());
+      } else {
+        n = await imprimirEtiquetas(lista, this.loteFormato() as 'etiqueta' | 'etiquetas_carta', this.etiquetaInicio(), this.copias());
+      }
+      if (!n) { this.toast.warning(this.i18n.t('No se abrió la impresión'), this.i18n.t('Permite las ventanas emergentes e intenta de nuevo.')); return; }
+      if (omitidas) this.toast.info(this.i18n.t('Etiquetas listas'), `${omitidas} ${this.i18n.t('persona(s) sin carnet se omitieron.')}`);
+    } finally {
+      this.imprimiendoLote.set(false);
+    }
   }
 
   filtrados = computed(() => {
@@ -355,6 +405,10 @@ export class PersonalObraLista implements OnInit {
     // este cargo"): /proyectos/personal?cargo=<id> precarga el filtro.
     const cargoParam = this.route.snapshot.queryParamMap.get('cargo');
     if (cargoParam) this.filCargo.set(cargoParam);
+    // EL1 — enlace desde el expediente: /proyectos/personal?obra=<id>&lote=1 -> lista filtrada por obra con el lote abierto.
+    const obraParam = this.route.snapshot.queryParamMap.get('obra');
+    if (obraParam) this.filObra.set(obraParam);
+    if (this.route.snapshot.queryParamMap.get('lote')) this.loteAbierto.set(true);
     try {
       const [personal, obras, cargos] = await Promise.all([
         this.service.listar(),
