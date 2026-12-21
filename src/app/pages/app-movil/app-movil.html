@@ -114,6 +114,31 @@
       </button>
     }
   </section>
+
+  <!-- CSD Chat: la app aparte del chat (mismo chat del SGC y de CSD App) -->
+  <section class="am-card">
+    <h2 class="am-card__title"><app-icon name="smartphone" [size]="18" /> {{ 'CSD Chat' | t }}</h2>
+    <p class="am-changelog">{{ 'Es el mismo chat del SGC y de CSD App, en una app aparte con su propio ícono y avisos aunque esté cerrada.' | t }}</p>
+
+    <h3 class="am-sub">{{ 'Android' | t }}</h3>
+    @if (chatApk(); as apk) {
+      <a class="sgc-btn sgc-btn--primary am-download" [href]="apk.url" download><app-icon name="download" [size]="16" /> {{ 'Descargar CSD Chat' | t }}@if (apk.versionName) { ({{ apk.versionName }}) }</a>
+    } @else {
+      <p class="am-muted">{{ 'El APK de CSD Chat aún no está publicado. Mientras tanto, ábrelo como app web.' | t }}</p>
+    }
+
+    <h3 class="am-sub">{{ 'iPhone y PC (app web)' | t }}</h3>
+    <a class="sgc-btn sgc-btn--secondary am-download" [href]="chatUrl" target="_blank" rel="noopener">{{ 'Abrir CSD Chat' | t }}</a>
+    @if (chatQr()) {
+      <img class="am-qr" [src]="chatQr()" alt="{{ 'QR para abrir CSD Chat' | t }}" />
+      <p class="am-hint">{{ 'Escanea con el teléfono, o abre' | t }} <b>{{ chatUrl }}</b></p>
+    }
+    <ol class="am-steps">
+      <li>{{ 'iPhone: abre el enlace en' | t }} <b>{{ 'Safari' | t }}</b>, {{ 'toca “Compartir” → “Añadir a pantalla de inicio”.' | t }}</li>
+      <li>{{ 'PC (Chrome o Edge): elige “Instalar” en la barra de direcciones.' | t }}</li>
+      <li>{{ 'Entra con tu usuario del sistema.' | t }}</li>
+    </ol>
+  </section>
 </div>
 
 @if (videoActivo(); as v) {
