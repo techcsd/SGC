@@ -1,6 +1,6 @@
 # HANDOFF — SGC
 
-## 🟡 21-dic-2026 — Ronda EL (PROMPT-176): hotfix combustible **1.247.4 EN PROD**; ronda **1.248.0** en la rama `feature/el-ronda-18122026` (worktree `SGC-el`), migraciones `el2`/`el3`/`el4` y edges SOLO EN DEV; falta QA humana y release a `main`
+## 🟢 21-dic-2026 — Ronda EL (PROMPT-176): **1.247.4 y 1.248.0 EN PROD** (PR #499, #500, #501; migraciones `el1`–`el4` y edges `reporte-desde-voz`/`agente-vigia`/`resumir-reporte` en prod con OK de Xaviel «para todo»). Falta QA humana (`qa/release-1.248.0.md`), cerrar tickets `a49546ce`/`9aef4915`/`d38af9bb`/`27fd5b03` tras confirmación real, y app móvil (PROMPT-177)
 
 **En prod (con OK nombrado «OK prod combustible»):** `sql/2026-12-18-el1-combustible-una-sola-version.sql` (borra la firma de 24 args de `registrar_combustible_app`; causa: `dh2` se aplicó en prod el 11-nov, después de `di4b`) + web 1.247.4 (PR #499). Verificado: 1 sola versión y prueba SQL OK en dev y prod. **Pendiente humano:** registrar una echada real desde la web y que Flota dé **permiso de registro retroactivo** a las 2 del 15-dic (Kia L473027 8.89 gal RD$2,862.20; Manitou MT-X1840 10 gal RD$3,221.00) — no se insertan por script.
 
