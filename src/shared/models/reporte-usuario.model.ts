@@ -32,6 +32,27 @@ export interface ReporteUsuario {
   // DB6 — resumen con IA guardado con el reporte (nota de ronda / prompt de hotfix).
   ia_resumen?: ReporteIaResumen | null;
   ia_resumen_at?: string | null;
+  // EL2 — reporte por nota de voz: el audio (privado, bucket `reportes`), lo que dijo y el resumen para leer sin escuchar.
+  origen?: 'texto' | 'voz';
+  voz_audio_path?: string | null;
+  voz_duracion_s?: number | null;
+  voz_transcripcion?: string | null;
+  voz_resumen?: ReporteVozEstructurado | null;
+  voz_estado?: ReporteVozEstado | null;
+  voz_audio_borrado_en?: string | null;
+}
+
+export type ReporteVozEstado = 'pendiente' | 'listo' | 'fallo' | 'sin_consentimiento';
+
+/** EL2 — salida de la edge `reporte-desde-voz` (lo que la IA entendió de la nota de voz). */
+export interface ReporteVozEstructurado {
+  tipo: ReporteTipo;
+  asunto: string;
+  descripcion: string;
+  pantalla: string | null;
+  pasos: string[];
+  impide_trabajar: boolean;
+  resumen: string[];
 }
 
 export interface ReporteAdjunto {

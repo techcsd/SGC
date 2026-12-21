@@ -46,6 +46,10 @@
     <option value="bug">{{ 'Error / Bug' | t }}</option>
     <option value="sugerencia">{{ 'Sugerencia' | t }}</option>
   </select>
+  <label class="admin-reportes__chk">
+    <input type="checkbox" [checked]="filterVoz()" (change)="onFilterVoz($any($event.target).checked)" />
+    {{ 'Solo con voz' | t }}
+  </label>
 </div>
 
 <!-- Loading -->
@@ -88,7 +92,12 @@
             (keydown)="onRowKeydown($event, r)"
           >
             <td><span class="sgc-badge sgc-badge--info">{{ TIPO_LABELS[r.tipo] }}</span></td>
-            <td class="admin-reportes__asunto">{{ r.asunto }}</td>
+            <td class="admin-reportes__asunto">
+              {{ r.asunto }}
+              @if (r.origen === 'voz') {
+                <span class="sgc-badge sgc-badge--info admin-reportes__voz-badge" title="{{ 'Reporte enviado por nota de voz' | t }}"><app-icon name="mic" [size]="12" /> {{ 'Voz' | t }}</span>
+              }
+            </td>
             <td>{{ r.usuario?.nombre ?? '—' }}</td>
             <td>
               <span
@@ -132,6 +141,44 @@
         <span>{{ r.usuario?.nombre ?? '—' }} · {{ r.usuario?.email }}</span>
         <span>{{ formatFechaHora(r.created_at) }}</span>
       </div>
+      @if (r.origen === 'voz') {
+        <!-- EL2 — nota de voz: el resumen va arriba para no tener que escuchar -->
+        <div class="admin-reportes__voz">
+          @if (r.voz_resumen?.resumen?.length) {
+            <h4 class="admin-reportes__ia-title">{{ 'Resumen (no hace falta escuchar)' | t }}</h4>
+            <ul class="admin-reportes__voz-lista">
+              @for (b of r.voz_resumen!.resumen; track $index) { <li>{{ b }}</li> }
+            </ul>
+            @if (r.voz_resumen!.impide_trabajar) { <p class="admin-reportes__voz-alerta" role="status">{{ 'La persona dice que no puede seguir trabajando por esto.' | t }}</p> }
+            @if (r.voz_resumen!.pantalla) { <p class="admin-reportes__ia-motivo">{{ 'Pantalla' | t }}: {{ r.voz_resumen!.pantalla }}</p> }
+          } @else if (r.voz_estado === 'sin_consentimiento') {
+            <p class="admin-reportes__ia-msg">{{ 'Sin transcripción (sin consentimiento de IA).' | t }}</p>
+          } @else if (r.voz_estado === 'pendiente') {
+            <p class="admin-reportes__ia-msg">{{ 'La transcripción todavía se está preparando.' | t }}</p>
+          } @else if (r.voz_estado === 'fallo') {
+            <p class="admin-reportes__ia-msg">{{ 'No se pudo transcribir la nota de voz. Escúchala para entenderla.' | t }}</p>
+          }
+          @if (vozUrl(); as u) {
+            <audio #aud class="admin-reportes__voz-audio" controls [src]="u"></audio>
+            <div class="admin-reportes__voz-vel" role="group" [attr.aria-label]="'Velocidad' | t">
+              @for (v of VELOCIDADES; track v) {
+                <button type="button" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="vozVelocidad() === v" [class.sgc-btn--ghost]="vozVelocidad() !== v"
+                        (click)="cambiarVelocidad(v, aud)">{{ v }}×</button>
+              }
+            </div>
+          } @else if (r.voz_audio_borrado_en) {
+            <p class="admin-reportes__ia-msg">{{ 'El audio se borró por retención (90 días tras cerrar el reporte); la transcripción se conserva.' | t }}</p>
+          } @else if (vozError()) {
+            <p class="admin-reportes__ia-msg" role="alert">{{ vozError() }}</p>
+          }
+          @if (r.voz_transcripcion) {
+            <details class="admin-reportes__voz-trans">
+              <summary>{{ 'Lo que dijo, palabra por palabra' | t }}</summary>
+              <p>{{ r.voz_transcripcion }}</p>
+            </details>
+          }
+        </div>
+      }
       <p class="admin-reportes__detail-desc">{{ r.descripcion }}</p>
 
       <!-- DX10 — documentos adjuntos: se descargan con su nombre original (sin previsualizar Office) -->
