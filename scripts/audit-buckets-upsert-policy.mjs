@@ -21,7 +21,9 @@ import { join } from 'node:path';
 const WEB_ROOT = process.cwd();
 const SQL_DIR = join(WEB_ROOT, 'sql');
 // El repo hijo (csd-app) es hermano de SGC: ...\dev\SGC y ...\dev2\csd-app
+// CSD_APP_SRC=<ruta a csd-app/src> fuerza el repo hijo a auditar (p. ej. un worktree de su rama dev cuando el checkout hermano está en otra rama).
 const APP_SRC_CANDIDATES = [
+  ...(process.env.CSD_APP_SRC ? [process.env.CSD_APP_SRC] : []),
   join(WEB_ROOT, '..', '..', 'dev2', 'csd-app', 'src'),
   join(WEB_ROOT, '..', 'csd-app', 'src'),
   join(WEB_ROOT, 'csd-app', 'src'),
