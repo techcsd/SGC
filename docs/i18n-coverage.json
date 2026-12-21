@@ -15,6 +15,18 @@
       ]
     },
     {
+      "pantalla": "inventario/pendientes-cierre",
+      "total": 30,
+      "cubiertos": 29,
+      "sin": 1,
+      "pct": 97,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": [
+        "${n} ${n === 1 ? 'conduce cerrado' : 'conduces cerrados'}."
+      ]
+    },
+    {
       "pantalla": "tecnologia/odoo-conciliacion",
       "total": 59,
       "cubiertos": 58,
@@ -228,8 +240,8 @@
     },
     {
       "pantalla": "admin/reportes",
-      "total": 42,
-      "cubiertos": 42,
+      "total": 53,
+      "cubiertos": 53,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1217,16 +1229,6 @@
       "faltantes": []
     },
     {
-      "pantalla": "inventario/pendientes-cierre",
-      "total": 20,
-      "cubiertos": 20,
-      "sin": 0,
-      "pct": 100,
-      "enScope": true,
-      "enforce": false,
-      "faltantes": []
-    },
-    {
       "pantalla": "inventario/por-firmar",
       "total": 25,
       "cubiertos": 25,
@@ -1268,8 +1270,8 @@
     },
     {
       "pantalla": "inventario/requisiciones",
-      "total": 170,
-      "cubiertos": 170,
+      "total": 176,
+      "cubiertos": 176,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1668,8 +1670,8 @@
     },
     {
       "pantalla": "proyectos/personal",
-      "total": 427,
-      "cubiertos": 427,
+      "total": 436,
+      "cubiertos": 436,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1868,8 +1870,8 @@
     },
     {
       "pantalla": "soporte",
-      "total": 57,
-      "cubiertos": 57,
+      "total": 63,
+      "cubiertos": 63,
       "sin": 0,
       "pct": 100,
       "enScope": true,

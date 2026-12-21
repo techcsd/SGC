@@ -9,7 +9,7 @@ admin o `sgc.es_tecnologia()`, igual que QA/Issues/monitoreo). Esquema en
 
 | Agente | Nivel máximo | Qué hace hoy |
 |---|---|---|
-| Vigía | 2 | Cron cada 5 min, 100% determinista. Reintenta transcripciones atascadas, recuerda envíos atascados, abre reporte de soporte por error repetido. |
+| Vigía | 2 | Cron cada 5 min, 100% determinista. Reintenta transcripciones atascadas, recuerda envíos atascados, abre reporte de soporte por error repetido. **EL3.2 (21-dic-2026):** NO abre reporte por errores de campo con `context.causa` = `sin_senal` / `gps_apagado_en_telefono` (teléfono sin señal o GPS apagado: no es un fallo del sistema); los cuenta aparte en su informe («Avisos de campo ignorados»). |
 | Capataz | 2 | Hallazgo: obras activas sin bitácora hoy (solo detecta, no actúa — ninguna acción Nivel 2 cerrada le aplica todavía). |
 | Soporte | 2 | Hallazgo: reportes de usuario sin respuesta +48h (solo detecta). |
 | Auditor | 1 | Solo observa: tablas `sgc.*` con RLS activado sin ninguna política. |
