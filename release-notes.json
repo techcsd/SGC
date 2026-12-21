@@ -12,6 +12,11 @@
           "t": "mejora",
           "m": "Mensajes",
           "d": "Las pruebas automáticas de Compa quedan estables (recordatorios y reportes en PDF)."
+        },
+        {
+          "t": "nuevo",
+          "m": "Historial de versiones",
+          "d": "El historial de versiones (Administración) tiene una pestaña «CSD Chat» y muestra su versión actual junto a la web y CSD App; los releases del APK de CSD Chat quedan registrados sin disparar el aviso de actualización de CSD App."
         }
       ]
     },
