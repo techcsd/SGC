@@ -710,6 +710,7 @@ export class FlotaVehiculos implements OnInit {
     if (estado === 'activo') return 'success';
     if (estado === 'mantenimiento') return 'warning';
     if (estado === 'no_disponible') return 'danger';
+    if (estado === 'alquilada') return 'info';
     return 'neutral';
   }
 
@@ -725,7 +726,9 @@ export class FlotaVehiculos implements OnInit {
         ? 'Mantenimiento'
         : v.estado === 'no_disponible'
           ? 'No disponible'
-          : 'Baja';
+          : v.estado === 'alquilada'
+            ? 'Alquilada'
+            : 'Baja';
   }
 
   // ── Vencimientos / mantenimiento (badges derivados) ──────

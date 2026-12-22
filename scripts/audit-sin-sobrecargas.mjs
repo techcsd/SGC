@@ -42,17 +42,23 @@ export function rpcsLlamadas(dirs) {
 if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('audit-sin-sobrecargas.mjs')) {
   const env = await resolverEnv(process.argv.slice(2));
   const dirs = [join(ROOT, 'src')];
-  const csd = process.env.CSD_APP_DIR || join(ROOT, '..', 'csd-app');
-  if (existsSync(join(csd, 'src'))) dirs.push(join(csd, 'src'));
+  const csd = [process.env.CSD_APP_DIR, join(ROOT, '..', 'csd-app'), join(ROOT, '..', '..', 'dev2', 'csd-app')].find((d) => d && existsSync(join(d, 'src')));
+  if (csd) dirs.push(join(csd, 'src'));
   const excepciones = JSON.parse(readFileSync(join(ROOT, 'scripts', 'sin-sobrecargas.excepciones.json'), 'utf8'));
   const llamadas = rpcsLlamadas(dirs);
+  // Ambigua = existe una versión grande cuyos parámetros OBLIGATORIOS (sin default) caben en los de la chica: una llamada con los
+  // parámetros de la chica encaja con las dos (como registrar_combustible_app 24/26). Sobrecargas donde la grande exige más
+  // parámetros que los que tiene la chica NO son ambiguas (cada llamada encaja con una sola).
   const rows = await dbQuery(env, `
-    select p.proname, count(*)::int n, array_agg(p.oid::regprocedure::text order by p.pronargs) firmas
-      from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-     where s.nspname = 'sgc' and p.prokind = 'f'
-     group by p.proname having count(*) > 1`);
+    select a.proname, 2 as n, array[a.oid::regprocedure::text, b.oid::regprocedure::text] firmas
+      from pg_proc a
+      join pg_namespace s on s.oid = a.pronamespace and s.nspname = 'sgc'
+      join pg_proc b on b.pronamespace = a.pronamespace and b.proname = a.proname and b.oid <> a.oid
+                    and (b.pronargs > a.pronargs or (b.pronargs = a.pronargs and b.oid > a.oid))
+                    and b.pronargs - b.pronargdefaults <= a.pronargs
+     where a.prokind = 'f'`);
   const malas = (Array.isArray(rows) ? rows : []).filter((r) => llamadas.has(r.proname) && !(r.proname in excepciones));
-  console.log(`audit-sin-sobrecargas (${env.entorno}): ${llamadas.size} RPC llamadas desde ${dirs.length} base(s) de código; ${rows.length} función(es) con sobrecarga en sgc.`);
+  console.log(`audit-sin-sobrecargas (${env.entorno}): ${llamadas.size} RPC llamadas desde ${dirs.length} base(s) de código; ${rows.length} par(es) ambiguo(s) en sgc.`);
   if (malas.length) {
     console.error('\n🔴 Funciones llamadas por el front con MÁS de una versión (PostgREST no podrá elegir):');
     for (const r of malas) console.error(`  - sgc.${r.proname} (${r.n}): ${(r.firmas ?? []).join(' | ')}`);

@@ -1,5 +1,115 @@
 {
   "web": {
+    "1.249.0": {
+      "titulo": "Alquiler de maquinaria, códigos RP en los reportes y avisos que abren el punto exacto",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Alquiler",
+          "d": "Módulo nuevo para máquinas alquiladas a clientes: contrato con tarifa y mínimo, reporte diario de horas con foto del talonario, aprobación y estado de cuenta (horas × tarifa, sin ITBIS). La máquina sale de rutas, pre-uso y combustible mientras está alquilada."
+        },
+        {
+          "t": "nuevo",
+          "m": "Alquiler",
+          "d": "Se pueden crear personas externas del cliente con acceso solo a su contrato; no ven nada más del sistema."
+        },
+        {
+          "t": "nuevo",
+          "m": "Reportes",
+          "d": "Cada reporte de Soporte tiene un código (RP-00001) que se puede copiar, buscar y usar con Claude; el conector también devuelve las fotos del reporte."
+        },
+        {
+          "t": "nuevo",
+          "m": "Requisiciones",
+          "d": "Se pueden vincular órdenes de compra de Odoo a una requisición desde la pantalla y desde Claude, y cerrarla por folio."
+        },
+        {
+          "t": "mejora",
+          "m": "Mi agente",
+          "d": "Cada entrega lleva un botón «Ir al pendiente» y las entregas repetidas se agrupan en una sola fila."
+        },
+        {
+          "t": "mejora",
+          "m": "Calendario",
+          "d": "Las tarjetas muestran el título primero, las entregas del agente van arriba y los avisos explican por qué no se ve el calendario de Google."
+        },
+        {
+          "t": "mejora",
+          "m": "Notificaciones",
+          "d": "Al tocar un aviso se abre la requisición o la echada exacta, y el aviso de un reporte nuevo abre ese reporte."
+        },
+        {
+          "t": "arreglo",
+          "m": "Transferencias",
+          "d": "Aceptar una transferencia de conduce acepta el vehículo elegido en la app, y el conduce pasa a quien lo aceptó."
+        },
+        {
+          "t": "nuevo",
+          "m": "Mi agente",
+          "d": "Nueva vista «Oficina 3D» con tu escritorio y los agentes con los que tienes algo abierto; se recuerda tu elección y vuelve a la lista si tu equipo va lento."
+        },
+        {
+          "t": "mejora",
+          "m": "Mi agente",
+          "d": "Los informes del agente se leen como tarjeta (sin símbolos ni tablas rotas), el de equipo solo muestra a quien necesita ayuda, y no llegan mensajes vacíos."
+        },
+        {
+          "t": "mejora",
+          "m": "Interfaz",
+          "d": "Ventanas, paneles, avisos, el buscador y la campana entran y salen con una animación suave (respeta «reducir movimiento»)."
+        },
+        {
+          "t": "nuevo",
+          "m": "Claude",
+          "d": "Claude puede preparar ediciones de vehículos, proyectos, personas de obra, mantenimientos, reuniones y requisiciones, mostrando «antes → después» para que las confirmes."
+        },
+        {
+          "t": "mejora",
+          "m": "Requisiciones",
+          "d": "Cambiar el artículo de un renglón ya no se bloquea si tiene algo despachado: se conserva lo despachado y el cambio aplica a lo que falta."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Se puede limitar la selección de artículos a los vinculados a Odoo (apagado por defecto) y el stock se rotula con el almacén de despacho."
+        },
+        {
+          "t": "mejora",
+          "m": "Transferencias",
+          "d": "Flota puede recordarle al chofer que acepte un conduce que se le ofreció."
+        }
+      ]
+    },
+    "1.248.3": {
+      "titulo": "La app guarda de nuevo todos los datos de bitácora y salidas",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "App móvil",
+          "d": "La bitácora vuelve a guardar si una actividad es aproximada, y las salidas de inventario vuelven a guardar la unidad capturada (por ejemplo «2 atados (240 PZA)»). Además se unificaron las últimas funciones duplicadas de la app (conduces y notificaciones por módulo)."
+        }
+      ]
+    },
+    "1.248.2": {
+      "titulo": "Menos errores por funciones duplicadas en la app",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Sistema",
+          "d": "Se limpiaron 5 funciones duplicadas que usa la app móvil (bitácora, entradas y salidas de inventario, compras en ferretería y devoluciones del chofer). Evita que un error de «función ambigua» pueda impedir guardar desde la app."
+        }
+      ]
+    },
+    "1.248.1": {
+      "titulo": "Menos errores por funciones duplicadas",
+      "cambios": [
+        {
+          "t": "arreglo",
+          "m": "Sistema",
+          "d": "Se limpiaron 8 funciones de la base de datos que estaban duplicadas (inventario, retiros, devoluciones, entradas, versiones, notas de reunión, tarjetas de combustible y validación de kilometraje). Eran restos que podían volver a causar el error que impidió registrar combustible."
+        }
+      ]
+    },
     "1.248.0": {
       "titulo": "Reportes por voz, cierre de conduces y etiquetas en lote",
       "cambios": [

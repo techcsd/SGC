@@ -141,3 +141,17 @@ nivel nuevo:
   redimensionado en sí son interacción directa del usuario (solo `transform`,
   sin easing de por medio, como cualquier drag nativo), no "movimiento" en el
   sentido de esta tabla.
+
+## EM6 (1.249.0) — entrada y salida de lo que aparece y desaparece
+Tokens: `--dur-rapida 150ms`, `--dur-base 220ms`, `--dur-lenta 320ms`, `--ease-salida`, `--ease-entrada`. Seis patrones como clases globales usadas con `animate.enter` / `animate.leave` de Angular 21 (solo `opacity` y `transform`; con «reducir movimiento» queda solo el fundido):
+
+| Patrón | Clases | Duración |
+|---|---|---|
+| Ventana (modal) | `mv-entra-fondo`/`mv-sale-fondo` + `mv-entra-modal`/`mv-sale-modal` | 220 / 150 ms |
+| Menú o selector | `mv-entra-menu` / `mv-sale-menu` | 150 ms |
+| Aviso (toast) | `mv-entra-toast` / `mv-sale-toast` | 220 / 150 ms |
+| Panel lateral | `mv-entra-panel` / `mv-sale-panel` | 240 / 150 ms |
+| Bloque que aparece | `mv-entra-bloque` / `mv-sale-bloque` | 180 / 150 ms |
+| Lista | `.mv-lista` en el contenedor (30 ms entre filas, máx. 8) | 180 ms |
+
+Ya aplicado a los compartidos: `form-drawer` (ventana y panel), `confirm-dialog`, `toast`, buscador (Ctrl K) y campana de notificaciones. La prueba `entrada-salida.spec.ts` falla si un compartido pierde su entrada o salida. Los bloques `@if` sueltos de cada módulo se migran por pantalla al tocarla (regla CJ4): usar `animate.enter="mv-entra-bloque"` / `animate.leave="mv-sale-bloque"`.

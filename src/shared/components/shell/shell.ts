@@ -16,7 +16,7 @@ import { AuthService } from '../../../app/core/services/auth.service';
 import { UserService } from '../../../app/core/services/user.service';
 import { NotificacionesService } from '../../services/notificaciones.service';
 import { RealtimeNotificacionesService } from '../../services/realtime-notificaciones.service';
-import { NotificacionesCentroService, Notif } from '../../services/notificaciones-centro.service';
+import { NotificacionesCentroService, Notif, rutaDeNotificacion } from '../../services/notificaciones-centro.service';
 import { AppVersionesService } from '../../services/app-versiones.service';
 import { DatosPruebaViewService } from '../../services/datos-prueba-view.service';
 import { ActividadService } from '../../services/actividad.service';
@@ -410,6 +410,13 @@ export class Shell implements OnInit {
         { label: 'Gestión de tareas', route: '/tareas/gestion', modulo: 'tareas' },
         { label: 'Historial', route: '/tareas/historial' },
       ],
+    },
+    {
+      // EM10 — Alquiler de maquinaria (aparte de Flota). Módulo `alquiler`.
+      label: 'Alquiler de maquinaria',
+      icon: 'flota',
+      modulo: 'alquiler',
+      route: '/alquiler',
     },
     {
       // CP8 — Reuniones: agenda, notas, acuerdos→tareas, actas. Gateado por el
@@ -835,10 +842,11 @@ export class Shell implements OnInit {
   async abrirNotif(n: Notif) {
     this.notifOpen.set(false);
     await this.centro.marcarLeida(n.id);
-    if (n.ruta) {
+    const ruta = rutaDeNotificacion(n);
+    if (ruta) {
       // navigateByUrl respeta query-strings (deep-links AF6, ej. ?echada=<id>);
       // navigate([...]) los interpretaría como un segmento de ruta.
-      this.router.navigateByUrl(n.ruta);
+      this.router.navigateByUrl(ruta);
     }
   }
 

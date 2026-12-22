@@ -1,0 +1,1 @@
+-- Reversa: re-aplicar la definición anterior de reemplazar_articulo_renglon_requisicion (sql/*dt3* del repo) que bloqueaba si había despacho.

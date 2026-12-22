@@ -166,7 +166,25 @@
                 <span class="msg__autor">{{ autorNombre(m) }}</span>
               }
               <div class="msg__bubble">
-                @if (m.contenido) {
+                @if (m.contenido && esInforme(m.contenido)) {
+                  <!-- EM13 — informe del agente (markdown) pintado como tarjeta legible -->
+                  <div class="msg__informe">
+                    @for (b of bloquesInforme(m.contenido); track $index) {
+                      @switch (b.t) {
+                        @case ('h2') { <h3 class="msg__informe-t">{{ b.texto }}</h3> }
+                        @case ('h3') { <h4 class="msg__informe-s">{{ b.texto }}</h4> }
+                        @case ('p') { <p>{{ b.texto }}</p> }
+                        @case ('ul') { <ul>@for (it of b.items; track $index) { <li>{{ it }}</li> }</ul> }
+                        @case ('tabla') {
+                          <div class="msg__informe-tabla"><table>
+                            <thead><tr>@for (c of b.cabecera; track $index) { <th>{{ c }}</th> }</tr></thead>
+                            <tbody>@for (f of b.filas; track $index) { <tr>@for (c of f; track $index) { <td>{{ c }}</td> }</tr> }</tbody>
+                          </table></div>
+                        }
+                      }
+                    }
+                  </div>
+                } @else if (m.contenido) {
                   <!-- AX3 — texto con links http/https clickeables (linkify seguro) -->
                   <span class="msg__text">@for (s of segmentos(m.contenido); track $index) {@if (s.link) {<a class="msg__link" [href]="s.v" target="_blank" rel="noopener noreferrer" (click)="$event.preventDefault(); abrirLink(s.v)">{{ s.v }}</a>} @else {{{ s.v }}}}</span>
                 }

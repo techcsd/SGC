@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
-import { mdAHtml, mdDia, mdEquipo, mdManana, mdSemana, resumenCorto, tituloInforme, type DatosInforme } from "./agente-personal-informes.ts";
+import { mdAHtml, mdDia, mdEquipo, mdManana, mdSemana, resumenCorto, sinNovedadDia, sinNovedadManana, tituloInforme, type DatosInforme } from "./agente-personal-informes.ts";
 import { rdAUtc } from "./agente-personal-reglas.ts";
 
 const hora = (h: string) => rdAUtc("2026-12-18", h).toISOString();
@@ -49,9 +49,11 @@ Deno.test("semana y equipo", () => {
     { nombre: "Luis", roles: "Capataz", entregadas_semana: 4, pendientes: 1, atrasadas: 0, preguntas_sin_respuesta: 0 },
     { nombre: "Eva", roles: "Ingeniero", entregadas_semana: 2, pendientes: 1, atrasadas: 2, preguntas_sin_respuesta: 1 },
   ]);
-  assert(e.indexOf("Eva") < e.indexOf("Luis"), "los atrasados primero");
-  assertStringIncludes(e, "Eva: 2 entregas atrasadas");
-  assertStringIncludes(mdEquipo("Ana", []), "Todavía no hay personas");
+  assert(!e.includes("Luis"), "quien no tiene novedades no se lista (solo se cuenta)");
+  assertStringIncludes(e, "Eva: 2 entregas atrasadas y 1 pregunta sin responder");
+  assertStringIncludes(e, "1 persona sin novedades");
+  assert(!e.includes("|"), "sin tabla en texto crudo (EM13)");
+  assertStringIncludes(mdEquipo("Ana", []), "Nadie de tu equipo");
 });
 Deno.test("título, resumen corto y html", () => {
   assertEquals(tituloInforme("dia", "2026-12-18"), "Tu resumen del día · 18/12");
@@ -60,4 +62,13 @@ Deno.test("título, resumen corto y html", () => {
   const h = mdAHtml("## T\n\n- a <b>\n\n| x | y |\n|---|---|\n| 1 | 2 |");
   assertStringIncludes(h, "<li>a &lt;b&gt;</li>");
   assertStringIncludes(h, "<td>1</td>");
+});
+
+Deno.test("EM13d: sin nada que decir no se manda; con un ticket sí", () => {
+  assert(sinNovedadManana(base));
+  assert(sinNovedadDia(base));
+  assert(!sinNovedadManana({ ...base, extras: [{ titulo: "Tickets de Soporte abiertos", lineas: ["RP-00061 · Error"] }] }));
+  const md = mdManana({ ...base, extras: [{ titulo: "Tickets de Soporte abiertos", lineas: ["RP-00061 · Error"] }] });
+  assertStringIncludes(md, "### Tickets de Soporte abiertos");
+  assertStringIncludes(md, "RP-00061 · Error");
 });

@@ -23,7 +23,7 @@ export const VARIANTE_POR_SEGMENTO: Record<string, VarianteCabecera> = {
   'app-movil': 'grua', practica: 'grua', demo: 'grua', herramientas: 'grua', 'historial-versiones': 'grua', borrador: 'grua',
   'por-firmar': 'grua', d: 'grua', 'conduce-qr': 'grua', 'conduce-recibir': 'grua', notas: 'tareas',
   direccion: 'gerencia', inventario: 'inventario', compras: 'compras', rrhh: 'rrhh', proyectos: 'proyectos', obra: 'proyectos',
-  flota: 'flota', transporte: 'flota', incentivos: 'flota', 'mi-rendimiento': 'flota', 'solicitudes-movimiento': 'flota',
+  flota: 'flota', alquiler: 'flota', transporte: 'flota', incentivos: 'flota', 'mi-rendimiento': 'flota', 'solicitudes-movimiento': 'flota',
   bitacora: 'bitacora', documentos: 'documentos', legal: 'legal', ingenieria: 'ingenieria', tareas: 'tareas', reuniones: 'reuniones',
   tecnologia: 'tecnologia', admin: 'sistema', mensajes: 'mensajes', asistente: 'compa', claude: 'compa', 'mi-agente': 'compa', calendario: 'reuniones',
 };

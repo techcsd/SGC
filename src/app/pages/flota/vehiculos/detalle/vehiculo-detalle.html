@@ -38,6 +38,12 @@
             @if (reactivando()) { {{ 'Reactivando…' | t }} } @else { {{ 'Reactivar vehículo' | t }} }
           </button>
         }
+        <!-- EM10 · Alquiler de maquinaria -->
+        @if (v.estado === 'alquilada') {
+          <p class="sgc-badge sgc-badge--info">{{ 'Alquilada' | t }} · <a routerLink="/alquiler">{{ 'ver contrato' | t }}</a></p>
+        } @else if (esElevado() && v.estado === 'activo' && esMaquinaria(v.tipo)) {
+          <a class="sgc-btn sgc-btn--secondary" routerLink="/alquiler" [queryParams]="{ vehiculo: v.id }">{{ 'Alquilar esta máquina…' | t }}</a>
+        }
         <!-- AI13 · Visibilidad para choferes (admin/jefe de flota) -->
         @if (esElevado()) {
           <div class="vd-header__visible">

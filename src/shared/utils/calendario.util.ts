@@ -247,8 +247,16 @@ export function colocarSolapes(segs: SegmentoDia[]): SegmentoColocado[] {
 
 /** Eventos con hora de un día, ya colocados para la cuadrícula. */
 export function layoutDia(evs: CalendarioEventoModel[], fecha: string): SegmentoColocado[] {
-  return colocarSolapes(evs.filter((e) => !e.todo_el_dia && eventoTocaDia(e, fecha)).map((e) => segmentoEnDia(e, fecha)));
+  return colocarSolapes(evs.filter((e) => !e.todo_el_dia && !esEntrega(e) && eventoTocaDia(e, fecha)).map((e) => segmentoEnDia(e, fecha)));
 }
+
+/** EM8 — las entregas del agente no tienen duración: van a la franja «Entregas y todo el día», no a la cuadrícula. */
+export function esEntrega(ev: CalendarioEventoModel): boolean {
+  return ev.capa === 'agente' && ev.subtipo === 'entregable';
+}
+
+/** EM8 — un evento de menos de 45 min se pinta en una sola línea «Título · hora». */
+export const MIN_DURACION_DOS_LINEAS = 45;
 
 export function filtrarPorCapas(evs: CalendarioEventoModel[], activas: ReadonlySet<CalendarioCapa>): CalendarioEventoModel[] {
   return evs.filter((e) => activas.has(e.capa));

@@ -11,6 +11,8 @@ export interface ReporteFoto {
 
 export interface ReporteUsuario {
   id: string;
+  /** EM3 — código legible RP-00001 (referencia para Claude Code y para hablar de un reporte). */
+  codigo: string;
   usuario_id: string;
   usuario?: { nombre: string; email: string };
   tipo: ReporteTipo;

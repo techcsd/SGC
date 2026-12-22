@@ -37,6 +37,7 @@ import {
   kmFaltanMantenimiento,
   mantenimientoPorRevisar,
   unidadUso,
+  EQUIPO_SIN_PLACA,
 } from '../../../../../shared/models/vehiculo.model';
 import { VehiculoAsignacion, VehiculoStats } from '../../../../../shared/models/vehiculo-asignacion.model';
 import {
@@ -88,6 +89,8 @@ export class VehiculoDetalle implements OnInit {
   private flotaConfig = inject(FlotaConfigService);
 
   readonly esElevado = this.userService.esFlotaElevado;
+  /** EM10 — maquinaria que se puede alquilar (solo equipos sin placa: telehandler, excavadora…). */
+  esMaquinaria(tipo: VehiculoTipo): boolean { return EQUIPO_SIN_PLACA.includes(tipo); }
   readonly ACCIDENTE_FASES = ACCIDENTE_FASES;
   readonly DANO_ORIGENES = DANO_ORIGENES;
   readonly MULTA_ESTADOS = MULTA_ESTADOS;

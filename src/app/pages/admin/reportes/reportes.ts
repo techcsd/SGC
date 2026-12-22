@@ -1,5 +1,6 @@
 import { tamanoLegible } from '../../../../shared/utils/reporte-adjunto.util';
 import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ReportesUsuarioService } from '../../../../shared/services/reportes-usuario.service';
 import { UserService } from '../../../core/services/user.service';
@@ -86,7 +87,12 @@ export class AdminReportes implements OnInit {
       if (estado !== 'all' && r.estado !== estado) return false;
       if (tipo !== 'all' && r.tipo !== tipo) return false;
       if (this.filterVoz() && r.origen !== 'voz') return false;
-      if (q && !r.asunto.toLowerCase().includes(q) && !(r.usuario?.nombre ?? '').toLowerCase().includes(q)) {
+      const masDe = this.filterMasDeHoras();
+      if (masDe > 0 && Date.now() - new Date(r.created_at).getTime() < masDe * 3600_000) return false;
+      // EM3 — también por código: «RP-61», «rp-00061» o «61».
+      const qNum = q.replace(/\D/g, '');
+      const porCodigo = !!qNum && /^(rp)?[-\s]?\d+$/.test(q) && Number(r.codigo.replace(/\D/g, '')) === Number(qNum);
+      if (q && !porCodigo && !r.codigo.toLowerCase().includes(q) && !r.asunto.toLowerCase().includes(q) && !(r.usuario?.nombre ?? '').toLowerCase().includes(q)) {
         return false;
       }
       return true;
@@ -100,11 +106,24 @@ export class AdminReportes implements OnInit {
 
   drawerTitle = computed(() => {
     const r = this.selected();
-    return r ? r.asunto : this.i18n.t('Reporte');
+    return r ? `${r.codigo} · ${r.asunto}` : this.i18n.t('Reporte');
   });
 
+  private route = inject(ActivatedRoute);
+  /** EM11.6 — «más de N horas sin responder» (llega por ?mas_de=48h desde Mi agente). */
+  filterMasDeHoras = signal(0);
+
   async ngOnInit() {
+    const qp = this.route.snapshot.queryParamMap;
+    const est = qp.get('estado');
+    if (est && ['abierto', 'en_progreso', 'resuelto', 'descartado'].includes(est)) this.filterEstado.set(est as ReporteEstado);
+    const masDe = Number((qp.get('mas_de') ?? '').replace(/\D/g, ''));
+    if (masDe > 0) this.filterMasDeHoras.set(masDe);
     await this.load();
+    // EM17 — ?id= abre el detalle del reporte al llegar.
+    const id = qp.get('id');
+    const r = id ? this.reportes().find((x) => x.id === id || x.codigo === id) : undefined;
+    if (r) this.openDetail(r);
   }
 
   private async load() {
@@ -244,7 +263,7 @@ export class AdminReportes implements OnInit {
       const notas = await this.notasSvc.getMisNotas(miId, false, 'dev');
       const existente = notas.find((n) => (n.titulo ?? '').trim() === titulo);
       const bloque = [
-        `## Reporte #${r.id.slice(0, 8)} — ${r.asunto}`,
+        `## ${r.codigo} — ${r.asunto}`,
         resumen.resumen_ronda,
         resumen.es_hotfix ? `**Parece hotfix:** ${resumen.motivo}` : '',
         `[Abrir en Administración › Reportes](/admin/reportes)`,

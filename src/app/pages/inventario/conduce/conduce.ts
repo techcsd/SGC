@@ -532,7 +532,7 @@ export class Conduce implements OnInit {
       try {
         const vs = await this.vehiculosService.getAll();
         this.vehiculosPicker.set(
-          this.datosPruebaView.visibles(vs).filter((v) => v.activo && v.estado !== 'baja'),
+          this.datosPruebaView.visibles(vs).filter((v) => v.activo && v.estado !== 'baja' && v.estado !== 'alquilada'),
         );
       } catch { /* opcional */ }
     }

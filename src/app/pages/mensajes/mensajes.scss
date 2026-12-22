@@ -933,3 +933,11 @@
   background: var(--sgc-surface-2);
   border-color: var(--accent);
 }
+
+// EM13 — informe del agente
+.msg__informe { display: grid; gap: 6px; font-size: 14px; line-height: 1.4;
+  p, ul { margin: 0; } ul { padding-left: 18px; }
+  .msg__informe-t { margin: 0; font-size: 1rem; }
+  .msg__informe-s { margin: 6px 0 0; font-size: 0.9rem; color: var(--text-2); }
+  .msg__informe-tabla { overflow-x: auto; table { border-collapse: collapse; font-size: 12.5px; th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; } th { color: var(--text-2); } } }
+}

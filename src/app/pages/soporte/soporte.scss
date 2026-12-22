@@ -310,3 +310,10 @@
   background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px;
   ul { margin: 6px 0 0; padding-left: 18px; }
 }
+
+.soporte__item-codigo {
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sgc-text-secondary);
+}

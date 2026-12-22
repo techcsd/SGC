@@ -1,0 +1,236 @@
+<section class="alq">
+  <!-- Encabezado -->
+  <header class="alq__head">
+    <div>
+      <h1 class="alq__title">{{ 'Alquiler de maquinaria' | t }}</h1>
+      <p class="alq__sub">{{ 'Máquinas alquiladas a clientes: horas trabajadas, combustible y cobro.' | t }}</p>
+    </div>
+    <button type="button" class="sgc-btn sgc-btn--primary" (click)="abrirNuevo()">
+      <app-icon name="plus" [size]="16" /> {{ 'Nuevo contrato' | t }}
+    </button>
+  </header>
+
+  <div class="alq__tabs" role="tablist">
+    <button type="button" role="tab" class="alq__tab" [class.alq__tab--on]="filtro() === 'activo'" [attr.aria-selected]="filtro() === 'activo'" (click)="filtro.set('activo')">{{ 'Activos' | t }}</button>
+    <button type="button" role="tab" class="alq__tab" [class.alq__tab--on]="filtro() === 'cerrado'" [attr.aria-selected]="filtro() === 'cerrado'" (click)="filtro.set('cerrado')">{{ 'Cerrados' | t }}</button>
+  </div>
+
+  @if (cargando()) {
+    <p class="alq__vacio">{{ 'Cargando…' | t }}</p>
+  } @else {
+    <div class="alq__layout">
+      <!-- Lista de contratos -->
+      <ul class="alq__lista">
+        @for (c of visibles(); track c.id) {
+          <li>
+            <button type="button" class="alq__card" [class.alq__card--on]="seleccionadoId() === c.id" (click)="abrir(c.id)">
+              <span class="alq__card-cod">{{ c.codigo }}</span>
+              <strong>{{ etiquetaContrato(c) }}</strong>
+              <span class="alq__card-sub">{{ c.cliente?.nombre }}@if (c.obra_cliente) { · {{ c.obra_cliente }} }</span>
+              <span class="alq__card-sub">{{ 'Desde' | t }} {{ c.desde }}@if (c.hasta) { · {{ 'hasta' | t }} {{ c.hasta }} }</span>
+            </button>
+          </li>
+        } @empty {
+          <li class="alq__vacio">{{ 'No hay contratos en esta lista.' | t }}</li>
+        }
+      </ul>
+
+      <!-- Detalle -->
+      @if (seleccionado(); as c) {
+        <article class="alq__detalle">
+          <h2>{{ c.codigo }} · {{ etiquetaContrato(c) }}</h2>
+          <p class="alq__sub">{{ c.cliente?.nombre }}@if (c.obra_cliente) { · {{ c.obra_cliente }} }</p>
+
+          <div class="alq__kpis">
+            <div class="alq__kpi"><span>{{ 'Horas aprobadas del mes' | t }}</span><strong>{{ horasMes() | number:'1.0-1' }}</strong></div>
+            <div class="alq__kpi"><span>{{ 'Por revisar' | t }}</span><strong>{{ porRevisar() }}</strong></div>
+            <div class="alq__kpi"><span>{{ 'Tarifa por hora' | t }}</span><strong>RD$ {{ c.tarifa_hora | number:'1.0-2' }}</strong></div>
+            <div class="alq__kpi"><span>{{ 'Horómetro de entrega' | t }}</span><strong>{{ c.horometro_entrega | number:'1.0-1' }}</strong></div>
+          </div>
+
+          <!-- Quién reporta -->
+          <h3>{{ 'Quién reporta' | t }}</h3>
+          <ul class="alq__personas">
+            @for (p of personas(); track p.usuario_id + p.papel) {
+              <li>{{ p.usuario?.nombre }} · {{ p.papel === 'supervisor' ? ('Supervisor del cliente' | t) : ('Operador' | t) }}@if (p.externo) { <span class="sgc-badge sgc-badge--info">{{ 'Externo' | t }}</span> }@if (!p.activo) { <span class="sgc-badge sgc-badge--neutral">{{ 'Sin acceso' | t }}</span> }</li>
+            } @empty { <li class="alq__vacio">{{ 'Nadie asignado todavía.' | t }}</li> }
+          </ul>
+          @if (accesoCreado(); as a) {
+            <div class="alq__acceso" role="status">
+              <strong>{{ 'Acceso creado' | t }}</strong>
+              <span>{{ 'Usuario' | t }}: {{ a.usuario }} · {{ 'Contraseña temporal' | t }}: {{ a.password }}</span>
+              <small>{{ 'Anótalo ahora: no se vuelve a mostrar. Se pedirá cambiar la contraseña al entrar.' | t }}</small>
+              <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="accesoCreado.set(null)">{{ 'Listo' | t }}</button>
+            </div>
+          }
+          @if (c.estado === 'activo') {
+            @if (!agregandoPersona()) {
+              <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="agregandoPersona.set(true)"><app-icon name="plus" [size]="14" /> {{ 'Agregar persona del cliente' | t }}</button>
+            } @else {
+              <div class="alq__cuenta-form">
+                <label class="sgc-field"><span class="sgc-field__label">{{ 'Nombre' | t }}</span><input class="sgc-input" type="text" maxlength="120" [(ngModel)]="persona.nombre" /></label>
+                <label class="sgc-field"><span class="sgc-field__label">{{ 'Teléfono' | t }}</span><input class="sgc-input" type="tel" maxlength="20" [(ngModel)]="persona.telefono" /></label>
+                <label class="sgc-field"><span class="sgc-field__label">{{ 'Correo (opcional)' | t }}</span><input class="sgc-input" type="email" maxlength="120" [(ngModel)]="persona.correo" /></label>
+                <label class="sgc-field"><span class="sgc-field__label">{{ 'Contraseña temporal' | t }}</span><input class="sgc-input" type="text" maxlength="40" autocomplete="off" [(ngModel)]="persona.password" /></label>
+                <label class="sgc-field">
+                  <span class="sgc-field__label">{{ 'Papel' | t }}</span>
+                  <select class="sgc-input sgc-select" [(ngModel)]="persona.papel">
+                    <option value="operador">{{ 'Operador' | t }}</option>
+                    <option value="supervisor">{{ 'Supervisor del cliente' | t }}</option>
+                  </select>
+                </label>
+                <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="ocupado()" (click)="crearPersona()">{{ 'Crear acceso' | t }}</button>
+                <button type="button" class="sgc-btn sgc-btn--ghost" (click)="agregandoPersona.set(false)">{{ 'Cancelar' | t }}</button>
+              </div>
+            }
+          }
+
+          <!-- Reportes diarios -->
+          <h3>{{ 'Reportes diarios' | t }}</h3>
+          <div class="alq__tabla-wrap">
+            <table class="alq__tabla">
+              <thead>
+                <tr>
+                  <th>{{ 'Fecha' | t }}</th><th>{{ 'Horario' | t }}</th><th>{{ 'Horas' | t }}</th><th>{{ 'Qué hizo' | t }}</th>
+                  <th>{{ 'Talonario' | t }}</th><th>{{ 'Estado' | t }}</th><th><span class="sr-only">{{ 'Acciones' | t }}</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (r of reportes(); track r.id) {
+                  <tr>
+                    <td>{{ r.fecha }}</td>
+                    <td>{{ r.hora_inicio.slice(0, 5) }}–{{ r.hora_fin.slice(0, 5) }}</td>
+                    <td>{{ r.horas_horometro | number:'1.0-1' }}</td>
+                    <td class="alq__hizo">{{ r.que_hizo }}</td>
+                    <td>
+                      @if (r.talonario_foto_path) {
+                        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verFoto(r.talonario_foto_path)"><app-icon name="image" [size]="14" /> {{ r.talonario_numero || ('Ver' | t) }}</button>
+                      } @else { <span class="alq__falta">{{ 'Falta foto' | t }}</span> }
+                    </td>
+                    <td><span class="sgc-badge" [class.sgc-badge--success]="r.estado === 'aprobado'" [class.sgc-badge--warning]="r.estado === 'por_revisar'" [class.sgc-badge--danger]="r.estado === 'devuelto'">{{ estadoLabel(r.estado) | t }}</span></td>
+                    <td class="alq__acc">
+                      @if (c.estado === 'activo' && r.estado !== 'aprobado') {
+                        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="ocupado()" (click)="aprobar(r)">{{ 'Aprobar' | t }}</button>
+                        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="devolviendo.set(r.id)">{{ 'Devolver' | t }}</button>
+                      }
+                    </td>
+                  </tr>
+                  @if (devolviendo() === r.id) {
+                    <tr class="alq__fila-nota">
+                      <td colspan="7">
+                        <label class="sgc-field">
+                          <span class="sgc-field__label">{{ 'Por qué lo devuelves' | t }}</span>
+                          <input class="sgc-input" type="text" maxlength="300" [(ngModel)]="notaDevolucion" />
+                        </label>
+                        <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="ocupado()" (click)="devolver(r)">{{ 'Devolver con nota' | t }}</button>
+                        <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="devolviendo.set(null)">{{ 'Cancelar' | t }}</button>
+                      </td>
+                    </tr>
+                  }
+                } @empty {
+                  <tr><td colspan="7" class="alq__vacio">{{ 'Todavía no hay reportes.' | t }}</td></tr>
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Estado de cuenta -->
+          <h3>{{ 'Estado de cuenta' | t }}</h3>
+          <div class="alq__cuenta-form">
+            <label class="sgc-field"><span class="sgc-field__label">{{ 'Desde' | t }}</span><input class="sgc-input" type="date" [(ngModel)]="cuentaDesde" /></label>
+            <label class="sgc-field"><span class="sgc-field__label">{{ 'Hasta' | t }}</span><input class="sgc-input" type="date" [(ngModel)]="cuentaHasta" /></label>
+            <button type="button" class="sgc-btn sgc-btn--secondary" (click)="calcularCuenta()">{{ 'Calcular' | t }}</button>
+          </div>
+          @if (cuenta(); as k) {
+            <div class="alq__cuenta">
+              <p>{{ 'Horas aprobadas' | t }}: <strong>{{ k.horas | number:'1.0-1' }}</strong>
+                @if (k.minimo_horas) { · {{ 'Mínimo' | t }}: {{ k.minimo_horas }} h / {{ k.minimo_periodo === 'dia' ? ('día' | t) : ('mes' | t) }} }
+                · {{ 'Horas facturables' | t }}: <strong>{{ k.horas_facturables | number:'1.0-1' }}</strong></p>
+              <p class="alq__total">{{ 'Total' | t }}: RD$ {{ k.total | number:'1.2-2' }} <small>({{ 'sin ITBIS' | t }})</small></p>
+              <p>{{ 'Combustible' | t }}: {{ k.galones | number:'1.0-1' }} gal@if (k.galones_por_hora) { · {{ k.galones_por_hora }} gal/h }</p>
+              @if (k.pendientes_de_aprobar > 0) { <p class="alq__falta">{{ k.pendientes_de_aprobar }} {{ 'días sin aprobar no se cobran todavía' | t }}</p> }
+              <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="imprimirCuenta()"><app-icon name="printer" [size]="14" /> {{ 'Imprimir / guardar PDF' | t }}</button>
+            </div>
+          }
+
+          <!-- Devolver máquina -->
+          @if (c.estado === 'activo') {
+            <h3>{{ 'Devolver a Vehículos' | t }}</h3>
+            @if (!cerrando()) {
+              <button type="button" class="sgc-btn sgc-btn--ghost" (click)="cerrando.set(true)">{{ 'Cerrar contrato…' | t }}</button>
+            } @else {
+              <div class="alq__cuenta-form">
+                <label class="sgc-field"><span class="sgc-field__label">{{ 'Horómetro de devolución' | t }}</span><input class="sgc-input" type="number" step="0.1" min="0" [(ngModel)]="horometroDevolucion" /></label>
+                <label class="sgc-field"><span class="sgc-field__label">{{ 'Fecha' | t }}</span><input class="sgc-input" type="date" [(ngModel)]="fechaDevolucion" /></label>
+                <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="ocupado()" (click)="devolverMaquina()">{{ 'Devolver la máquina' | t }}</button>
+                <button type="button" class="sgc-btn sgc-btn--ghost" (click)="cerrando.set(false)">{{ 'Cancelar' | t }}</button>
+              </div>
+            }
+          }
+        </article>
+      } @else {
+        <p class="alq__vacio alq__vacio--lado">{{ 'Elige un contrato para ver sus reportes.' | t }}</p>
+      }
+    </div>
+  }
+</section>
+
+<!-- Nuevo contrato -->
+<app-form-drawer [title]="'Nuevo contrato de alquiler' | t" [open]="drawerNuevo()" (closed)="drawerNuevo.set(false)">
+  <div class="alq__form">
+    <label class="sgc-field">
+      <span class="sgc-field__label">{{ 'Máquina' | t }}</span>
+      <select class="sgc-input sgc-select" [(ngModel)]="nuevo.vehiculo_id">
+        <option value="">{{ 'Elige una máquina' | t }}</option>
+        @for (m of maquinas(); track m.id) { <option [value]="m.id">{{ etiquetaMaquina(m) }}</option> }
+      </select>
+    </label>
+    <label class="sgc-field">
+      <span class="sgc-field__label">{{ 'Cliente' | t }}</span>
+      <select class="sgc-input sgc-select" [(ngModel)]="nuevo.cliente_id">
+        <option value="">{{ 'Elige un cliente' | t }}</option>
+        @for (cl of clientes(); track cl.id) { <option [value]="cl.id">{{ cl.nombre }}</option> }
+      </select>
+    </label>
+    <div class="alq__inline">
+      <input class="sgc-input" type="text" maxlength="120" [placeholder]="'O escribe un cliente nuevo' | t" [ngModel]="clienteNuevo()" (ngModelChange)="clienteNuevo.set($event)" />
+      <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="agregarCliente()">{{ 'Agregar' | t }}</button>
+    </div>
+    <label class="sgc-field"><span class="sgc-field__label">{{ 'Obra del cliente' | t }}</span><input class="sgc-input" type="text" maxlength="160" [(ngModel)]="nuevo.obra_cliente" /></label>
+    <div class="alq__dos">
+      <label class="sgc-field"><span class="sgc-field__label">{{ 'Desde' | t }}</span><input class="sgc-input" type="date" [(ngModel)]="nuevo.desde" /></label>
+      <label class="sgc-field"><span class="sgc-field__label">{{ 'Hasta (opcional)' | t }}</span><input class="sgc-input" type="date" [(ngModel)]="nuevo.hasta" /></label>
+    </div>
+    <label class="sgc-field">
+      <span class="sgc-field__label">{{ 'Quién opera la máquina' | t }}</span>
+      <select class="sgc-input sgc-select" [(ngModel)]="nuevo.opera">
+        <option value="csd">{{ 'Nuestro operador' | t }}</option>
+        <option value="cliente">{{ 'Operador del cliente' | t }}</option>
+        <option value="ambos">{{ 'Varía' | t }}</option>
+      </select>
+    </label>
+    <div class="alq__dos">
+      <label class="sgc-field"><span class="sgc-field__label">{{ 'Tarifa por hora (RD$)' | t }}</span><input class="sgc-input" type="number" min="0" step="0.01" [(ngModel)]="nuevo.tarifa_hora" /></label>
+      <label class="sgc-field"><span class="sgc-field__label">{{ 'Horómetro de entrega' | t }}</span><input class="sgc-input" type="number" min="0" step="0.1" [(ngModel)]="nuevo.horometro_entrega" /></label>
+    </div>
+    <div class="alq__dos">
+      <label class="sgc-field"><span class="sgc-field__label">{{ 'Mínimo de horas (opcional)' | t }}</span><input class="sgc-input" type="number" min="0" step="0.5" [(ngModel)]="nuevo.minimo_horas" /></label>
+      <label class="sgc-field">
+        <span class="sgc-field__label">{{ 'El mínimo es por' | t }}</span>
+        <select class="sgc-input sgc-select" [(ngModel)]="nuevo.minimo_periodo">
+          <option [ngValue]="null">—</option>
+          <option value="dia">{{ 'Día' | t }}</option>
+          <option value="mes">{{ 'Mes' | t }}</option>
+        </select>
+      </label>
+    </div>
+    <label class="sgc-field">
+      <span class="sgc-field__label">{{ 'Combustible a cargo de' | t }}</span>
+      <select class="sgc-input sgc-select" [(ngModel)]="nuevo.combustible_a_cargo">
+        <option value="cliente">{{ 'El cliente' | t }}</option>
+        <option value="csd">{{ 'CSD' | t }}</option>
+      </select>
+    </label>
+    <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="ocupado()" (click)="crear()">{{ 'Crear contrato' | t }}</button>
+  </div>
+</app-form-drawer>

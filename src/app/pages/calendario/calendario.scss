@@ -5,7 +5,7 @@
 :host { display: block; }
 
 .cal {
-  --cal-hora: 48px; // alto de una hora en la cuadrícula
+  --cal-hora: 64px; // alto de una hora en la cuadrícula
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -80,7 +80,12 @@
   transition: var(--transition-fast);
   &:hover { box-shadow: var(--shadow-sm); }
   > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  &--block { position: absolute; flex-wrap: wrap; align-content: flex-start; z-index: 1; border: 1px solid var(--surface); border-left: 3px solid var(--cal-c); > span { white-space: normal; } }
+  &--block { position: absolute; flex-direction: column; gap: 1px; align-items: flex-start; align-content: flex-start; z-index: 1; border: 1px solid var(--surface); border-left: 3px solid var(--cal-c);
+    // EM8 — título primero (hasta 2 líneas), hora debajo; si dura < 45 min: una línea «Título · hora».
+    .cal__ev-t { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; }
+    .cal__ev-h { color: var(--text-2); font-size: 11px; }
+    &.cal__ev--corto { flex-direction: row; align-items: baseline; .cal__ev-t { display: block; white-space: nowrap; text-overflow: ellipsis; -webkit-line-clamp: unset; } .cal__ev-h { white-space: nowrap; flex: none; } }
+  }
 }
 :is(.cal__ev, .cal__agenda-ev, .cal__cell-num, .cal__more, .cal__colhead):focus-visible,
 .cal__layer:focus-visible, .cal__view:focus-visible, .cal__icon-btn:focus-visible, .cal__today:focus-visible {
@@ -96,7 +101,10 @@
   font-size: 13px; font-weight: 600; text-transform: capitalize; cursor: pointer;
   &--today { color: var(--accent-hover); background: var(--accent-soft); }
 }
-.cal__allday-col { border-left: 1px solid var(--border); padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 8px; }
+.cal__allday-col { border-left: 1px solid var(--border); padding: 4px; display: flex; flex-direction: column; gap: 3px; min-height: 8px;
+  // EM8 — todo el día / entregas: hasta 2 líneas
+  .cal__ev > span { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+}
 .cal__scroll { max-height: 560px; overflow: auto; }
 .cal__body { display: grid; grid-template-columns: var(--gutter) repeat(var(--cols), minmax(0, 1fr)); height: calc(var(--cal-hora) * 24); position: relative; }
 .cal__grid { --cols: 1; }

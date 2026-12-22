@@ -1,6 +1,8 @@
 @if (open()) {
   <div
     class="drawer-backdrop"
+    animate.enter="mv-entra-fondo"
+    animate.leave="mv-sale-fondo"
     [class.drawer-backdrop--modal]="variant() === 'modal'"
     role="dialog"
     [attr.aria-label]="title()"
@@ -8,7 +10,7 @@
     (click)="onBackdropClick($event)"
     (keydown)="onKeydown($event)"
   >
-    <aside class="drawer-panel" [class.drawer-panel--wide]="wide()"
+    <aside class="drawer-panel" [animate.enter]="variant() === 'modal' ? 'mv-entra-modal' : 'mv-entra-panel'" [animate.leave]="variant() === 'modal' ? 'mv-sale-modal' : 'mv-sale-panel'" [class.drawer-panel--wide]="wide()"
            [class.drawer-panel--modal]="variant() === 'modal'" #panel tabindex="-1">
 
       <header class="drawer-header">

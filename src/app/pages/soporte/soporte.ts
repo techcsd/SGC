@@ -47,6 +47,8 @@ export class Soporte implements OnInit, OnDestroy {
   saving = signal(false);
   saveError = signal('');
   sent = signal(false);
+  /** EM3 — código del último reporte enviado (RP-00064). */
+  codigoEnviado = signal('');
 
   // Fotos adjuntas al reporte (paridad con la app de campo).
   fotos = signal<{ file: File; preview: string }[]>([]);
@@ -368,6 +370,7 @@ export class Soporte implements OnInit, OnDestroy {
         this.vozParaEnviar(),
       );
       this.reportes.update((list) => [created, ...list]);
+      this.codigoEnviado.set(created.codigo ?? '');
       this.documentos.set([]);
       if (created.adjuntosFallidos?.length) {
         this.saveError.set(this.i18n.t('El reporte se envió, pero estos documentos no se pudieron subir') + ': ' + created.adjuntosFallidos.join(', '));

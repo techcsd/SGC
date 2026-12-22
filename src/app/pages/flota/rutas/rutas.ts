@@ -313,7 +313,7 @@ export class Rutas implements OnInit {
   // QA-001 — un vehículo dado de baja o no disponible no puede asignarse a una ruta.
   activeVehiculos = computed(() =>
     this.datosPruebaViewSvc.visibles(this.vehiculos()).filter(
-      (v) => v.activo && v.estado !== 'no_disponible' && v.estado !== 'baja',
+      (v) => v.activo && v.estado !== 'no_disponible' && v.estado !== 'baja' && v.estado !== 'alquilada',
     ),
   );
   activeConductores = computed(() =>

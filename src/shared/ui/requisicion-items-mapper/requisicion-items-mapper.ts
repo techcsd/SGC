@@ -58,6 +58,8 @@ export class RequisicionItemsMapper {
   categorias = input<Categoria[]>([]);
   /** Stock disponible por articulo_id en el almacén elegido (para decidir despacho vs compra). */
   stock = input<Record<string, number>>({});
+  /** EM16c — nombre del almacén de despacho elegido: el stock se rotula «En Bodega Central: 204», no un número suelto. */
+  bodegaNombre = input<string | null>(null);
   /** EI12 — texto «N en otro almacén» cuando el almacén elegido no tiene existencia. */
   hayEnOtros = input<(articuloId: string | null) => string | null>(() => null);
   /** DB9 — avance por renglón (solicitado/despachado/cubierto/pendiente). Cuando está,
