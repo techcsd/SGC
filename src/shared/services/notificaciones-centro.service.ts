@@ -12,6 +12,23 @@ export interface Notif {
   ruta: string | null;
   leida: boolean;
   created_at: string;
+  /** EM17 — a qué elemento se refiere el aviso (para abrir el punto exacto). */
+  referencia_id?: string | null;
+  referencia_tipo?: string | null;
+}
+
+/** EM17 — parámetro de URL con el que cada pantalla destino abre el elemento al llegar. */
+const PARAM_POR_REFERENCIA: Record<string, string> = { requisicion: 'req', echada: 'echada', reporte: 'id' };
+
+/**
+ * EM17 — un aviso nunca debe llevar solo al módulo: si la ruta no trae el elemento y el aviso sabe a cuál se refiere,
+ * se agrega (`?req=<id>`, `?echada=<id>`). Si la ruta ya trae query, se respeta tal cual.
+ */
+export function rutaDeNotificacion(n: Pick<Notif, 'ruta' | 'referencia_id' | 'referencia_tipo'>): string | null {
+  if (!n.ruta) return null;
+  if (n.ruta.includes('?') || !n.referencia_id || !n.referencia_tipo) return n.ruta;
+  const param = PARAM_POR_REFERENCIA[n.referencia_tipo];
+  return param ? `${n.ruta}?${param}=${encodeURIComponent(n.referencia_id)}` : n.ruta;
 }
 
 /** Notification Center — the header bell's inbox. This is a SEPARATE concern
@@ -122,7 +139,7 @@ export class NotificacionesCentroService {
     const silenciados = await this.asegurarPrefs();
     const { data, error } = await this.supabase.client
       .from('notificaciones')
-      .select('id, tipo, titulo, mensaje, ruta, leida, created_at')
+      .select('id, tipo, titulo, mensaje, ruta, leida, created_at, referencia_id, referencia_tipo')
       .order('created_at', { ascending: false })
       .limit(30);
 
