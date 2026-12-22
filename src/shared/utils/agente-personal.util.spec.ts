@@ -40,13 +40,24 @@ describe('fechas de recordatorio', () => {
 describe('agruparEntregas', () => {
   it('atrasadas primero y entregadas aparte', () => {
     const g = agruparEntregas([
-      ent({ id: 'a', estado: 'pendiente', vence_at: '2026-12-18T21:00:00Z' }),
-      ent({ id: 'b', estado: 'atrasado', vence_at: '2026-12-17T21:00:00Z' }),
+      ent({ id: 'a', nombre: 'A', estado: 'pendiente', vence_at: '2026-12-18T21:00:00Z' }),
+      ent({ id: 'b', nombre: 'B', estado: 'atrasado', vence_at: '2026-12-17T21:00:00Z' }),
       ent({ id: 'c', estado: 'entregado', entregado_at: '2026-12-17T10:00:00Z' }),
       ent({ id: 'd', estado: 'exento' }),
     ]);
     expect(g.abiertas.map((e) => e.id)).toEqual(['b', 'a']);
     expect(g.cerradas.map((e) => e.id)).toEqual(['c']);
+  });
+  it('EM-H2: la misma entrega repetida se agrupa en una fila con contador', () => {
+    const g = agruparEntregas([
+      ent({ id: 'a', nombre: 'Soporte', estado: 'atrasado', vence_at: '2026-12-18T20:00:00Z' }),
+      ent({ id: 'b', nombre: 'Soporte', estado: 'pendiente', vence_at: '2026-12-19T20:00:00Z' }),
+      ent({ id: 'c', nombre: 'Soporte', estado: 'pendiente', vence_at: '2026-12-20T20:00:00Z' }),
+      ent({ id: 'd', nombre: 'Otra', estado: 'pendiente', vence_at: '2026-12-19T20:00:00Z' }),
+    ]);
+    expect(g.abiertas.map((e) => e.id)).toEqual(['a', 'd']);
+    expect(g.abiertas[0].otras).toBe(2);
+    expect(g.abiertas[0].atrasadas_n).toBe(1);
   });
 });
 

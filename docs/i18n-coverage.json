@@ -27,6 +27,31 @@
       ]
     },
     {
+      "pantalla": "alquiler",
+      "total": 99,
+      "cubiertos": 97,
+      "sin": 2,
+      "pct": 98,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": [
+        ": RD$",
+        ": gal@if (k.galones_por_hora) { · gal/h }"
+      ]
+    },
+    {
+      "pantalla": "mi-agente",
+      "total": 64,
+      "cubiertos": 63,
+      "sin": 1,
+      "pct": 98,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": [
+        "Tu agente"
+      ]
+    },
+    {
       "pantalla": "tecnologia/odoo-conciliacion",
       "total": 59,
       "cubiertos": 58,
@@ -240,8 +265,8 @@
     },
     {
       "pantalla": "admin/reportes",
-      "total": 53,
-      "cubiertos": 53,
+      "total": 55,
+      "cubiertos": 55,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -490,8 +515,8 @@
     },
     {
       "pantalla": "borrador-claude",
-      "total": 25,
-      "cubiertos": 25,
+      "total": 26,
+      "cubiertos": 26,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -500,8 +525,8 @@
     },
     {
       "pantalla": "calendario",
-      "total": 21,
-      "cubiertos": 21,
+      "total": 22,
+      "cubiertos": 22,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -950,8 +975,8 @@
     },
     {
       "pantalla": "flota/transferencias",
-      "total": 12,
-      "cubiertos": 12,
+      "total": 16,
+      "cubiertos": 16,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -960,8 +985,8 @@
     },
     {
       "pantalla": "flota/vehiculos",
-      "total": 378,
-      "cubiertos": 378,
+      "total": 381,
+      "cubiertos": 381,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1270,8 +1295,8 @@
     },
     {
       "pantalla": "inventario/requisiciones",
-      "total": 176,
-      "cubiertos": 176,
+      "total": 187,
+      "cubiertos": 187,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1402,16 +1427,6 @@
       "pantalla": "mi-agente/memoria",
       "total": 7,
       "cubiertos": 7,
-      "sin": 0,
-      "pct": 100,
-      "enScope": true,
-      "enforce": false,
-      "faltantes": []
-    },
-    {
-      "pantalla": "mi-agente",
-      "total": 56,
-      "cubiertos": 56,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1870,8 +1885,8 @@
     },
     {
       "pantalla": "soporte",
-      "total": 63,
-      "cubiertos": 63,
+      "total": 64,
+      "cubiertos": 64,
       "sin": 0,
       "pct": 100,
       "enScope": true,

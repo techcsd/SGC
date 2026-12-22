@@ -246,6 +246,8 @@ export class Requisiciones implements OnInit {
   drawerOpen = signal(false);
   mode = signal<'ver' | 'aprobar' | 'rechazar'>('ver');
   bodegaId = signal<string>('');
+  /** EM16c — nombre del almacén de despacho elegido (rotula el stock de cada renglón). */
+  bodegaNombre = computed(() => this.bodegas().find((b) => b.id === this.bodegaId())?.nombre ?? null);
   fecha = signal<string>(hoy());
   responsable = signal<string>('');
   // BR2 — usuario responsable enlazado (buscar por usuario, no texto libre).
@@ -753,8 +755,38 @@ export class Requisiciones implements OnInit {
   }
 
   // ── Detalle ───────────────────────────────────────────────
+  // EM14 — órdenes de compra de Odoo vinculadas a la requisición abierta
+  ordenesOc = signal<{ orden: string; vinculada_en: string; nota: string | null }[]>([]);
+  nuevaOc = signal('');
+
+  private async cargarOc(id: string) {
+    this.ordenesOc.set([]);
+    try { const o = await this.service.ordenesOc(id); if (this.selected()?.id === id) this.ordenesOc.set(o); } catch { /* sin permiso: la sección queda vacía */ }
+  }
+
+  async vincularOc() {
+    const s = this.selected();
+    const nums = this.nuevaOc().split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+    if (!s || !nums.length) return;
+    try {
+      await this.service.vincularOc(s.id, nums);
+      this.nuevaOc.set('');
+      await this.cargarOc(s.id);
+      this.toast.success(this.i18n.t('Orden vinculada'), '');
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo vincular'), e instanceof Error ? e.message : '');
+    }
+  }
+
+  async desvincularOc(orden: string) {
+    const s = this.selected();
+    if (!s) return;
+    try { await this.service.desvincularOc(s.id, orden); await this.cargarOc(s.id); } catch (e) { this.toast.error(this.i18n.t('No se pudo quitar'), e instanceof Error ? e.message : ''); }
+  }
+
   abrir(r: SolicitudMaterial) {
     this.selected.set(r);
+    void this.cargarOc(r.id);
     this.reqQr.set(null);
     this.docQr.qrDocDataUrl('requisicion', r.id).then((q) => { if (this.selected()?.id === r.id) this.reqQr.set(q); }).catch(() => {});
     this.mode.set('ver');
@@ -987,6 +1019,8 @@ export class Requisiciones implements OnInit {
       this.cambiarArticuloPendiente.set(null);
       if (!r.cambiado) {
         this.toast.info(this.i18n.t('Sin cambios'), this.i18n.t('Ese ya es el artículo del renglón.'));
+      } else if ((r.despachado_conservado ?? 0) > 0) {
+        this.toast.success(this.i18n.t('Artículo cambiado'), this.i18n.t('Se conservó lo ya despachado; el cambio aplica a lo que falta.'));
       } else if (r.compra_ya_avanzo) {
         this.toast.warning(this.i18n.t('Artículo cambiado'), this.i18n.t('La compra de este faltante ya avanzó: avisa a Compras para que use el artículo nuevo.'));
       } else {
@@ -996,7 +1030,10 @@ export class Requisiciones implements OnInit {
       await this.loadAll();
       this.selected.set(this.requisiciones().find((x) => x.id === s.id) ?? null);
     } catch (e) {
-      this.actionError.set(e instanceof Error ? e.message : this.i18n.t('No se pudo cambiar el artículo.'));
+      const msg = e instanceof Error ? e.message : this.i18n.t('No se pudo cambiar el artículo.');
+      this.actionError.set(msg);
+      // EM11.7 — el error también como aviso: dentro del panel de cambio no se veía y Raykler no sabía qué pasó.
+      this.toast.error(this.i18n.t('No se pudo cambiar el artículo'), msg);
     } finally {
       this.saving.set(false);
     }

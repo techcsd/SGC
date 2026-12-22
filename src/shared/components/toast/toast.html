@@ -2,6 +2,8 @@
   @for (t of toasts(); track t.id) {
     <div
       class="toast toast--{{ t.tipo }}"
+      animate.enter="mv-entra-toast"
+      animate.leave="mv-sale-toast"
       [class.toast--clickable]="!!t.route"
       role="status"
       (click)="onClick(t)"

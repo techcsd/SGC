@@ -330,3 +330,8 @@
 .admin-reportes__voz-audio { width: 100%; max-width: 420px; }
 .admin-reportes__voz-vel { display: flex; gap: 6px; }
 .admin-reportes__voz-trans summary { cursor: pointer; color: var(--main-ultra-light); }
+
+.admin-reportes__codigo { white-space: nowrap; font-family: var(--font-mono, monospace); font-size: 0.85rem; }
+.admin-reportes__codigo span { margin-right: 4px; }
+.admin-reportes__copiar { border: 0; background: transparent; color: var(--main-ultra-light); cursor: pointer; padding: 2px 4px; border-radius: 6px; vertical-align: middle; transition: color var(--transition-fast, 0.15s ease); }
+.admin-reportes__copiar:hover, .admin-reportes__copiar:focus-visible { color: var(--text); }

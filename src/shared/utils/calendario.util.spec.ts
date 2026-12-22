@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   sumarDias, sumarMeses, inicioSemana, diaSemanaLunes, matrizMes, rangoVista, navegar, aLocal, hoyLocal,
-  instanteInicioDia, spanDeEvento, eventoTocaDia, eventosDelDia, layoutDia, colocarSolapes, filtrarPorCapas,
+  instanteInicioDia, spanDeEvento, eventoTocaDia, eventosDelDia, layoutDia, esEntrega, colocarSolapes, filtrarPorCapas,
   formatoHora, textoHace, rutaRegistro, listaDias,
 } from './calendario.util';
 import { CalendarioEventoModel } from '../models/calendario.model';
@@ -110,6 +110,11 @@ describe('solapes', () => {
     expect(por['a'].cols).toBe(2);
     expect(por['c'].col).toBe(0);
     expect(por['b'].col).toBe(1);
+  });
+  it('EM8: las entregas del agente no entran a la cuadrícula', () => {
+    const ent = { ...ev({ inicio: '2026-12-18T20:00:00Z', fin: null }), capa: 'agente', subtipo: 'entregable' } as CalendarioEventoModel;
+    expect(esEntrega(ent)).toBe(true);
+    expect(layoutDia([ent], '2026-12-18')).toEqual([]);
   });
   it('layoutDia ignora los de todo el día y da alto mínimo a los cortos', () => {
     const corto = ev({ id: 'x', inicio: '2026-12-18T14:00:00Z', fin: '2026-12-18T14:05:00Z' });

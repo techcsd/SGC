@@ -305,3 +305,7 @@
   .ma__dos { grid-template-columns: 1fr; }
   .ma__head-actions { width: 100%; }
 }
+
+.ma__vistas { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--border); border-radius: 999px; margin: 8px 0; }
+.ma__vista { border: 0; background: transparent; color: var(--text-2); padding: 5px 14px; border-radius: 999px; cursor: pointer; transition: all 0.15s ease; &--on { background: var(--accent-soft); color: var(--accent-hover); } }
+.ma__aviso { margin: 4px 0; color: var(--text-2); font-size: 13px; }

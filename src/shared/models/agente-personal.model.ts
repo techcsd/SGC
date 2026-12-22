@@ -39,6 +39,11 @@ export interface AgenteEntrega {
   estado: EntregaEstado;
   entregado_at: string | null;
   detectado_por: 'trigger' | 'conciliacion' | 'manual' | null;
+  /** EM11.6 — pantalla del pendiente («Ir al pendiente»); null si no hay una. */
+  ruta?: string | null;
+  /** EM-H2 — al agrupar: cuántas ocurrencias más de la misma entrega siguen abiertas, y cuántas de ellas atrasadas. */
+  otras?: number;
+  atrasadas_n?: number;
 }
 
 export type RecordatorioRepetir = { tipo: 'diaria' | 'semanal' | 'dias'; dias?: number[] } | null;

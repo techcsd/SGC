@@ -179,3 +179,8 @@
   &__err { color: var(--danger); }
   &__descartada-txt { color: var(--text-2); font-style: italic; }
 }
+
+.borrador-claude__cambios { display: grid; gap: 6px; margin-bottom: 10px; }
+.borrador-claude__cambio { display: grid; grid-template-columns: 140px 1fr auto 1fr; gap: 8px; align-items: baseline; font-size: 14px; }
+.borrador-claude__antes { color: var(--text-3); text-decoration: line-through; }
+@media (max-width: 480px) { .borrador-claude__cambio { grid-template-columns: 1fr; } }

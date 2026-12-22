@@ -101,3 +101,9 @@ Mismo concepto de Agentes + Oficina 3D, pero por **ámbito** para Raykler (roles
 **«Ejecutar ahora»:** `AgentesService.ejecutarAhora(clave)` con sesión real; la edge exige admin o el rol elevado del ámbito. **Oficina:** `/flota/oficina` y `/inventario/oficina` (misma Oficina 3D parametrizada por ámbito, con lista de respaldo como fuente de verdad); `/tecnologia/oficina-3d` sigue solo-admin. Retención de eventos: 14 días como el resto.
 
 **Despliegue pendiente (sin token de Management API en esta ronda):** desplegar a dev `agente-vigia-flota`, `agente-auditor-combustible`, `agente-vigia-almacen`, `agente-conciliador-odoo`, `agente-resumen-raykler` y fijar `INFRA_SYNC_SECRET` (ya existe para los demás agentes).
+
+## EM (22-dic-2026) — Mi agente
+- **«Ir al pendiente»:** `agente_entregables.ruta` lleva a la pantalla exacta (p. ej. «Reportes de soporte sin responder» → `/admin/reportes?estado=abierto&mas_de=48h`); `agente_mi_panel()` devuelve `ruta` por entrega y la web la abre con un botón.
+- **Entregas agrupadas (EM-H2):** una fila por entregable («y N más programadas») en vez de una por día.
+- **Vista Lista · Oficina 3D (EM2):** `mi-agente-3d` reutiliza la escena de la Oficina de Tecnología en modo personal (tu escritorio + agentes con los que tienes algo abierto, máx. 8). three.js solo se carga al elegir 3D; sin WebGL o con < 10 fps vuelve a la lista con aviso; el fps se reporta una vez por sesión.
+- **Informes (EM13):** el chat pinta el markdown del agente como tarjeta legible (títulos, listas, tabla real). El informe de equipo ya no trae tabla de 50 filas ni cuentas QA: solo quien necesita ayuda, una línea por persona. La mañana/el día **no se mandan si no hay nada que decir**; los admin ven tickets abiertos con su código RP y los de inventario/flota requisiciones paradas > 48 h.

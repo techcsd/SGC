@@ -91,6 +91,13 @@
           @if (b.resumen) {
             <div class="borrador-claude__resumen">{{ b.resumen }}</div>
           }
+          @if (cambios().length) {
+            <div class="borrador-claude__cambios" role="group" [attr.aria-label]="'Cambios' | t">
+              @for (c of cambios(); track c.campo) {
+                <div class="borrador-claude__cambio"><span class="borrador-claude__etiqueta">{{ c.campo }}</span><span class="borrador-claude__antes">{{ c.antes }}</span><span aria-hidden="true">→</span><strong class="borrador-claude__despues">{{ c.despues }}</strong></div>
+              }
+            </div>
+          }
           <div class="borrador-claude__tabla">
             @for (linea of detalle(); track linea.etiqueta + linea.valor) {
               <div class="borrador-claude__fila">

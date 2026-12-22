@@ -15,7 +15,7 @@ import {
   vigenciaInformeMs, type Repetir, type TipoInforme,
 } from "../_shared/agente-personal-reglas.ts";
 import {
-  mdAHtml, mdDia, mdEquipo, mdManana, mdSemana, resumenCorto, tituloInforme, type DatosInforme, type FilaEquipo,
+  mdAHtml, mdDia, mdEquipo, mdManana, mdSemana, resumenCorto, tituloInforme, sinNovedadManana, sinNovedadDia, type DatosInforme, type FilaEquipo,
   type ItemAgenda, type ItemEntrega,
 } from "../_shared/agente-personal-informes.ts";
 
@@ -487,7 +487,27 @@ async function datosInforme(ctx: Ctx, p: Persona): Promise<DatosInforme> {
       respondidas: preg.filter((x) => x.estado === "respondida" || x.estado === "respondida_auto").length, hechas: 0,
     },
   };
+  d.extras = await extrasPorRol(ctx, p);
   return d;
+}
+
+/** EM13c — lo que de verdad le sirve a cada rol. Cada línea con su referencia (RP-00061 / REQ-000195). */
+async function extrasPorRol(ctx: Ctx, p: Persona): Promise<{ titulo: string; lineas: string[] }[]> {
+  const codigos = new Set(p.roles.map((r) => r.codigo));
+  const out: { titulo: string; lineas: string[] }[] = [];
+  try {
+    if (codigos.has("admin") || codigos.has("tecnologia")) {
+      const { data } = await svc.from("reportes_usuario").select("codigo, asunto, estado, created_at").in("estado", ["abierto", "en_progreso"]).order("created_at", { ascending: false }).limit(6);
+      const l = (data ?? []).map((r: Any) => `${r.codigo} · ${String(r.asunto).slice(0, 70)}${r.estado === "en_progreso" ? " (en progreso)" : ""}`);
+      if (l.length) out.push({ titulo: "Tickets de Soporte abiertos", lineas: l });
+    }
+    if (codigos.has("admin") || codigos.has("logistica") || codigos.has("jefe_flota") || codigos.has("guarda_almacen") || codigos.has("coord_compras")) {
+      const { data } = await svc.from("solicitudes_material").select("folio").eq("estado", "pendiente").lt("created_at", iso(new Date(ctx.ahora.getTime() - 48 * 3600_000))).order("folio").limit(6);
+      const l = (data ?? []).map((r: Any) => `REQ-${String(r.folio).padStart(6, "0")} lleva más de 48 h sin atender`);
+      if (l.length) out.push({ titulo: "Requisiciones paradas", lineas: l });
+    }
+  } catch (e) { console.error("agente-personal: extras", e instanceof Error ? e.message : e); }
+  return out;
 }
 
 async function datosSemana(ctx: Ctx, p: Persona, d: DatosInforme) {
@@ -530,6 +550,9 @@ async function pdfSemana(ctx: Ctx, p: Persona, d: DatosInforme, extra: { hechos:
 }
 const limpiar = limpiarPdf;
 
+/** EM13b — cuentas QA/test que no deben salir en el informe del equipo. */
+const esCuentaDePrueba = (q: Persona) => /^qa\b|\btest(eado)?\b/i.test(q.nombre) || /^qa[_-]|@dev\.constructorasd\.local$/i.test(q.email ?? "");
+
 async function filasEquipo(ctx: Ctx, p: Persona): Promise<FilaEquipo[]> {
   const roles = new Set<string>();
   for (const pl of p.plantillas) for (const x of (pl.ve_equipo_de ?? []) as string[]) roles.add(x);
@@ -547,7 +570,7 @@ async function filasEquipo(ctx: Ctx, p: Persona): Promise<FilaEquipo[]> {
   const { data: abiertas } = await svc.from("agente_solicitudes").select("para_usuario").eq("estado", "abierta").in("para_usuario", ids).lt("created_at", iso(new Date(ctx.ahora.getTime() - 4 * 3600_000))).limit(2000);
   const sinResp = new Map<string, number>();
   for (const a of abiertas ?? []) sinResp.set(a.para_usuario, (sinResp.get(a.para_usuario) ?? 0) + 1);
-  return equipo.map((q) => {
+  return equipo.filter((q) => !esCuentaDePrueba(q)).map((q) => {
     const e = entregas.filter((x: Any) => x.usuario_id === q.id);
     return {
       nombre: q.nombre, roles: q.roles.map((r) => r.nombre).join(", "),
@@ -564,6 +587,9 @@ async function generarInforme(ctx: Ctx, p: Persona, tipo: TipoInforme, periodo: 
     md = mdEquipo(p.nombre, await filasEquipo(ctx, p));
   } else {
     const d = await datosInforme(ctx, p);
+    // EM13d — sin nada que decir, no se manda.
+    if (tipo === "manana" && sinNovedadManana(d)) return null;
+    if (tipo === "dia" && sinNovedadDia(d)) return null;
     if (tipo === "manana") md = mdManana(d);
     else if (tipo === "dia") md = mdDia(d);
     else {

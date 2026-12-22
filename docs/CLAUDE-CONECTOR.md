@@ -429,3 +429,25 @@ vez de datos. Encenderlo es decisión de Xaviel, después de revisar
 `docs/CLAUDE-AUDITORIA.md`. Detalle técnico (límite de tamaño, por qué un .zip
 no se puede leer así, patrón de `set_config` para la gate de permisos) en
 `PERMISOS-TOOLS.md` y `sql/2026-11-10-dm4-claude-skills-conector.sql`.
+
+## EM14 / EM18 (1.249.0) — vincular OC, cerrar y EDITAR desde Claude
+Regla: **Claude puede editar lo mismo que la persona puede editar en esa pantalla, ni más ni menos** (mismas RPC y RLS, nunca service role). Toda edición es un **borrador** («nada se cambia sin tu OK»): la tarjeta del borrador muestra **antes → después** campo por campo (se calcula con `editar_registro(…, p_aplicar=false)`, que no escribe) y la persona confirma con un clic en `/borrador/:id`.
+
+| Herramienta | RPC | Módulo |
+|---|---|---|
+| `proponer_vincular_oc_requisicion`, `proponer_cerrar_requisicion`, `ordenes_de_requisicion` | `requisicion_vincular_oc`, `requisicion_cerrar_ref`, `requisicion_ordenes_de` | inventario |
+| `proponer_edicion_requisicion` (cabecera) | `editar_registro('solicitudes_material')` | inventario |
+| `proponer_edicion_vehiculo`, `proponer_vehiculo` | `editar_registro('vehiculos')`, `crear_registro('vehiculos')` | flota |
+| `proponer_edicion_proyecto`, `proponer_proyecto` | `editar_registro('proyectos')`, `crear_registro('proyectos')` | proyectos |
+| `proponer_edicion_personal_obra` | `editar_registro('personal_obra')` | proyectos |
+| `proponer_edicion_mantenimiento` | `editar_registro('mantenimientos')` | flota |
+| `proponer_edicion_reunion` | `editar_registro('reuniones')` | reuniones |
+| `proponer_cierre_conduces` | `conduces_cerrar_en_su_momento` | inventario |
+| `proponer_transferencia_conduce` | `ofrecer_transferencia_conduce` | inventario |
+| `proponer_contrato_alquiler`, `proponer_dia_alquiler`, `alquiler_resumen` | `alquiler_contrato_crear`, `alquiler_reporte_guardar`, `alquiler_resumen` | alquiler |
+
+**Listas cerradas de campos** (`sgc._edicion_columnas` / `sgc._creacion_columnas`): lo que no está ahí se rechaza con un mensaje claro. **No se abre** (Claude dice que no y lo anota con `reportar_gap`): borrar, permisos/roles, stock directo (los ajustes siguen su flujo), pagos/sueldos/tarifas, firmas.
+
+**Ids reales:** las herramientas rechazan un `id`/`*_id` que no sea uuid (`validarIdsUuid`, prueba `herramientas-ids.test.ts`) — era el error `invalid input syntax for type uuid: "placeholder"` del gap de Raykler. Los reportes de Soporte aceptan además el código `RP-00061`.
+
+**Pendiente de F13:** confirmación dentro del chat con *elicitation* de MCP (hoy se devuelve el enlace al borrador), `proponer_echada`/`proponer_correccion_echada` (la RPC de la echada tiene 26 parámetros y fotos: se hace desde la pantalla), `proponer_correccion_bitacora` y la ampliación de escritura directa (CX2) a recordatorios/tareas propios.

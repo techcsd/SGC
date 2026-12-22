@@ -6,7 +6,7 @@
         <span>{{ 'Transferencias pendientes' | t }}</span>
       </nav>
       <h1 class="trf__title">{{ 'Transferencias pendientes' | t }}</h1>
-      <p class="trf__subtitle">{{ 'Conduces ofrecidos a otro chofer que todavía no se aceptaron ni rechazaron.' | t }}</p>
+      <p class="trf__subtitle">{{ 'Conduces ofrecidos a otro chofer que todavía no se aceptaron ni rechazaron.' | t }} {{ 'Mientras no acepte, el conduce sigue a nombre de quien lo ofreció.' | t }}</p>
     </div>
   </header>
 
@@ -41,6 +41,9 @@
               <td>{{ f.conduce_obra ?? f.conduce_bodega ?? '—' }}</td>
               <td [class.trf__antiguedad--alta]="f.antiguedad_horas >= 12">{{ antiguedadLabel(f.antiguedad_horas) }}</td>
               <td class="trf__td-acciones">
+                @if (f.a_tiene_usuario) {
+                  <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="recordando() === f.id" (click)="recordar(f)">{{ 'Recordarle' | t }}</button>
+                }
                 <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm"
                         [disabled]="cancelando() === f.id" (click)="cancelar(f)">
                   {{ (cancelando() === f.id ? 'Cancelando…' : 'Cancelar') | t }}

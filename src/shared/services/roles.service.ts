@@ -84,6 +84,7 @@ export const MODULOS_DISPONIBLES: ModuloInfo[] = [
   { key: 'direccion', label: 'Gerencia (vista ejecutiva)', desc: 'Vista ejecutiva: KPIs y dashboards consolidados de gerencia. (Clave interna: direccion.)', sensible: true },
   { key: 'plataforma', label: 'Plataforma (app)', desc: 'Personalización de la app: orden y tamaño de los módulos del launcher. Permiso delegable, no requiere ser administrador.' },
   { key: 'sistema', label: 'Sistema', desc: 'DH3 — Pantallas informativas visibles a todo usuario por defecto (historial de versiones, guía de herramientas). Aquí se puede OCULTAR alguna a un rol específico; no es necesario marcarlo para que el rol las vea.' },
+  { key: 'alquiler', label: 'Alquiler de maquinaria', desc: 'EM10 — Contratos de máquinas alquiladas a clientes, reportes diarios de horas con foto del talonario, aprobación y estado de cuenta (horas × tarifa). Las personas externas del cliente usan solo este módulo.' },
   { key: 'reuniones', label: 'Reuniones', desc: 'CP8 — Programar reuniones, agenda, notas, acuerdos → tareas y actas. Por defecto: gerencia/dirección, ingenieros, logística, legal y RRHH.' },
   { key: 'admin', label: 'Administración', desc: 'Usuarios, roles y permisos, versiones de la app, auditoría y reportes. Acceso máximo — asignar con cuidado.', sensible: true },
 ];

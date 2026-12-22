@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { MiAgente3d } from './mi-agente-3d';
 import { UserService } from '../../core/services/user.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { MotionService } from '../../../shared/services/motion.service';
@@ -25,6 +26,7 @@ import { AgenteMemoriaLista } from './memoria/agente-memoria';
 import { AgenteEquipoTabla } from './equipo/agente-equipo';
 
 type Pestana = 'agente' | 'equipo';
+type VistaAgente = 'lista' | '3d';
 
 /**
  * EK1 (PROMPT-174 F3) — «Mi agente»: lo que el agente personal hace por la persona (entregables, preguntas entre
@@ -38,7 +40,7 @@ type Pestana = 'agente' | 'equipo';
 @Component({
   selector: 'app-mi-agente',
   imports: [
-    ReactiveFormsModule, RouterLink, Badge, Icon, ErrorState, UserPicker, Skeleton, StaggerDirective, TranslatePipe, FechaPipe,
+    ReactiveFormsModule, RouterLink, MiAgente3d, Badge, Icon, ErrorState, UserPicker, Skeleton, StaggerDirective, TranslatePipe, FechaPipe,
     AgenteAjustesForm, AgenteReportes, AgenteMemoriaLista, AgenteEquipoTabla,
   ],
   templateUrl: './mi-agente.html',
@@ -46,6 +48,7 @@ type Pestana = 'agente' | 'equipo';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MiAgente implements OnInit {
+  private router = inject(Router);
   private service = inject(AgentePersonalService);
   private user = inject(UserService);
   private toast = inject(ToastService);
@@ -61,6 +64,26 @@ export class MiAgente implements OnInit {
   loadError = signal<unknown>(null);
   ocupado = signal(false);
   pestana = signal<Pestana>('agente');
+  // EM2 — Lista (por defecto) · Oficina 3D; se recuerda por persona. three.js solo se carga al elegir 3D.
+  vista = signal<VistaAgente>(this.vistaGuardada());
+  avisoLento = signal(false);
+  miNombre = computed(() => this.user.profile()?.nombre ?? '');
+
+  private claveVista(): string { return `ma-vista-${this.user.profile()?.id ?? 'x'}`; }
+  private vistaGuardada(): VistaAgente {
+    try { return localStorage.getItem(this.claveVista()) === '3d' ? '3d' : 'lista'; } catch { return 'lista'; }
+  }
+  cambiarVista(v: VistaAgente) {
+    this.avisoLento.set(false);
+    this.vista.set(v);
+    try { localStorage.setItem(this.claveVista(), v); } catch { /* sin almacenamiento: no se recuerda */ }
+  }
+  /** El equipo no da para 3D (sin WebGL o muy lento): vuelve a la lista con aviso. */
+  volverALista() {
+    this.avisoLento.set(true);
+    this.cambiarVista('lista');
+    this.avisoLento.set(true);
+  }
   ajustesAbiertos = signal(false);
 
   // Derivados
@@ -141,6 +164,11 @@ export class MiAgente implements OnInit {
   frecuenciaTexto = frecuenciaTexto;
   textoEstadoEntrega = estadoEntregaTexto;
   varianteEntrega = estadoEntregaVariante;
+
+  /** EM11.6 — abre la pantalla exacta del pendiente. */
+  irAlPendiente(ruta: string) {
+    void this.router.navigateByUrl(ruta);
+  }
 
   abrirEntrega(e: AgenteEntrega) {
     this.entregaAbierta.set(this.entregaAbierta() === e.id ? null : e.id);

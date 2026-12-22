@@ -147,7 +147,7 @@ Deno.test("EK-H1: preguntar_a_agente — nombre exacto desambigua; persona_id sa
   assertEquals(r.data.abierta, true);
   assertEquals(ex.llamadas[1].args.p_para, "1");
   const porId = fake({ agente_solicitud_crear: { error: { message: "Esa persona no está disponible." } } });
-  const e = await ejecutarHerramientaLectura(porId.cliente, tool("preguntar_a_agente"), { persona_id: "x", pregunta: "¿?" });
+  const e = await ejecutarHerramientaLectura(porId.cliente, tool("preguntar_a_agente"), { persona_id: "0f8fad5b-d9cb-469f-a165-70867728950e", pregunta: "¿?" });
   assertEquals(porId.llamadas.map((l) => l.fn), ["agente_solicitud_crear"]);
   assertMatch(e.error!.message, /no está disponible/);
   const sinP = await ejecutarHerramientaLectura(porId.cliente, tool("preguntar_a_agente"), { pregunta: "¿?" });

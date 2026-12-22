@@ -1,3 +1,4 @@
+import { parsearMarkdown, pareceMarkdown, BloqueMd } from '../../../shared/utils/mensaje-markdown.util';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -970,6 +971,10 @@ export class Mensajes implements OnInit, OnDestroy {
   // ── AX3 — links clickeables en los mensajes de texto (paridad con la app) ────
   /** Parte el texto en tramos: texto plano + URLs http/https clickeables. Solo
    *  reconoce esquemas seguros (http/https) → no ejecuta ni abre nada raro. */
+  /** EM13 — informes del agente: markdown → bloques legibles. */
+  esInforme(texto: string | null): boolean { return pareceMarkdown(texto); }
+  bloquesInforme(texto: string): BloqueMd[] { return parsearMarkdown(texto); }
+
   segmentos(texto: string | null): Array<{ link: boolean; v: string }> {
     if (!texto) return [];
     const re = /(https?:\/\/[^\s<>"']+)/gi;

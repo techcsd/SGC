@@ -254,6 +254,12 @@ export const routes: Routes = [
         loadChildren: () => import('./pages/legal/legal.routes').then((m) => m.legalRoutes),
       },
       {
+        // EM10 — módulo Alquiler de maquinaria.
+        path: 'alquiler',
+        canActivate: [moduleGuard('alquiler')],
+        loadChildren: () => import('./pages/alquiler/alquiler.routes').then((m) => m.alquilerRoutes),
+      },
+      {
         // CP8 — módulo Reuniones.
         path: 'reuniones',
         canActivate: [moduleGuard('reuniones')],

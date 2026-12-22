@@ -12,6 +12,7 @@ import {
 import { SupabaseService } from '../../../app/core/services/supabase.service';
 import { Articulo, propiedadLabel, propiedadBadge } from '../../models/articulo.model';
 import { Categoria } from '../../models/categoria.model';
+import { SoloOdooService, articuloSeleccionable } from '../../services/solo-odoo.service';
 
 /** Emitido al elegir un renglón del picker. */
 export interface ArticuloPickerSelection {
@@ -66,6 +67,9 @@ export class ArticuloPicker {
   selectionChange = output<ArticuloPickerSelection>();
 
   private supabase = inject(SupabaseService);
+  // EM16a — con el interruptor encendido solo se ofrecen artículos de Odoo.
+  private soloOdoo = inject(SoloOdooService);
+  private _carga = this.soloOdoo.asegurar();
   private searchInput = viewChild<ElementRef<HTMLInputElement>>('search');
 
   open = signal(false);
@@ -98,7 +102,8 @@ export class ArticuloPicker {
     // DT2 — los artículos sin existencia YA NO se esconden (Raykler no encontraba "Plywood" al atender):
     // se muestran deshabilitados con "Sin existencia aquí" (ver sinExistencia()).
     void ocultarCero;
-    const arts = this.articulos().filter((a) => a.activo);
+    const solo = this.soloOdoo.activo();
+    const arts = this.articulos().filter((a) => a.activo && articuloSeleccionable(a, solo, this.value()));
     const cats = this.categorias();
     const byCat = new Map<number, Articulo[]>();
     for (const a of arts) {
