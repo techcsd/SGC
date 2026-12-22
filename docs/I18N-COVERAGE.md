@@ -3,12 +3,13 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11573/11577 literales de 216 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11670/11676 literales de 217 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
 | inventario/revision-odoo | scope | 19 | 18 | 1 | 95% |
 | inventario/pendientes-cierre | scope | 30 | 29 | 1 | 97% |
+| alquiler | scope | 99 | 97 | 2 | 98% |
 | mi-agente | scope | 64 | 63 | 1 | 98% |
 | tecnologia/odoo-conciliacion | scope | 59 | 58 | 1 | 98% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
@@ -223,7 +224,6 @@
 | tecnologia/whatsapp | enforce | 202 | 202 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
-| alquiler | - | 99 | 97 | 2 | 98% |
 
 ## Literales en `.ts` sin `t()` (DP-07c — toasts/confirm/alert/placeholder/label/titulo/mensaje)
 

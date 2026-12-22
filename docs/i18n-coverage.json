@@ -27,6 +27,19 @@
       ]
     },
     {
+      "pantalla": "alquiler",
+      "total": 99,
+      "cubiertos": 97,
+      "sin": 2,
+      "pct": 98,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": [
+        ": RD$",
+        ": gal@if (k.galones_por_hora) { · gal/h }"
+      ]
+    },
+    {
       "pantalla": "mi-agente",
       "total": 64,
       "cubiertos": 63,
@@ -2169,19 +2182,6 @@
       "enScope": true,
       "enforce": true,
       "faltantes": []
-    },
-    {
-      "pantalla": "alquiler",
-      "total": 99,
-      "cubiertos": 97,
-      "sin": 2,
-      "pct": 98,
-      "enScope": false,
-      "enforce": false,
-      "faltantes": [
-        ": RD$",
-        ": gal@if (k.galones_por_hora) { · gal/h }"
-      ]
     }
   ]
 }

@@ -7,6 +7,9 @@
     "inventario/pendientes-cierre": {
       "enforce": false
     },
+    "alquiler": {
+      "enforce": false
+    },
     "mi-agente": {
       "enforce": false
     },
@@ -648,9 +651,6 @@
     },
     "verificar": {
       "enforce": true
-    },
-    "alquiler": {
-      "enforce": false
     }
   }
 }
