@@ -86,7 +86,10 @@ export class AdminReportes implements OnInit {
       if (estado !== 'all' && r.estado !== estado) return false;
       if (tipo !== 'all' && r.tipo !== tipo) return false;
       if (this.filterVoz() && r.origen !== 'voz') return false;
-      if (q && !r.asunto.toLowerCase().includes(q) && !(r.usuario?.nombre ?? '').toLowerCase().includes(q)) {
+      // EM3 — también por código: «RP-61», «rp-00061» o «61».
+      const qNum = q.replace(/\D/g, '');
+      const porCodigo = !!qNum && /^(rp)?[-\s]?\d+$/.test(q) && Number(r.codigo.replace(/\D/g, '')) === Number(qNum);
+      if (q && !porCodigo && !r.codigo.toLowerCase().includes(q) && !r.asunto.toLowerCase().includes(q) && !(r.usuario?.nombre ?? '').toLowerCase().includes(q)) {
         return false;
       }
       return true;
@@ -100,7 +103,7 @@ export class AdminReportes implements OnInit {
 
   drawerTitle = computed(() => {
     const r = this.selected();
-    return r ? r.asunto : this.i18n.t('Reporte');
+    return r ? `${r.codigo} · ${r.asunto}` : this.i18n.t('Reporte');
   });
 
   async ngOnInit() {
@@ -244,7 +247,7 @@ export class AdminReportes implements OnInit {
       const notas = await this.notasSvc.getMisNotas(miId, false, 'dev');
       const existente = notas.find((n) => (n.titulo ?? '').trim() === titulo);
       const bloque = [
-        `## Reporte #${r.id.slice(0, 8)} — ${r.asunto}`,
+        `## ${r.codigo} — ${r.asunto}`,
         resumen.resumen_ronda,
         resumen.es_hotfix ? `**Parece hotfix:** ${resumen.motivo}` : '',
         `[Abrir en Administración › Reportes](/admin/reportes)`,

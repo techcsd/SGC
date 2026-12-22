@@ -10385,5 +10385,7 @@
   "El audio se borró por retención (90 días tras cerrar el reporte); la transcripción se conserva.": "The audio was deleted by retention (90 days after the report was closed); the transcript is kept.",
   "Lo que dijo, palabra por palabra": "What they said, word for word",
   "Velocidad": "Speed",
-  "No se pudo cargar el audio. Inténtalo de nuevo.": "The audio could not be loaded. Try again."
+  "No se pudo cargar el audio. Inténtalo de nuevo.": "The audio could not be loaded. Try again.",
+  "Buscar por código (RP-61), asunto o usuario...": "Search by code (RP-61), subject or user...",
+  "Recibimos tu reporte": "We received your report"
 }

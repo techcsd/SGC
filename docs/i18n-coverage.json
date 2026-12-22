@@ -240,8 +240,8 @@
     },
     {
       "pantalla": "admin/reportes",
-      "total": 53,
-      "cubiertos": 53,
+      "total": 55,
+      "cubiertos": 55,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1870,8 +1870,8 @@
     },
     {
       "pantalla": "soporte",
-      "total": 63,
-      "cubiertos": 63,
+      "total": 64,
+      "cubiertos": 64,
       "sin": 0,
       "pct": 100,
       "enScope": true,

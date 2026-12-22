@@ -147,7 +147,7 @@
         <p class="soporte__save-error" role="alert">{{ saveError() }}</p>
       }
       @if (sent()) {
-        <p class="soporte__sent" role="status">{{ '¡Gracias! Tu reporte fue enviado.' | t }}</p>
+        <p class="soporte__sent" role="status">{{ '¡Gracias! Tu reporte fue enviado.' | t }}@if (codigoEnviado()) { <strong> {{ 'Recibimos tu reporte' | t }} {{ codigoEnviado() }}</strong> }</p>
       }
 
       <div class="soporte__form-actions">
@@ -182,6 +182,7 @@
                 [class.sgc-badge--success]="r.estado === 'resuelto'"
                 [class.sgc-badge--danger]="r.estado === 'descartado'"
               >{{ ESTADO_LABELS[r.estado] | t }}</span>
+              <span class="soporte__item-codigo">{{ r.codigo }}</span>
               <span class="soporte__item-date">{{ formatFechaHora(r.created_at) }}</span>
             </div>
             <p class="soporte__item-asunto">{{ r.asunto }}</p>

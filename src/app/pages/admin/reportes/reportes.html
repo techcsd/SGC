@@ -28,7 +28,7 @@
   <input
     class="admin-reportes__search"
     type="search"
-    placeholder="{{ 'Buscar por asunto o usuario...' | t }}"
+    placeholder="{{ 'Buscar por código (RP-61), asunto o usuario...' | t }}"
     [value]="searchQuery()"
     (input)="onSearch($any($event.target).value)"
     aria-label="{{ 'Buscar reportes' | t }}"
@@ -68,6 +68,7 @@
     <table class="admin-reportes__table" aria-label="{{ 'Lista de reportes' | t }}">
       <thead>
         <tr>
+          <th scope="col">{{ 'Código' | t }}</th>
           <th scope="col">{{ 'Tipo' | t }}</th>
           <th scope="col">{{ 'Asunto' | t }}</th>
           <th scope="col">{{ 'Usuario' | t }}</th>
@@ -91,6 +92,13 @@
             (click)="openDetail(r)"
             (keydown)="onRowKeydown($event, r)"
           >
+            <!-- EM3 — código RP con botón copiar -->
+            <td class="admin-reportes__codigo">
+              <span>{{ r.codigo }}</span>
+              <button type="button" class="admin-reportes__copiar" [attr.aria-label]="i18n.t('Copiar código') + ' ' + r.codigo" title="{{ 'Copiar código' | t }}" (click)="$event.stopPropagation(); copiar(r.codigo, 'Código')">
+                <app-icon name="copy" [size]="14" />
+              </button>
+            </td>
             <td><span class="sgc-badge sgc-badge--info">{{ TIPO_LABELS[r.tipo] }}</span></td>
             <td class="admin-reportes__asunto">
               {{ r.asunto }}
