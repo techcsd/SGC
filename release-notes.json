@@ -1,5 +1,15 @@
 {
   "web": {
+    "1.249.1": {
+      "titulo": "Los selectores usan solo artículos de Odoo",
+      "cambios": [
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Requisiciones, conduces, compras y ajustes ofrecen solo artículos vinculados a Odoo. Hoy los 919 artículos activos lo están, así que no cambia nada visible."
+        }
+      ]
+    },
     "1.249.0": {
       "titulo": "Alquiler de maquinaria, códigos RP en los reportes y avisos que abren el punto exacto",
       "cambios": [
