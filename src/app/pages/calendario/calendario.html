@@ -143,7 +143,7 @@
         @for (col of columnas(); track col.fecha) {
           <div class="cal__allday-col">
             @for (ev of col.todoElDia; track ev.id) {
-              <button type="button" class="cal__ev cal__ev--{{ ev.capa }}" (click)="abrir(ev)" [attr.aria-label]="ariaEvento(ev)"><span>{{ titulo(ev) }}</span></button>
+              <button type="button" class="cal__ev cal__ev--{{ ev.capa }}" (click)="abrir(ev)" [attr.aria-label]="ariaEvento(ev)" [attr.title]="textoFranja(ev)"><span>{{ textoFranja(ev) }}</span></button>
             }
           </div>
         }
@@ -156,11 +156,12 @@
           @for (col of columnas(); track col.fecha) {
             <div class="cal__col" [class.cal__col--today]="col.esHoy">
               @for (s of col.conHora; track s.ev.id) {
-                <button type="button" class="cal__ev cal__ev--block cal__ev--{{ s.ev.capa }}"
+                <button type="button" class="cal__ev cal__ev--block cal__ev--{{ s.ev.capa }}" [class.cal__ev--corto]="esCorto(s.ini, s.fin)" [attr.title]="titulo(s.ev) + ' · ' + horario(s.ev)"
                   [style.top.%]="s.ini / 1440 * 100" [style.height.%]="(s.fin - s.ini) / 1440 * 100"
                   [style.left.%]="s.col / s.cols * 100" [style.width.%]="100 / s.cols"
                   (click)="abrir(s.ev)" [attr.aria-label]="ariaEvento(s.ev)">
-                  <b>{{ hora(s.ev) }}</b> <span>{{ titulo(s.ev) }}</span>
+                  <span class="cal__ev-t">{{ titulo(s.ev) }}</span>
+                  <small class="cal__ev-h">@if (esCorto(s.ini, s.fin)) { · }{{ hora(s.ev) }}</small>
                 </button>
               }
               @if (col.lineaAhora !== null) {

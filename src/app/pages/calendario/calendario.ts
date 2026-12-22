@@ -12,7 +12,7 @@ import {
   CalendarioCapa, CalendarioEstadoModel, CalendarioEventoModel, CalendarioSubtipo, CalendarioVista,
 } from '../../../shared/models/calendario.model';
 import {
-  rangoVista, navegar, hoyLocal, minutoLocal, listaDias, matrizMes, eventosDelDia, layoutDia, filtrarPorCapas,
+  rangoVista, navegar, hoyLocal, minutoLocal, listaDias, matrizMes, eventosDelDia, layoutDia, esEntrega, MIN_DURACION_DOS_LINEAS, filtrarPorCapas,
   etiquetaFecha, spanDeEvento, formatoHora, horaDeEvento, rangoHorasDeEvento, textoHace, rutaRegistro, MIN_DIA,
 } from '../../../shared/utils/calendario.util';
 
@@ -201,6 +201,14 @@ export class Calendario implements OnInit {
   hora(ev: CalendarioEventoModel): string {
     return horaDeEvento(ev);
   }
+  /** EM8 — «Vence 4:00 PM» para entregas del agente en la franja de arriba. */
+  textoFranja(ev: CalendarioEventoModel): string {
+    const t = this.titulo(ev);
+    return esEntrega(ev) ? `${this.i18n.t('Vence')} ${horaDeEvento(ev)} · ${t}` : t;
+  }
+  esCorto(ini: number, fin: number): boolean {
+    return fin - ini < MIN_DURACION_DOS_LINEAS;
+  }
   horario(ev: CalendarioEventoModel): string {
     return ev.todo_el_dia ? this.i18n.t('Todo el día') : rangoHorasDeEvento(ev);
   }
@@ -235,7 +243,7 @@ export class Calendario implements OnInit {
       fecha,
       esHoy: fecha === hoy,
       lineaAhora: fecha === hoy ? (min / MIN_DIA) * 100 : null,
-      todoElDia: eventosDelDia(ev, fecha).filter((e) => e.todo_el_dia),
+      todoElDia: eventosDelDia(ev, fecha).filter((e) => e.todo_el_dia || esEntrega(e)),
       conHora: layoutDia(ev, fecha),
     }));
   });
@@ -284,9 +292,9 @@ export class Calendario implements OnInit {
     if (!e) return null;
     switch (e.estado) {
       case 'no_empresa':
-        return { tono: 'info', texto: this.i18n.t('Tu cuenta no es del dominio de la empresa; aquí ves solo lo del SGC y tu agente.') };
+        return { tono: 'info', texto: this.i18n.t('Tu usuario no tiene correo @constructorasd.com: pide que te lo cambien para ver tu calendario. Mientras tanto ves lo del SGC y tu agente.') };
       case 'sin_permiso':
-        return { tono: 'warning', texto: e.ultimo_error ?? this.i18n.t('Google no nos dejó leer tu calendario. Avisa a Tecnología para reconectarlo; mientras tanto ves lo del SGC y tu agente.') };
+        return { tono: 'warning', texto: this.i18n.t('Tu cuenta de Google de la empresa no tiene calendario o falta permiso: avísale a Tecnología. Mientras tanto ves lo del SGC y tu agente.') };
       case 'error':
         return { tono: 'warning', texto: e.ultimo_error ?? this.i18n.t('No pudimos sincronizar tu Google Calendar por ahora. Lo del SGC y tu agente se sigue mostrando.') };
       default:

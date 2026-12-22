@@ -10388,5 +10388,7 @@
   "Buscar por código (RP-61), asunto o usuario...": "Chèche pa kòd (RP-61), sijè oswa itilizatè...",
   "Recibimos tu reporte": "Nou resevwa rapò ou a",
   "Ir al pendiente": "Ale nan travay la",
-  "más programadas": "plis pwograme"
+  "más programadas": "plis pwograme",
+  "Tu usuario no tiene correo @constructorasd.com: pide que te lo cambien para ver tu calendario. Mientras tanto ves lo del SGC y tu agente.": "Itilizatè ou a pa gen imèl @constructorasd.com: mande chanje l pou w ka wè kalandriye w. Pandan sa w wè sa ki nan SGC ak ajan w lan.",
+  "Tu cuenta de Google de la empresa no tiene calendario o falta permiso: avísale a Tecnología. Mientras tanto ves lo del SGC y tu agente.": "Kont Google konpayi w lan pa gen kalandriye oswa manke pèmisyon: di Teknoloji. Pandan sa w wè sa ki nan SGC ak ajan w lan."
 }

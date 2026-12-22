@@ -10389,5 +10389,7 @@
   "Buscar por código (RP-61), asunto o usuario...": "Search by code (RP-61), subject or user...",
   "Recibimos tu reporte": "We received your report",
   "Ir al pendiente": "Go to the task",
-  "más programadas": "more scheduled"
+  "más programadas": "more scheduled",
+  "Tu usuario no tiene correo @constructorasd.com: pide que te lo cambien para ver tu calendario. Mientras tanto ves lo del SGC y tu agente.": "Your user has no @constructorasd.com email: ask for it to be changed so you can see your calendar. Meanwhile you see what is in SGC and your agent.",
+  "Tu cuenta de Google de la empresa no tiene calendario o falta permiso: avísale a Tecnología. Mientras tanto ves lo del SGC y tu agente.": "Your company Google account has no calendar or is missing permission: tell Technology. Meanwhile you see what is in SGC and your agent."
 }
