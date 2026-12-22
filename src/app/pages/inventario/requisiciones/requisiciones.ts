@@ -246,6 +246,8 @@ export class Requisiciones implements OnInit {
   drawerOpen = signal(false);
   mode = signal<'ver' | 'aprobar' | 'rechazar'>('ver');
   bodegaId = signal<string>('');
+  /** EM16c — nombre del almacén de despacho elegido (rotula el stock de cada renglón). */
+  bodegaNombre = computed(() => this.bodegas().find((b) => b.id === this.bodegaId())?.nombre ?? null);
   fecha = signal<string>(hoy());
   responsable = signal<string>('');
   // BR2 — usuario responsable enlazado (buscar por usuario, no texto libre).

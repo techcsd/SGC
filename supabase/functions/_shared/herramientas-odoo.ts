@@ -78,10 +78,12 @@ export async function ejecutarHerramientaOdoo(supabase: Any, name: string, input
     const out: Any[] = [];
     for (const a of arts as Any[]) {
       const { data: sgc } = await supabase.schema("sgc").from("stock_por_bodega")
-        .select("cantidad, bodega:bodegas(nombre,codigo_odoo)").eq("articulo_id", a.id);
+        .select("cantidad, bodega:bodegas(nombre,codigo_odoo,es_prueba)").eq("articulo_id", a.id);
       const porAlmacen = new Map<string, { almacen: string; sgc: number; odoo: number | null }>();
       for (const r of (sgc ?? []) as Any[]) {
-        const cod = String(r.bodega?.codigo_odoo ?? r.bodega?.nombre ?? "?");
+        // EM16d — los almacenes de prueba (con 1,000 u. inventadas) nunca entran a la comparación, y ningún almacén se llama «?».
+        if (r.bodega?.es_prueba) continue;
+        const cod = String(r.bodega?.codigo_odoo ?? r.bodega?.nombre ?? "(almacén sin nombre)");
         porAlmacen.set(cod, { almacen: String(r.bodega?.nombre ?? cod), sgc: Number(r.cantidad ?? 0), odoo: null });
       }
       if (!a.odoo_product_id) {
