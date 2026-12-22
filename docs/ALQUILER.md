@@ -23,3 +23,12 @@ RPC: `alquiler_mis_contratos`, `alquiler_reporte_guardar(p_client_uuid, p_contra
 
 ## Pendiente
 Avisos (reporte del día que falta a las 6 p. m.; días por revisar > 48 h), PDF del estado de cuenta, excluir a los externos del chat/directorio y de los agentes (hoy no tienen plantilla de agente y el calendario los marca `no_empresa`).
+
+## Hotfix 1.249.2 — el operador solo toma una foto del horómetro
+
+- El operador toma **una foto del horómetro** y elige un **motivo** (inicio del día · pausa de comida · pausa · reanudó · fin de jornada). La IA lee el número (edge `alquiler-leer-horometro`, la hace la app), el operador lo confirma y envía. No llena campos.
+- `sgc.alquiler_lectura_registrar(p_client_uuid, p_contrato, p_motivo, p_horometro, p_foto_path, p_horometro_ia, p_confianza_ia, p_momento)` guarda la marca en `sgc.alquiler_lecturas` y recalcula el día: **horas = horómetro del fin − horómetro del inicio** (inicio = lectura «inicio del día», o la primera del día). El horómetro no avanza con la máquina parada, así que las pausas no se restan a mano. El día queda `por_revisar` en `alquiler_reportes_diarios` (mismo flujo de aprobación y estado de cuenta).
+- Reglas del servidor: la lectura nunca baja respecto a la anterior; más de 16 h desde la lectura anterior del mismo día se rechaza (salvo gestor); solo los últimos 7 días (salvo gestor).
+- **Flota**: cada lectura sube `vehiculos.kilometraje` (que para máquinas con `medida_uso = 'horas'` es el horómetro; solo sube).
+- **Combustible**: `alquiler_combustible_registrar(…)` acepta foto del horómetro (+ horómetro leído) y, opcional, foto del conduce; los galones se escriben. Con horómetro, también marca una lectura `combustible`.
+- **Para Flota/Logística**: `alquiler_horas_resumen(p_contrato, p_dias)` → horas de hoy, semana, mes, promedio 30 días, galones del mes, estado de hoy (trabajando / en pausa / terminó / sin reporte), y tablas por día, semana y mes. Se ve en Alquiler › detalle del contrato › «Horas de uso». `alquiler_lecturas_de(p_contrato, p_dias)` lista las fotos con lo que leyó la IA y si el operador lo corrigió.

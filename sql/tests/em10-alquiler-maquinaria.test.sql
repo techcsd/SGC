@@ -5,7 +5,7 @@ do $$
 declare
   v_ext uuid := gen_random_uuid(); v_veh uuid; v_cli uuid; v_con uuid; v_rol int; v_gest uuid;
   t record; n bigint; fugas text := ''; v_rep uuid; v_res jsonb; v_ok boolean;
-  permitidas text[] := array['alquiler_contratos','alquiler_contrato_personas','alquiler_reportes_diarios','alquiler_combustible',
+  permitidas text[] := array['alquiler_contratos','alquiler_contrato_personas','alquiler_reportes_diarios','alquiler_combustible','alquiler_lecturas',
     -- referencia inofensiva que la app necesita para arrancar (ver em10b)
     'roles','app_versiones','app_module_order','notif_tipo','zonas_horarias','config_entorno','ayuda_contenido'];
 begin

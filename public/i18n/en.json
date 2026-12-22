@@ -10475,5 +10475,20 @@
   "No se pudo abrir la foto": "The photo could not be opened",
   "Escribe el horómetro de devolución": "Write the hour meter at return",
   "atrasadas": "late",
-  "Stock": "Stock"
+  "Stock": "Stock",
+  "Horas de uso": "Usage hours",
+  "Promedio diario (30 días)": "Daily average (30 days)",
+  "Galones del mes": "Gallons this month",
+  "Horómetro actual": "Current hour meter",
+  "Semana del": "Week of",
+  "Fotos del horómetro (últimos 7 días)": "Hour meter photos (last 7 days)",
+  "Horómetro": "Hour meter",
+  "Lo leyó la IA": "Read by the AI",
+  "Corregido": "Corrected",
+  "Inicio del día": "Start of day",
+  "Pausa de comida": "Meal break",
+  "Pausa": "Break",
+  "Reanudó": "Resumed",
+  "Terminó la jornada": "Shift finished",
+  "Sin reporte hoy": "No report today"
 }
