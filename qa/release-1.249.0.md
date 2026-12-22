@@ -24,5 +24,15 @@
 - [ ] Tocar avisos de requisición y echada: abren el elemento exacto.
 - [ ] Transferencia de un conduce sin vehículo, aceptada desde la app 2.85.x eligiendo vehículo: «Transporta» cambia.
 
+## Casillas manuales añadidas
+- [ ] Mi agente › «Oficina 3D»: tu escritorio y los de quienes tienes algo abierto; clic en uno abre el panel con «Ir al pendiente»; en una PC lenta vuelve a la lista con aviso.
+- [ ] Mensajes › informe del agente de la mañana/equipo se ve como tarjeta (sin `##` ni `|---|`) y sin cuentas QA; el 7:00 no llega si no hay nada.
+- [ ] Modal, panel lateral, aviso, Ctrl K y campana entran/salen suave; con «Reducir movimiento» solo fundido.
+- [ ] Claude: «cambia la nota del vehículo X a …» → borrador con antes→después → confirmar; un id «placeholder» se rechaza.
+- [ ] Requisición con renglón ya despachado en parte: «Cambiar artículo» funciona y conserva lo despachado.
+- [ ] Flota › Transferencias pendientes: «Recordarle» (avisa al chofer; no repite antes de 30 min).
+- [ ] Usuario externo de alquiler no aparece en directorio/chat de la empresa.
+- [ ] `select sgc.alquiler_avisos()` (o esperar las 6 p. m.): avisa del reporte faltante.
+
 ## Pendiente de la ronda (no incluido en 1.249.0)
-EM2 (Mi agente 3D), EM6 (movimiento), EM13 (informes como tarjeta), EM16 (solo artículos de Odoo / origen de la salida), EM7 y app móvil (otro repo), F13 (editar desde Claude), reporte diario del alquiler en la app, avisos del alquiler (6 p. m.), exclusión de externos del chat/directorio, PDF del estado de cuenta.
+csd-app (PROMPT-179, otro repo), confirmación dentro del chat (elicitation MCP), `proponer_echada`/`correccion_bitacora`, PDF propio del estado de cuenta, aviso SGC↔Odoo por almacén.
