@@ -77,3 +77,6 @@ a cada usuario.
 - **AT16** — selector de receptor al crear el conduce: backend listo
   (`receptores_disponibles(proyecto,bodega)` + rama B por `firma_pendiente_usuario_id`);
   falta la UI (principalmente en la app, crear-conduce del transportista).
+
+## EM17 (22-dic-2026) — el aviso abre el punto exacto
+Regla: una notificación nunca lleva solo al módulo. `rutaDeNotificacion()` agrega el elemento a partir de `referencia_tipo`/`referencia_id` (`requisicion` → `?req=`, `echada` → `?echada=`); si la ruta ya trae query se respeta. El aviso de reporte nuevo a los admins abre `/admin/reportes?id=<id>` (la pantalla acepta `?id=` con uuid o código RP). Alquiler: `/alquiler?id=<contrato>`. Avisos de lista (p. ej. «permisos por vencer») siguen yendo a su lista a propósito.

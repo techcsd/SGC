@@ -134,3 +134,6 @@ Desde BU1, ningún `cron.job.command` ni función lleva el ref del proyecto ni u
 - `dev-fix-crons.mjs --env dev` = red de seguridad si algún cron quedara con el ref de prod escrito.
 
 `diff-esquema.mjs` compara `cron.job.command` normalizando el ref; da 0 cuando prod y dev corren la misma migración.
+
+## `alquiler-avisos` (EM10d, 22-dic-2026)
+`0 22 * * *` (22:00 UTC = 6:00 p. m. hora RD) → `select sgc.alquiler_avisos()`. Avisa a quien opera una máquina alquilada que **falta el reporte de hoy** (no domingos) y a la gestión de alquiler de los contratos con **días «por revisar» de más de 48 h** (uno por contrato). Tipo de aviso `alquiler`; ruta `/alquiler?id=<contrato>`.

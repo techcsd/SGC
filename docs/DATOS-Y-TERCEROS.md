@@ -249,3 +249,8 @@ momento, no antes.
 
 ## EG2 (07-dic-2026) — texto transcrito de cotizaciones
 `tec_cotizaciones.detalle_texto` guarda la transcripción que la IA (Anthropic, ya declarado) hace del PDF/foto de la cotización de un proveedor (nombres de empresa, precios, condiciones). Sin tercero nuevo. Revisar la Política de Privacidad y los formularios de tienda por el nuevo dato guardado.
+
+## EM (22-dic-2026) — Alquiler de maquinaria y personas externas
+**Dato nuevo, personas de FUERA de la empresa (CI13 — revisar Política de Privacidad y formularios de tienda).** El módulo Alquiler guarda, de las personas externas del cliente: nombre, teléfono (y correo si lo dan; si no, un usuario sintético `@externo.constructorasd.com` que no recibe correo), el papel (operador/supervisor), y lo que ellas reportan: horario, horómetro, qué hicieron y la **foto del talonario** (con la firma del supervisor del cliente) en el bucket privado `alquiler`. También `clientes` (nombre, RNC, contacto). Quién lo ve: solo gestión de alquiler (admin, Jefe de Flota, Logística, Dirección) y cada persona sus propios contratos; el externo no ve nada más del sistema (política restrictiva `em10_externo_fuera` en todas las tablas) ni sale en el directorio ni en el chat. Al cerrar el contrato su acceso se desactiva. **Sin terceros nuevos.**
+**Reportes con voz (EL2/EM5):** la voz se transcribe con Groq y el texto se resume con Anthropic (ya declarados); el audio se borra a los 90 días de cerrado el reporte.
+**Editar desde Claude (EM18):** las ediciones pasan por borrador con «antes → después» y por la RLS de cada pantalla; no hay terceros nuevos (Anthropic ya declarado).

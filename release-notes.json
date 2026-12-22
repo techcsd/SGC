@@ -42,6 +42,41 @@
           "t": "arreglo",
           "m": "Transferencias",
           "d": "Aceptar una transferencia de conduce acepta el vehículo elegido en la app, y el conduce pasa a quien lo aceptó."
+        },
+        {
+          "t": "nuevo",
+          "m": "Mi agente",
+          "d": "Nueva vista «Oficina 3D» con tu escritorio y los agentes con los que tienes algo abierto; se recuerda tu elección y vuelve a la lista si tu equipo va lento."
+        },
+        {
+          "t": "mejora",
+          "m": "Mi agente",
+          "d": "Los informes del agente se leen como tarjeta (sin símbolos ni tablas rotas), el de equipo solo muestra a quien necesita ayuda, y no llegan mensajes vacíos."
+        },
+        {
+          "t": "mejora",
+          "m": "Interfaz",
+          "d": "Ventanas, paneles, avisos, el buscador y la campana entran y salen con una animación suave (respeta «reducir movimiento»)."
+        },
+        {
+          "t": "nuevo",
+          "m": "Claude",
+          "d": "Claude puede preparar ediciones de vehículos, proyectos, personas de obra, mantenimientos, reuniones y requisiciones, mostrando «antes → después» para que las confirmes."
+        },
+        {
+          "t": "mejora",
+          "m": "Requisiciones",
+          "d": "Cambiar el artículo de un renglón ya no se bloquea si tiene algo despachado: se conserva lo despachado y el cambio aplica a lo que falta."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Se puede limitar la selección de artículos a los vinculados a Odoo (apagado por defecto) y el stock se rotula con el almacén de despacho."
+        },
+        {
+          "t": "mejora",
+          "m": "Transferencias",
+          "d": "Flota puede recordarle al chofer que acepte un conduce que se le ofreció."
         }
       ]
     },
