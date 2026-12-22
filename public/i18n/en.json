@@ -10437,5 +10437,18 @@
   "Máquina devuelta a Vehículos": "Machine returned to Vehicles",
   "Alquilar esta máquina…": "Rent this machine…",
   "Alquilada": "Rented",
-  "ver contrato": "view contract"
+  "ver contrato": "view contract",
+  "Quién reporta": "Who reports",
+  "Supervisor del cliente": "Client supervisor",
+  "Operador": "Operator",
+  "Nadie asignado todavía.": "Nobody assigned yet.",
+  "Acceso creado": "Access created",
+  "Contraseña temporal": "Temporary password",
+  "Anótalo ahora: no se vuelve a mostrar. Se pedirá cambiar la contraseña al entrar.": "Write it down now: it will not be shown again. They will be asked to change the password on first login.",
+  "Agregar persona del cliente": "Add client's person",
+  "Correo (opcional)": "Email (optional)",
+  "Papel": "Role",
+  "Crear acceso": "Create access",
+  "Completa nombre, teléfono y una contraseña de al menos 8 caracteres": "Fill in name, phone and a password of at least 8 characters",
+  "No se pudo crear la persona": "The person could not be created"
 }

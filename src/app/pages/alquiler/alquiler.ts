@@ -62,6 +62,12 @@ export class Alquiler implements OnInit {
   fechaDevolucion = hoy();
 
   // Estado de cuenta
+  // Personas del contrato (operadores / supervisor del cliente)
+  personas = signal<{ usuario_id: string; papel: string; externo: boolean; activo: boolean; usuario: { nombre: string; email: string } | null }[]>([]);
+  agregandoPersona = signal(false);
+  persona = { nombre: '', telefono: '', correo: '', password: '', papel: 'operador' as 'operador' | 'supervisor' };
+  accesoCreado = signal<{ usuario: string; password: string } | null>(null);
+
   cuentaDesde = primeroDeMes();
   cuentaHasta = hoy();
 
@@ -102,8 +108,31 @@ export class Alquiler implements OnInit {
     this.cerrando.set(false);
     try {
       this.reportes.set(await this.service.reportes(id));
+      this.personas.set(await this.service.personas(id));
     } catch (e) {
       this.falla('No se pudieron cargar los reportes', e);
+    }
+  }
+
+  async crearPersona() {
+    const id = this.seleccionadoId();
+    const p = this.persona;
+    if (!id) return;
+    if (p.nombre.trim().length < 2 || p.telefono.replace(/\D/g, '').length < 7 || p.password.length < 8) {
+      this.toast.error(this.i18n.t('Completa nombre, teléfono y una contraseña de al menos 8 caracteres'), '');
+      return;
+    }
+    this.ocupado.set(true);
+    try {
+      const usuario = await this.service.crearExterno({ contratoId: id, nombre: p.nombre.trim(), telefono: p.telefono, correo: p.correo.trim(), password: p.password, papel: p.papel });
+      this.accesoCreado.set({ usuario, password: p.password });
+      this.persona = { nombre: '', telefono: '', correo: '', password: '', papel: 'operador' };
+      this.agregandoPersona.set(false);
+      this.personas.set(await this.service.personas(id));
+    } catch (e) {
+      this.falla('No se pudo crear la persona', e);
+    } finally {
+      this.ocupado.set(false);
     }
   }
 

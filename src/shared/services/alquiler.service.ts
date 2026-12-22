@@ -149,6 +149,26 @@ export class AlquilerService {
     return data as AlquilerEstadoCuenta;
   }
 
+  async personas(contratoId: string): Promise<{ usuario_id: string; papel: string; externo: boolean; activo: boolean; usuario: { nombre: string; email: string } | null }[]> {
+    const { data, error } = await this.supabase.client
+      .from('alquiler_contrato_personas')
+      .select('usuario_id, papel, externo, activo, usuario:usuarios(nombre, email)')
+      .eq('contrato_id', contratoId);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as never;
+  }
+
+  /** Crea la persona externa (edge con service role) y la asigna al contrato. Devuelve el usuario con el que entra. */
+  async crearExterno(p: { contratoId: string; nombre: string; telefono: string; correo: string; password: string; papel: 'operador' | 'supervisor' }): Promise<string> {
+    const { data, error } = await this.supabase.client.functions.invoke('alquiler-crear-externo', { body: p });
+    if (error) {
+      let msg = error.message;
+      try { const j = await (error as { context?: Response }).context?.json(); if (j?.error) msg = j.error; } catch { /* mensaje genérico */ }
+      throw new Error(msg);
+    }
+    return (data as { usuario: string }).usuario;
+  }
+
   /** URL firmada (10 min) de la foto del talonario. */
   async fotoTalonario(path: string): Promise<string | null> {
     const { data } = await this.supabase.client.storage.from('alquiler').createSignedUrl(path, 600);

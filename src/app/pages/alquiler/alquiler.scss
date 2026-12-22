@@ -43,3 +43,6 @@
   .alq__tabs, .alq__lista, .alq__head button, .alq__cuenta-form, .alq__tabla-wrap, .alq__acc { display: none !important; }
   .alq__layout { grid-template-columns: 1fr; }
 }
+
+.alq__personas { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 14px; .sgc-badge { margin-left: 6px; } }
+.alq__acceso { border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; display: grid; gap: 4px; }
