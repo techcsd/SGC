@@ -92,10 +92,17 @@
                     <div class="ma__fila-t">{{ e.nombre | t }}</div>
                     <div class="ma__fila-s">
                       @if (e.vence_at) { {{ 'Vence' | t }} {{ e.vence_at | fecha:'dd/MM HH:mm' }} } @else { {{ frecuenciaTexto(e.frecuencia) | t }} }
+                      @if (e.otras) { · {{ 'y' | t }} {{ e.otras }} {{ 'más programadas' | t }}@if (e.atrasadas_n && e.atrasadas_n > 1) { ({{ e.atrasadas_n }} {{ 'atrasadas' | t }}) } }
                     </div>
                   </div>
                   <div class="ma__fila-acc">
                     <app-badge [variant]="varianteEntrega(e.estado)">{{ textoEstadoEntrega(e.estado) | t }}</app-badge>
+                    @if (e.ruta) {
+                      <!-- EM11.6 — Ir al pendiente -->
+                      <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="irAlPendiente(e.ruta)">
+                        <app-icon name="arrow-right" [size]="14" /> {{ 'Ir al pendiente' | t }}
+                      </button>
+                    }
                     <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [attr.aria-expanded]="entregaAbierta() === e.id" (click)="abrirEntrega(e)">
                       <app-icon name="check" [size]="14" /> {{ 'Ya lo entregué' | t }}
                     </button>

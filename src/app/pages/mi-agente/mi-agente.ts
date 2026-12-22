@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { UserService } from '../../core/services/user.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { MotionService } from '../../../shared/services/motion.service';
@@ -46,6 +46,7 @@ type Pestana = 'agente' | 'equipo';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MiAgente implements OnInit {
+  private router = inject(Router);
   private service = inject(AgentePersonalService);
   private user = inject(UserService);
   private toast = inject(ToastService);
@@ -141,6 +142,11 @@ export class MiAgente implements OnInit {
   frecuenciaTexto = frecuenciaTexto;
   textoEstadoEntrega = estadoEntregaTexto;
   varianteEntrega = estadoEntregaVariante;
+
+  /** EM11.6 — abre la pantalla exacta del pendiente. */
+  irAlPendiente(ruta: string) {
+    void this.router.navigateByUrl(ruta);
+  }
 
   abrirEntrega(e: AgenteEntrega) {
     this.entregaAbierta.set(this.entregaAbierta() === e.id ? null : e.id);

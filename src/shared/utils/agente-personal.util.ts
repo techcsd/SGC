@@ -69,9 +69,18 @@ export interface EntregasAgrupadas {
 
 /** Abiertas (pendiente/atrasado, las atrasadas primero) y cerradas (entregadas en los últimos días). */
 export function agruparEntregas(entregas: AgenteEntrega[]): EntregasAgrupadas {
-  const abiertas = entregas
+  const ordenadas = entregas
     .filter((e) => e.estado === 'pendiente' || e.estado === 'atrasado')
     .sort((a, b) => (a.estado === b.estado ? (a.vence_at ?? '').localeCompare(b.vence_at ?? '') : a.estado === 'atrasado' ? -1 : 1));
+  // EM-H2 — una sola fila por entregable (la más urgente) con el conteo de las demás ocurrencias.
+  const porNombre = new Map<string, AgenteEntrega>();
+  for (const e of ordenadas) {
+    const previa = porNombre.get(e.nombre);
+    if (!previa) { porNombre.set(e.nombre, { ...e, otras: 0, atrasadas_n: e.estado === 'atrasado' ? 1 : 0 }); continue; }
+    previa.otras = (previa.otras ?? 0) + 1;
+    if (e.estado === 'atrasado') previa.atrasadas_n = (previa.atrasadas_n ?? 0) + 1;
+  }
+  const abiertas = [...porNombre.values()];
   const cerradas = entregas
     .filter((e) => e.estado === 'entregado')
     .sort((a, b) => (b.entregado_at ?? '').localeCompare(a.entregado_at ?? ''));
