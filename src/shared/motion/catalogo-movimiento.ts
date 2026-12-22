@@ -58,6 +58,13 @@ export const MOTION_IDS = {
   // DF5-B — Pulso de obras (Ronda DF, F6b): anillo que respira en naranja
   // mientras falta el parte del día (solo box-shadow, sin transform de layout).
   pulsoObraPendiente: 'pulso-obra-pendiente',
+  // EM6 — entrada/salida de lo que aparece y desaparece (animate.enter / animate.leave).
+  entraModal: 'entra-modal',
+  entraMenu: 'entra-menu',
+  entraToast: 'entra-toast',
+  entraPanel: 'entra-panel',
+  entraBloque: 'entra-bloque',
+  entraLista: 'entra-lista',
   // EC5 — animación junto al saludo del Dashboard (grúa, 72 px) y al título de cada pantalla (variante del módulo, 40 px).
   cabeceraAnimada: 'cabecera-animada',
 } as const;
@@ -67,6 +74,42 @@ export type MotionId = (typeof MOTION_IDS)[keyof typeof MOTION_IDS];
 const V = '1.163.0';
 
 export const CATALOGO_MOVIMIENTO: MovimientoEntry[] = [
+  {
+    id: MOTION_IDS.entraModal, nombre: 'Ventana (modal)', nivel: 'base', sistema: 'web',
+    donde: 'Diálogos, formularios en ventana, confirmaciones', pantallas: ['shared/form-drawer', 'shared/confirm-dialog'],
+    duracionMs: 220, curva: 'var(--ease-salida)', reducido: 'Solo fundido (opacidad)', desdeVersion: '1.249.0',
+    previewKey: 'entraModal', estado: 'en_uso',
+  },
+  {
+    id: MOTION_IDS.entraMenu, nombre: 'Menú / selector', nivel: 'base', sistema: 'web',
+    donde: 'Menús desplegables y selectores', pantallas: ['shared/menus'],
+    duracionMs: 150, curva: 'var(--ease-salida)', reducido: 'Solo fundido (opacidad)', desdeVersion: '1.249.0',
+    previewKey: 'entraMenu', estado: 'en_uso',
+  },
+  {
+    id: MOTION_IDS.entraToast, nombre: 'Aviso (toast)', nivel: 'base', sistema: 'web',
+    donde: 'Avisos flotantes', pantallas: ['shared/toast'],
+    duracionMs: 220, curva: 'var(--ease-salida)', reducido: 'Solo fundido (opacidad)', desdeVersion: '1.249.0',
+    previewKey: 'entraToast', estado: 'en_uso',
+  },
+  {
+    id: MOTION_IDS.entraPanel, nombre: 'Panel lateral', nivel: 'base', sistema: 'web',
+    donde: 'Paneles y hojas laterales', pantallas: ['shared/form-drawer'],
+    duracionMs: 240, curva: 'var(--ease-salida)', reducido: 'Solo fundido (opacidad)', desdeVersion: '1.249.0',
+    previewKey: 'entraPanel', estado: 'en_uso',
+  },
+  {
+    id: MOTION_IDS.entraBloque, nombre: 'Bloque que aparece', nivel: 'base', sistema: 'web',
+    donde: 'Bloques que se muestran u ocultan por acción del usuario', pantallas: ['global'],
+    duracionMs: 180, curva: 'var(--ease-salida)', reducido: 'Solo fundido (opacidad)', desdeVersion: '1.249.0',
+    previewKey: 'entraBloque', estado: 'en_uso',
+  },
+  {
+    id: MOTION_IDS.entraLista, nombre: 'Lista escalonada', nivel: 'base', sistema: 'web',
+    donde: 'Filas y tarjetas que cargan', pantallas: ['global'],
+    duracionMs: 180, curva: 'var(--ease-salida)', reducido: 'Solo fundido (opacidad)', desdeVersion: '1.249.0',
+    previewKey: 'entraLista', estado: 'en_uso',
+  },
   {
     id: MOTION_IDS.celebracionConduce, nombre: 'Conduce creado', nivel: 'grande', sistema: 'web',
     donde: 'Al emitir un conduce (normal o externo)', pantallas: ['inventario/conduce', 'inventario/conduce-externo-form'],

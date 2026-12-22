@@ -177,6 +177,12 @@
   --motion-hero: 1600ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.5, 0, 0.75, 0);
+  // EM6 — nombres del sistema de entrada/salida (animate.enter / animate.leave).
+  --dur-rapida: 150ms;
+  --dur-base: 220ms;
+  --dur-lenta: 320ms;
+  --ease-salida: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-entrada: cubic-bezier(0.4, 0, 1, 1);
 }
 
 // CJ1 — respeto a "menos movimiento": por preferencia del SO o por el ajuste del
