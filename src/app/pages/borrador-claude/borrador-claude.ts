@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject, signal, OnInit } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonDirective } from '../../../shared/ui/button/button.directive';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
@@ -76,6 +76,13 @@ export class BorradorClaude implements OnInit {
   error = signal<string | null>(null);
   borrador = signal<Borrador | null>(null);
   detalle = signal<DetalleLinea[]>([]);
+  /** EM18 — «antes → después» que la herramienta calculó al preparar la edición. */
+  cambios = computed(() => {
+    const d = (this.borrador()?.params as { _diff?: { antes?: Record<string, unknown>; despues?: Record<string, unknown> } } | undefined)?._diff;
+    if (!d?.despues) return [] as { campo: string; antes: string; despues: string }[];
+    const f = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+    return Object.keys(d.despues).map((k) => ({ campo: k, antes: f(d.antes?.[k]), despues: f(d.despues?.[k]) }));
+  });
   enviando = signal(false);
   resultado = signal<{ ok: boolean; mensaje: string } | null>(null);
 

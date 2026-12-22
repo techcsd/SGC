@@ -385,3 +385,6 @@ de Xaviel, después de revisar la auditoría N1c (`docs/CLAUDE-AUDITORIA.md`).
 
 `que_puedo_consultar()` gana la fila `tecnologia_proveedores` (sql/2026-11-24-ea1b-conector-proveedores.sql).
 Escritura (crear/editar proveedor) NO está en el conector: solo desde la pantalla (Tecnología opera). Compa (canal `compa`) no consume este catálogo todavía.
+
+## EM14 / EM18 — herramientas nuevas (1.249.0)
+Todas son `proponer_*` (borrador) salvo `ordenes_de_requisicion` y `alquiler_resumen` (lectura). El permiso lo decide la RPC/RLS de la pantalla equivalente; `editar_registro`/`crear_registro` son `SECURITY INVOKER` con lista cerrada de columnas. Detalle y tabla completa en `docs/CLAUDE-CONECTOR.md`.

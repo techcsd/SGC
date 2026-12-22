@@ -26,7 +26,7 @@ import { createMcpHandler, Server } from "npm:@modelcontextprotocol/server@^2.0.
 import { pipeline } from "npm:@supabase/middleware@1";
 import { withOAuthProtectedResource, withSupabase } from "npm:@supabase/server@1";
 import {
-  toolsParaUsuario, ejecutarHerramientaLectura, claveIdem,
+  toolsParaUsuario, ejecutarHerramientaLectura, validarIdsUuid, claveIdem,
   type Cap, type ToolDef, type Any,
 } from "../_shared/herramientas.ts";
 
@@ -92,6 +92,12 @@ function resumenBorrador(cfg: ToolDef, input: Any): string {
   if (cfg.write!.tipo === "cancelar_reunion") return "Cancelar reunión";
   if (cfg.write!.tipo === "cerrar_acuerdo") return "Cerrar acuerdo de reunión";
   if (cfg.write!.tipo === "decision_requisicion") return `Requisición: ${input.decision === "rechazar" ? "rechazar" : "aprobar"}`;
+  if (cfg.write!.tipo === "edicion_registro") return `Editar: ${Object.keys(input.cambios ?? {}).join(", ")}`;
+  if (cfg.write!.tipo === "creacion_registro") return "Crear registro nuevo";
+  if (cfg.write!.tipo === "cierre_conduces") return `Cerrar ${(input.ids ?? []).length} conduce(s) en su momento`;
+  if (cfg.write!.tipo === "transferencia_conduce") return "Ofrecer conduce a otro chofer";
+  if (cfg.write!.tipo === "contrato_alquiler") return "Contrato de alquiler de maquinaria";
+  if (cfg.write!.tipo === "dia_alquiler") return `Reporte de alquiler del ${input.fecha}`;
   if (cfg.write!.tipo === "vincular_oc_requisicion") return `Vincular ${(input.ordenes ?? []).length} orden(es) de compra a ${input.folio}`;
   if (cfg.write!.tipo === "cerrar_requisicion") return `Cerrar requisición ${input.folio}`;
   if (cfg.write!.tipo === "orden_compra") return `Orden de compra: ${(input.items ?? []).length} artículo(s)`;
@@ -117,6 +123,9 @@ function resumenBorrador(cfg: ToolDef, input: Any): string {
 }
 
 async function ejecutarTool(sgc: Any, cfg: ToolDef, input: Any, cap: Cap, cliente?: Any): Promise<{ ok: boolean; out: Any }> {
+  // EM18 — ids de relleno («placeholder») se rechazan antes de llegar a la base.
+  const idMalo = validarIdsUuid(cfg.name, input);
+  if (idMalo) return { ok: false, out: idMalo };
   if (cfg.escrituraDirecta) {
     // CX2 — tercer modo, además de lectura y borrador: ejecuta YA MISMO (nunca un
     // borrador), con el cliente del usuario — RLS/chequeos del RPC deciden, nunca
@@ -141,8 +150,15 @@ async function ejecutarTool(sgc: Any, cfg: ToolDef, input: Any, cap: Cap, client
     // CR1 §B3 — "nada se crea desde Claude": solo un borrador, idempotente por
     // la MISMA claveIdem que usa Compa (un pedido repetido = el mismo borrador).
     const idem = claveIdem(cap.usuario_id, cfg.write.tipo, input);
+    // EM18 — «antes → después»: se calcula SIN escribir y se guarda en el borrador para mostrarlo al confirmar.
+    let paramsBorrador = input;
+    if (cfg.write.previa) {
+      const { data: dif, error: difErr } = await sgc.rpc(cfg.write.previa.rpc, cfg.write.previa.map(input));
+      if (difErr) return { ok: false, out: `No se pudo preparar el cambio: ${difErr.message}` };
+      paramsBorrador = { ...input, _diff: { antes: dif?.antes ?? {}, despues: dif?.despues ?? {} } };
+    }
     const { data, error } = await sgc.rpc("claude_borrador_crear", {
-      p_tool: cfg.name, p_params: input, p_resumen: resumenBorrador(cfg, input), p_idem: idem,
+      p_tool: cfg.name, p_params: paramsBorrador, p_resumen: resumenBorrador(cfg, input), p_idem: idem,
     });
     if (error) return { ok: false, out: `No se pudo preparar la acción: ${error.message}` };
     const url = `${WEB_URL}/borrador/${data.id}`;

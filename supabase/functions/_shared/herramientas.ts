@@ -67,6 +67,8 @@ export interface ToolDef {
     tipo: string;
     execRpc: string;
     execMap: (p: Any, cap: Cap) => Record<string, unknown>;
+    /** EM18 — antes de crear el borrador, calcula «antes → después» llamando esta RPC con p_aplicar=false (no escribe). */
+    previa?: { rpc: string; map: (p: Any) => Record<string, unknown> };
   };
   // CV1 — "preparar + abrir formulario": a diferencia de `write`, esta
   // herramienta NUNCA ejecuta nada por su cuenta (no hay execRpc). Solo arma
@@ -1126,11 +1128,91 @@ export const TOOLS: ToolDef[] = [
     modulos: ["alquiler"], canales: ["mcp"], input_schema: { type: "object", properties: {}, additionalProperties: false },
     rpc: "alquiler_resumen", map: () => ({}),
   },
+  // ── EM18 — editar desde Claude: misma RPC/RLS que la pantalla; cada edición es un borrador con «antes → después» ──
+  ...(([
+    { name: "proponer_edicion_vehiculo", tabla: "vehiculos", modulo: "flota", que: "los datos de un vehículo (placa, marca, modelo, color, notas, vencimientos…)" },
+    { name: "proponer_edicion_proyecto", tabla: "proyectos", modulo: "proyectos", que: "los datos de un proyecto (nombre, cliente, fechas, presupuesto, contacto…)" },
+    { name: "proponer_edicion_personal_obra", tabla: "personal_obra", modulo: "proyectos", que: "los datos de una persona de obra (teléfono, cuadrilla, domicilio, notas…)" },
+    { name: "proponer_edicion_mantenimiento", tabla: "mantenimientos", modulo: "flota", que: "un mantenimiento (descripción, fecha, costo, proveedor, estado, notas)" },
+    { name: "proponer_edicion_reunion", tabla: "reuniones", modulo: "reuniones", que: "una reunión (título, hora, lugar, modalidad, enlace)" },
+    { name: "proponer_edicion_requisicion", tabla: "solicitudes_material", modulo: "inventario", que: "la cabecera de una requisición (notas, urgencia, fecha de necesidad)" },
+  ]).map(({ name, tabla, modulo, que }): ToolDef => ({
+    name,
+    description: `PREPARA (borrador, NO aplica) cambiar ${que}. Muestra «antes → después» y la persona confirma. Solo los campos permitidos; mismas reglas de acceso que la pantalla. Requiere módulo ${modulo}.`,
+    modulos: [modulo], canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      id: { type: "string", description: "id (uuid) del registro; búscalo antes con la herramienta de consulta" },
+      cambios: { type: "object", description: "campos a cambiar y su nuevo valor, ej. {\"notas\":\"…\"}" },
+    }, required: ["id", "cambios"], additionalProperties: false },
+    write: {
+      tipo: "edicion_registro", execRpc: "editar_registro",
+      execMap: (p) => ({ p_tabla: tabla, p_id: p.id, p_cambios: p.cambios, p_aplicar: true }),
+      previa: { rpc: "editar_registro", map: (p) => ({ p_tabla: tabla, p_id: p.id, p_cambios: p.cambios, p_aplicar: false }) },
+    },
+  }))),
+  ...(([
+    { name: "proponer_vehiculo", tabla: "vehiculos", modulo: "flota", que: "un vehículo o máquina nueva (placa, marca, modelo, año, tipo, color, uso, medida de uso)" },
+    { name: "proponer_proyecto", tabla: "proyectos", modulo: "proyectos", que: "un proyecto nuevo (nombre, cliente, tipo, ubicación, fechas, presupuesto, contacto)" },
+  ]).map(({ name, tabla, modulo, que }): ToolDef => ({
+    name,
+    description: `PREPARA (borrador, NO crea) ${que}. La persona confirma. Requiere módulo ${modulo}.`,
+    modulos: [modulo], canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: { datos: { type: "object", description: "campos del registro nuevo" } }, required: ["datos"], additionalProperties: false },
+    write: { tipo: "creacion_registro", execRpc: "crear_registro", execMap: (p) => ({ p_tabla: tabla, p_datos: p.datos }) },
+  }))),
+  {
+    name: "proponer_cierre_conduces",
+    description: "PREPARA (borrador, NO aplica) cerrar conduces viejos que ya se entregaron en su momento (no toca el stock). Requiere un motivo de al menos 10 caracteres. Requiere módulo inventario.",
+    modulos: ["inventario"], canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      ids: { type: "array", items: { type: "string" }, description: "ids (uuid) de los conduces" },
+      fecha: { type: "string", description: "YYYY-MM-DD, fecha real de la entrega" }, motivo: { type: "string" },
+    }, required: ["ids", "motivo"], additionalProperties: false },
+    write: { tipo: "cierre_conduces", execRpc: "conduces_cerrar_en_su_momento",
+      execMap: (p) => ({ p_ids: p.ids, p_fecha: p.fecha ?? null, p_motivo: p.motivo }) },
+  },
+  {
+    name: "proponer_transferencia_conduce",
+    description: "PREPARA (borrador, NO aplica) ofrecer un conduce a otro chofer; el chofer debe aceptarlo en la app. Requiere módulo inventario.",
+    modulos: ["inventario"], canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      salida_id: { type: "string", description: "id (uuid) del conduce" }, a_conductor_id: { type: "string", description: "id (uuid) del conductor destino" }, notas: { type: "string" },
+    }, required: ["salida_id", "a_conductor_id"], additionalProperties: false },
+    write: { tipo: "transferencia_conduce", execRpc: "ofrecer_transferencia_conduce",
+      execMap: (p) => ({ p_salida_id: p.salida_id, p_a_conductor_id: p.a_conductor_id, p_notas: p.notas ?? null }) },
+  },
+  {
+    name: "proponer_contrato_alquiler",
+    description: "PREPARA (borrador, NO crea) un contrato de alquiler de maquinaria: la máquina pasa a «alquilada». Requiere módulo alquiler.",
+    modulos: ["alquiler"], canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      vehiculo_id: { type: "string" }, cliente_id: { type: "string" }, obra_cliente: { type: "string" }, desde: { type: "string", description: "YYYY-MM-DD" },
+      hasta: { type: "string" }, opera: { type: "string", description: "csd | cliente | ambos" }, tarifa_hora: { type: "number" },
+      minimo_horas: { type: "number" }, minimo_periodo: { type: "string", description: "dia | mes" }, combustible_a_cargo: { type: "string", description: "cliente | csd" },
+      horometro_entrega: { type: "number" }, notas: { type: "string" },
+    }, required: ["vehiculo_id", "cliente_id", "desde", "tarifa_hora", "horometro_entrega"], additionalProperties: false },
+    write: { tipo: "contrato_alquiler", execRpc: "alquiler_contrato_crear",
+      execMap: (p) => ({ p_vehiculo_id: p.vehiculo_id, p_cliente_id: p.cliente_id, p_obra_cliente: p.obra_cliente ?? null, p_desde: p.desde, p_hasta: p.hasta ?? null,
+        p_opera: p.opera ?? "ambos", p_tarifa_hora: p.tarifa_hora, p_minimo_horas: p.minimo_horas ?? null, p_minimo_periodo: p.minimo_horas ? (p.minimo_periodo ?? "dia") : null,
+        p_combustible_a_cargo: p.combustible_a_cargo ?? "cliente", p_horometro_entrega: p.horometro_entrega, p_notas: p.notas ?? null }) },
+  },
+  {
+    name: "proponer_dia_alquiler",
+    description: "PREPARA (borrador, NO guarda) el reporte de un día de una máquina alquilada (horario, horómetro, qué hizo). Requiere módulo alquiler.",
+    modulos: ["alquiler"], canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      contrato_id: { type: "string" }, fecha: { type: "string", description: "YYYY-MM-DD" }, hora_inicio: { type: "string", description: "HH:MM" }, hora_fin: { type: "string", description: "HH:MM" },
+      almuerzo_min: { type: "integer" }, horometro_inicio: { type: "number" }, horometro_fin: { type: "number" }, que_hizo: { type: "string" }, talonario_numero: { type: "string" }, galones: { type: "number" },
+    }, required: ["contrato_id", "fecha", "hora_inicio", "hora_fin", "horometro_inicio", "horometro_fin", "que_hizo"], additionalProperties: false },
+    write: { tipo: "dia_alquiler", execRpc: "alquiler_reporte_guardar",
+      execMap: (p) => ({ p_client_uuid: null, p_contrato: p.contrato_id, p_fecha: p.fecha, p_hora_inicio: p.hora_inicio, p_hora_fin: p.hora_fin, p_almuerzo_min: p.almuerzo_min ?? 60,
+        p_horometro_inicio: p.horometro_inicio, p_horometro_fin: p.horometro_fin, p_que_hizo: p.que_hizo, p_talonario_numero: p.talonario_numero ?? null, p_talonario_foto_path: null, p_galones: p.galones ?? null, p_motivo_exceso: null }) },
+  },
   {
     // EM14 — vincular órdenes de compra de Odoo a una requisición (antes NO existía: «vincúlalas desde la app» era falso).
     name: "proponer_vincular_oc_requisicion",
     description: "PREPARA (borrador, NO aplica) vincular una o más órdenes de compra de Odoo (P01098…) a una requisición, por su folio (REQ-000195 o 195). La persona confirma el borrador. Requiere módulo inventario y poder gestionar esa requisición.",
-    modulos: ["inventario"], canales: ["mcp"],
+    modulos: ["inventario"], canales: ["compa", "mcp"],
     input_schema: { type: "object", properties: {
       folio: { type: "string", description: "folio de la requisición: REQ-000195 o 195" },
       ordenes: { type: "array", items: { type: "string" }, description: "números de orden de Odoo, ej. P01098" },
@@ -1142,7 +1224,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "proponer_cerrar_requisicion",
     description: "PREPARA (borrador, NO aplica) cerrar una requisición como completada, por su folio. Úsala cuando todas sus órdenes ya fueron recibidas. La persona confirma. Requiere módulo inventario y poder gestionar esa requisición.",
-    modulos: ["inventario"], canales: ["mcp"],
+    modulos: ["inventario"], canales: ["compa", "mcp"],
     input_schema: { type: "object", properties: {
       folio: { type: "string", description: "folio: REQ-000195 o 195" }, motivo: { type: "string" },
     }, required: ["folio"], additionalProperties: false },
@@ -1151,7 +1233,7 @@ export const TOOLS: ToolDef[] = [
   {
     name: "ordenes_de_requisicion",
     description: "Lista las órdenes de compra de Odoo vinculadas a una requisición (por folio) y su estado. Solo lectura. Requiere módulo inventario.",
-    modulos: ["inventario"], canales: ["mcp"],
+    modulos: ["inventario"], canales: ["compa", "mcp"],
     input_schema: { type: "object", properties: { folio: { type: "string", description: "REQ-000195 o 195" } }, required: ["folio"], additionalProperties: false },
     rpc: "requisicion_ordenes_de", map: (i) => ({ p_ref: i.folio }),
   },
@@ -1619,6 +1701,18 @@ export function claveIdem(usuarioId: string, tipo: string, params: Any): string 
     esenciales.id = params.id ?? params.acuerdo_id;
   } else if (tipo === "decision_requisicion") {
     esenciales.id = params.solicitud_id; esenciales.d = params.decision;
+  } else if (tipo === "edicion_registro") {
+    esenciales.t = params.id; esenciales.c = JSON.stringify(params.cambios ?? {});
+  } else if (tipo === "creacion_registro") {
+    esenciales.d = JSON.stringify(params.datos ?? {});
+  } else if (tipo === "cierre_conduces") {
+    esenciales.i = [...(params.ids ?? [])].sort();
+  } else if (tipo === "transferencia_conduce") {
+    esenciales.s = params.salida_id; esenciales.a = params.a_conductor_id;
+  } else if (tipo === "contrato_alquiler") {
+    esenciales.v = params.vehiculo_id; esenciales.c = params.cliente_id; esenciales.d = params.desde;
+  } else if (tipo === "dia_alquiler") {
+    esenciales.c = params.contrato_id; esenciales.f = params.fecha;
   } else if (tipo === "vincular_oc_requisicion") {
     esenciales.f = String(params.folio ?? "").replace(/\D/g, ""); esenciales.o = (params.ordenes ?? []).map((x: string) => String(x).trim().toUpperCase()).sort();
   } else if (tipo === "cerrar_requisicion") {
@@ -1679,6 +1773,24 @@ export function idemUuid(clave: string): string {
 // el schema "sgc" explícitamente: el cliente de `withSupabase()` (MCP) no
 // tiene una opción de schema por defecto como `createClient({db:{schema}})`
 // (Compa) — sin esto, el error es "Could not find the function public.<rpc>".
+// EM18 — una herramienta nunca debe llamar una RPC con un id que no es un uuid (Raykler: «invalid input syntax for type uuid: "placeholder"»).
+// El modelo a veces inventa un relleno en vez de buscar el id real. Se rechaza ANTES de llegar a la base, con un mensaje que él puede corregir.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** Herramientas cuyo `id` acepta otra forma (código RP-00061, folio REQ-000195). */
+const ID_NO_UUID = new Set(["detalle_reporte_soporte", "cambiar_estado_reporte", "resumir_reporte_soporte"]);
+export function validarIdsUuid(nombre: string, input: Record<string, unknown> | null | undefined): string | null {
+  if (!input) return null;
+  for (const [k, v] of Object.entries(input)) {
+    if (typeof v !== "string" || !v) continue;
+    if (!(k === "id" || k.endsWith("_id"))) continue;
+    if (k === "id" && ID_NO_UUID.has(nombre)) continue;
+    if (!UUID_RE.test(v)) {
+      return `El valor de '${k}' ("${v.slice(0, 40)}") no es un identificador válido. Búscalo primero con la herramienta de consulta correspondiente y vuelve a intentar con el id real; no uses valores de relleno.`;
+    }
+  }
+  return null;
+}
+
 // EM3 — fotos de un reporte de Soporte con URL firmada (10 min) para que Claude pueda "ver la imagen".
 // Usa el cliente del usuario: las políticas de storage del bucket `reportes` deciden (admin/Tecnología).
 async function firmarFotosReporte(supabase: Any, data: Any) {
@@ -1699,6 +1811,8 @@ export async function ejecutarHerramientaLectura(supabase: Any, cfg: ToolDef, in
   // encontraba ningún overload que calzara, y el error crudo de Postgres no dice
   // qué falta. Validar `required` ANTES de llamar al RPC da un mensaje que
   // Claude puede corregir en el siguiente intento, en vez de un error de sistema.
+  const idMalo = validarIdsUuid(cfg.name, input);
+  if (idMalo) return { data: null, error: { message: idMalo } };
   const req = (cfg.input_schema as { required?: string[] })?.required ?? [];
   const i = input ?? {};
   for (const campo of req) {
