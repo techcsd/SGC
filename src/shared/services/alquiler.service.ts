@@ -60,6 +60,28 @@ export interface AlquilerEstadoCuenta {
   pendientes_de_aprobar: number;
 }
 
+/** Hotfix — horas de uso calculadas desde las fotos del horómetro (por día, semana y mes). */
+export interface AlquilerUso {
+  contrato_id: string;
+  codigo: string;
+  estado_hoy: 'trabajando' | 'en_pausa' | 'termino' | 'sin_reporte';
+  ultima_lectura: { momento: string; motivo: string; horometro: number } | null;
+  horas_hoy: number;
+  horas_semana: number;
+  horas_mes: number;
+  promedio_30d: number;
+  galones_mes: number;
+  dias_por_revisar: number;
+  semanas: { desde: string; horas: number; dias: number }[];
+  meses: { desde: string; horas: number; dias: number }[];
+}
+
+export interface AlquilerLectura {
+  id: string; fecha: string; momento: string;
+  motivo: 'inicio_dia' | 'pausa_comida' | 'pausa' | 'reanudar' | 'fin_jornada' | 'combustible';
+  horometro: number; horometro_ia: number | null; confianza_ia: number | null; foto_path: string | null; por: string | null;
+}
+
 export interface NuevoContrato {
   vehiculo_id: string;
   cliente_id: string;
@@ -97,6 +119,18 @@ export class AlquilerService {
       .limit(120);
     if (error) throw new Error(error.message);
     return (data ?? []) as unknown as AlquilerReporte[];
+  }
+
+  async uso(contratoId: string): Promise<AlquilerUso | null> {
+    const { data, error } = await this.supabase.client.rpc('alquiler_horas_resumen', { p_contrato: contratoId, p_dias: 90 });
+    if (error) throw new Error(error.message);
+    return ((data as AlquilerUso[] | null) ?? [])[0] ?? null;
+  }
+
+  async lecturas(contratoId: string): Promise<AlquilerLectura[]> {
+    const { data, error } = await this.supabase.client.rpc('alquiler_lecturas_de', { p_contrato: contratoId, p_dias: 7 });
+    if (error) throw new Error(error.message);
+    return (data as AlquilerLectura[] | null) ?? [];
   }
 
   async clientes(): Promise<AlquilerCliente[]> {
