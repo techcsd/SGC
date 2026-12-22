@@ -1019,6 +1019,8 @@ export class Requisiciones implements OnInit {
       this.cambiarArticuloPendiente.set(null);
       if (!r.cambiado) {
         this.toast.info(this.i18n.t('Sin cambios'), this.i18n.t('Ese ya es el artículo del renglón.'));
+      } else if ((r.despachado_conservado ?? 0) > 0) {
+        this.toast.success(this.i18n.t('Artículo cambiado'), this.i18n.t('Se conservó lo ya despachado; el cambio aplica a lo que falta.'));
       } else if (r.compra_ya_avanzo) {
         this.toast.warning(this.i18n.t('Artículo cambiado'), this.i18n.t('La compra de este faltante ya avanzó: avisa a Compras para que use el artículo nuevo.'));
       } else {
@@ -1028,7 +1030,10 @@ export class Requisiciones implements OnInit {
       await this.loadAll();
       this.selected.set(this.requisiciones().find((x) => x.id === s.id) ?? null);
     } catch (e) {
-      this.actionError.set(e instanceof Error ? e.message : this.i18n.t('No se pudo cambiar el artículo.'));
+      const msg = e instanceof Error ? e.message : this.i18n.t('No se pudo cambiar el artículo.');
+      this.actionError.set(msg);
+      // EM11.7 — el error también como aviso: dentro del panel de cambio no se veía y Raykler no sabía qué pasó.
+      this.toast.error(this.i18n.t('No se pudo cambiar el artículo'), msg);
     } finally {
       this.saving.set(false);
     }

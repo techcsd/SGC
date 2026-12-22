@@ -44,6 +44,21 @@ export class FlotaTransferencias implements OnInit {
   // ED11 — el error CRUDO (para app-error-state, BS2): el vacío solo se pinta si NO hubo error.
   error = signal<unknown>(null);
   cancelando = signal<string | null>(null);
+  recordando = signal<string | null>(null);
+
+  /** EM15b — «Recordarle» al chofer que aún no aceptó. */
+  async recordar(f: TransferenciaPendiente) {
+    this.recordando.set(f.id);
+    try {
+      const { error } = await this.supabase.client.rpc('recordar_transferencia_conduce', { p_id: f.id });
+      if (error) throw new Error(error.message);
+      this.toast.success(this.i18n.t('Recordatorio enviado'), f.a_nombre ?? '');
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo recordar'), e instanceof Error ? humanizeError(e).mensaje : '');
+    } finally {
+      this.recordando.set(null);
+    }
+  }
 
   async ngOnInit() {
     await this.cargar();

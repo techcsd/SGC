@@ -10460,5 +10460,8 @@
   "Cargando la oficina…": "Loading the office…",
   "Oficina 3D de tu agente": "3D office of your agent",
   "Tu oficina": "Your office",
-  "Sin novedades": "No news"
+  "Sin novedades": "No news",
+  "Recordarle": "Remind",
+  "No se pudo recordar": "Could not remind",
+  "Mientras no acepte, el conduce sigue a nombre de quien lo ofreció.": "Until they accept, the delivery note stays under the name of whoever offered it."
 }

@@ -64,7 +64,7 @@ Deno.serve(async (req: Request) => {
     };
 
     const { error: pErr } = await admin.from("usuarios").insert({
-      id, nombre, email: correo, telefono, activo: true, debe_cambiar_password: true,
+      id, nombre, email: correo, telefono, activo: true, debe_cambiar_password: true, es_externo: true,
     });
     if (pErr) { await admin.auth.admin.deleteUser(id); return json({ error: `No se pudo crear el perfil: ${pErr.message}` }, 400); }
 

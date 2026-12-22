@@ -285,12 +285,12 @@ export class SolicitudesMaterialService {
   /** DT3 — cambia el artículo de un renglón ya aprobado (solo si no tiene despacho). */
   async reemplazarArticuloRenglon(
     itemId: string, articuloId: string, motivo?: string | null,
-  ): Promise<{ cambiado: boolean; renglones_compra_actualizados?: number; compra_ya_avanzo?: boolean; motivo?: string }> {
+  ): Promise<{ cambiado: boolean; renglones_compra_actualizados?: number; compra_ya_avanzo?: boolean; despachado_conservado?: number; motivo?: string }> {
     const { data, error } = await this.supabase.client.rpc('reemplazar_articulo_renglon_requisicion', {
       p_item_id: itemId, p_articulo_id: articuloId, p_motivo: motivo ?? null,
     });
     if (error) throw new Error(error.message);
-    return data as { cambiado: boolean; renglones_compra_actualizados?: number; compra_ya_avanzo?: boolean; motivo?: string };
+    return data as { cambiado: boolean; renglones_compra_actualizados?: number; compra_ya_avanzo?: boolean; despachado_conservado?: number; motivo?: string };
   }
 
   async avance(id: string): Promise<RequisicionAvanceItem[]> {
