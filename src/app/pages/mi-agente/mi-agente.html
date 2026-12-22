@@ -73,7 +73,16 @@
       <app-agente-ajustes [agente]="agente()" (guardado)="ajustesGuardados()" (cerrar)="ajustesAbiertos.set(false)" />
     }
 
-    <div class="ma__cols">
+    <!-- EM2 — Lista · Oficina 3D (la lista es la vista por defecto la primera vez; se recuerda la elección) -->
+    <div class="ma__vistas" role="group" [attr.aria-label]="'Vista' | t">
+      <button type="button" class="ma__vista" [class.ma__vista--on]="vista() === 'lista'" [attr.aria-pressed]="vista() === 'lista'" (click)="cambiarVista('lista')">{{ 'Lista' | t }}</button>
+      <button type="button" class="ma__vista" [class.ma__vista--on]="vista() === '3d'" [attr.aria-pressed]="vista() === '3d'" (click)="cambiarVista('3d')">{{ 'Oficina 3D' | t }}</button>
+    </div>
+    @if (avisoLento()) { <p class="ma__aviso" role="status">{{ 'Tu equipo va lento con la vista 3D. Te dejamos la lista.' | t }}</p> }
+    @if (vista() === '3d') {
+      <app-mi-agente-3d [panel]="panel()" [miId]="miId" [miNombre]="miNombre()" [equipo]="equipo()" (lento)="volverALista()" />
+    }
+    <div class="ma__cols" [style.display]="vista() === '3d' ? 'none' : null">
       <div class="ma__col ma__col--main">
         <!-- Lo que te toca entregar -->
         <section class="ma__card" aria-labelledby="ma-entregas">
