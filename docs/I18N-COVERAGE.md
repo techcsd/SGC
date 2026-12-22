@@ -3,12 +3,13 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11546/11549 literales de 216 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11573/11577 literales de 216 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
 | inventario/revision-odoo | scope | 19 | 18 | 1 | 95% |
 | inventario/pendientes-cierre | scope | 30 | 29 | 1 | 97% |
+| mi-agente | scope | 64 | 63 | 1 | 98% |
 | tecnologia/odoo-conciliacion | scope | 59 | 58 | 1 | 98% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
 | admin/agentes-rol | scope | 39 | 39 | 0 | 100% |
@@ -55,8 +56,8 @@
 | bitacora/orden-trabajo | enforce | 81 | 81 | 0 | 100% |
 | bitacora/solicitudes-compra | enforce | 26 | 26 | 0 | 100% |
 | bitacora/solicitudes-material | enforce | 75 | 75 | 0 | 100% |
-| borrador-claude | enforce | 25 | 25 | 0 | 100% |
-| calendario | scope | 21 | 21 | 0 | 100% |
+| borrador-claude | enforce | 26 | 26 | 0 | 100% |
+| calendario | scope | 22 | 22 | 0 | 100% |
 | claude | enforce | 142 | 142 | 0 | 100% |
 | compras/gastos | enforce | 26 | 26 | 0 | 100% |
 | compras/ordenes | enforce | 115 | 115 | 0 | 100% |
@@ -101,8 +102,8 @@
 | flota/rutas | enforce | 97 | 97 | 0 | 100% |
 | flota/rutas-activas | enforce | 37 | 37 | 0 | 100% |
 | flota/seguimiento | enforce | 23 | 23 | 0 | 100% |
-| flota/transferencias | enforce | 12 | 12 | 0 | 100% |
-| flota/vehiculos | enforce | 378 | 378 | 0 | 100% |
+| flota/transferencias | enforce | 16 | 16 | 0 | 100% |
+| flota/vehiculos | enforce | 381 | 381 | 0 | 100% |
 | forbidden | enforce | 4 | 4 | 0 | 100% |
 | incentivos | enforce | 167 | 167 | 0 | 100% |
 | ingenieria/pagos | enforce | 68 | 68 | 0 | 100% |
@@ -133,7 +134,7 @@
 | inventario/proveedores-transporte | enforce | 22 | 22 | 0 | 100% |
 | inventario/reportes | enforce | 44 | 44 | 0 | 100% |
 | inventario/reposicion | enforce | 32 | 32 | 0 | 100% |
-| inventario/requisiciones | enforce | 176 | 176 | 0 | 100% |
+| inventario/requisiciones | enforce | 187 | 187 | 0 | 100% |
 | inventario/retiros | enforce | 99 | 99 | 0 | 100% |
 | inventario/salidas | enforce | 140 | 140 | 0 | 100% |
 | inventario/stock-odoo | enforce | 27 | 27 | 0 | 100% |
@@ -147,7 +148,6 @@
 | mi-agente/ajustes | scope | 18 | 18 | 0 | 100% |
 | mi-agente/equipo | scope | 8 | 8 | 0 | 100% |
 | mi-agente/memoria | scope | 7 | 7 | 0 | 100% |
-| mi-agente | scope | 56 | 56 | 0 | 100% |
 | mi-agente/reportes | scope | 11 | 11 | 0 | 100% |
 | mi-rendimiento | enforce | 12 | 12 | 0 | 100% |
 | mis-choferes | enforce | 9 | 9 | 0 | 100% |
@@ -223,11 +223,13 @@
 | tecnologia/whatsapp | enforce | 202 | 202 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
+| alquiler | - | 99 | 97 | 2 | 98% |
 
 ## Literales en `.ts` sin `t()` (DP-07c — toasts/confirm/alert/placeholder/label/titulo/mensaje)
 
-**1 literal(es) sin t()** en 1 archivo(s) (de 155 archivo(s) .ts con algo detectado).
+**2 literal(es) sin t()** en 2 archivo(s) (de 157 archivo(s) .ts con algo detectado).
 
 | Archivo | sin t() | ejemplos |
 |---|---:|---|
 | src/app/pages/inventario/pendientes-cierre/pendientes-cierre.ts | 1 | ${n} ${n === 1 ? 'conduce cerrado' : 'conduces cerrados'}. |
+| src/app/pages/mi-agente/oficina-personal.util.ts | 1 | Tu agente |

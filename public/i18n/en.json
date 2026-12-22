@@ -10463,5 +10463,17 @@
   "Sin novedades": "No news",
   "Recordarle": "Remind",
   "No se pudo recordar": "Could not remind",
-  "Mientras no acepte, el conduce sigue a nombre de quien lo ofreció.": "Until they accept, the delivery note stays under the name of whoever offered it."
+  "Mientras no acepte, el conduce sigue a nombre de quien lo ofreció.": "Until they accept, the delivery note stays under the name of whoever offered it.",
+  "Cambios": "Changes",
+  "Se conservó lo ya despachado; el cambio aplica a lo que falta.": "What was already dispatched was kept; the change applies to what is missing.",
+  "No se pudo cambiar el artículo": "The item could not be changed",
+  "mes": "month",
+  "CSD": "CSD",
+  "Falta la máquina o el cliente": "The machine or the client is missing",
+  "Indica si el mínimo es por día o por mes": "Say whether the minimum is per day or per month",
+  "Escribe por qué lo devuelves": "Write why you are returning it",
+  "No se pudo abrir la foto": "The photo could not be opened",
+  "Escribe el horómetro de devolución": "Write the hour meter at return",
+  "atrasadas": "late",
+  "Stock": "Stock"
 }
