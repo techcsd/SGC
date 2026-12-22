@@ -85,6 +85,54 @@
             }
           }
 
+          <!-- Horas de uso (por fotos del horómetro) -->
+          @if (uso(); as u) {
+            <h3>{{ 'Horas de uso' | t }} <span class="sgc-badge" [class.sgc-badge--success]="u.estado_hoy === 'trabajando'" [class.sgc-badge--warning]="u.estado_hoy === 'en_pausa'">{{ etiquetaEstadoHoy(u.estado_hoy) }}</span></h3>
+            <div class="alq__kpis">
+              <div class="alq__kpi"><span>{{ 'Hoy' | t }}</span><strong>{{ u.horas_hoy | number:'1.0-1' }} h</strong></div>
+              <div class="alq__kpi"><span>{{ 'Esta semana' | t }}</span><strong>{{ u.horas_semana | number:'1.0-1' }} h</strong></div>
+              <div class="alq__kpi"><span>{{ 'Este mes' | t }}</span><strong>{{ u.horas_mes | number:'1.0-1' }} h</strong></div>
+              <div class="alq__kpi"><span>{{ 'Promedio diario (30 días)' | t }}</span><strong>{{ u.promedio_30d | number:'1.0-1' }} h</strong></div>
+              <div class="alq__kpi"><span>{{ 'Galones del mes' | t }}</span><strong>{{ u.galones_mes | number:'1.0-1' }}</strong></div>
+              @if (u.ultima_lectura; as l) { <div class="alq__kpi"><span>{{ 'Horómetro actual' | t }}</span><strong>{{ l.horometro | number:'1.0-1' }}</strong></div> }
+            </div>
+            <div class="alq__tabla-wrap">
+              <table class="alq__tabla">
+                <thead><tr><th>{{ 'Semana del' | t }}</th><th>{{ 'Horas' | t }}</th><th>{{ 'Días' | t }}</th></tr></thead>
+                <tbody>
+                  @for (w of u.semanas; track w.desde) { <tr><td>{{ w.desde }}</td><td>{{ w.horas | number:'1.0-1' }}</td><td>{{ w.dias }}</td></tr> }
+                </tbody>
+              </table>
+            </div>
+            <div class="alq__tabla-wrap">
+              <table class="alq__tabla">
+                <thead><tr><th>{{ 'Mes' | t }}</th><th>{{ 'Horas' | t }}</th><th>{{ 'Días' | t }}</th></tr></thead>
+                <tbody>
+                  @for (m of u.meses; track m.desde) { <tr><td>{{ m.desde.slice(0, 7) }}</td><td>{{ m.horas | number:'1.0-1' }}</td><td>{{ m.dias }}</td></tr> }
+                </tbody>
+              </table>
+            </div>
+          }
+          @if (lecturas().length) {
+            <h3>{{ 'Fotos del horómetro (últimos 7 días)' | t }}</h3>
+            <div class="alq__tabla-wrap">
+              <table class="alq__tabla">
+                <thead><tr><th>{{ 'Fecha' | t }}</th><th>{{ 'Motivo' | t }}</th><th>{{ 'Horómetro' | t }}</th><th>{{ 'Lo leyó la IA' | t }}</th><th>{{ 'Foto' | t }}</th></tr></thead>
+                <tbody>
+                  @for (l of lecturas(); track l.id) {
+                    <tr>
+                      <td>{{ l.momento.slice(0, 16).replace('T', ' ') }}</td>
+                      <td>{{ etiquetaMotivo(l.motivo) }}</td>
+                      <td>{{ l.horometro | number:'1.0-1' }}</td>
+                      <td>@if (l.horometro_ia !== null) { {{ l.horometro_ia | number:'1.0-1' }}@if (l.horometro_ia !== l.horometro) { <span class="sgc-badge sgc-badge--warning">{{ 'Corregido' | t }}</span> } } @else { — }</td>
+                      <td>@if (l.foto_path) { <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verFoto(l.foto_path)"><app-icon name="image" [size]="14" /> {{ 'Ver' | t }}</button> }</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
           <!-- Reportes diarios -->
           <h3>{{ 'Reportes diarios' | t }}</h3>
           <div class="alq__tabla-wrap">

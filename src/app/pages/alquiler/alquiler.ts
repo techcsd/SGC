@@ -3,8 +3,7 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } 
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import {
-  AlquilerService, AlquilerContrato, AlquilerReporte, AlquilerCliente, AlquilerEstadoCuenta, NuevoContrato,
-} from '../../../shared/services/alquiler.service';
+  AlquilerService, AlquilerContrato, AlquilerReporte, AlquilerCliente, AlquilerEstadoCuenta, NuevoContrato, AlquilerUso, AlquilerLectura } from '../../../shared/services/alquiler.service';
 import { ToastService } from '../../../shared/services/toast.service';
 import { FormDrawer } from '../../../shared/components/form-drawer/form-drawer';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
@@ -36,6 +35,8 @@ export class Alquiler implements OnInit {
   filtro = signal<'activo' | 'cerrado'>('activo');
   seleccionadoId = signal<string | null>(null);
   reportes = signal<AlquilerReporte[]>([]);
+  uso = signal<AlquilerUso | null>(null);
+  lecturas = signal<AlquilerLectura[]>([]);
   cuenta = signal<AlquilerEstadoCuenta | null>(null);
   ocupado = signal(false);
 
@@ -104,11 +105,15 @@ export class Alquiler implements OnInit {
   async abrir(id: string) {
     this.seleccionadoId.set(id);
     this.cuenta.set(null);
+    this.uso.set(null);
+    this.lecturas.set([]);
     this.devolviendo.set(null);
     this.cerrando.set(false);
     try {
       this.reportes.set(await this.service.reportes(id));
       this.personas.set(await this.service.personas(id));
+      this.uso.set(await this.service.uso(id));
+      this.lecturas.set(await this.service.lecturas(id));
     } catch (e) {
       this.falla('No se pudieron cargar los reportes', e);
     }
@@ -254,5 +259,17 @@ export class Alquiler implements OnInit {
 
   estadoLabel(e: AlquilerReporte['estado']): string {
     return e === 'aprobado' ? 'Aprobado' : e === 'devuelto' ? 'Devuelto' : 'Por revisar';
+  }
+
+  etiquetaMotivo(m: AlquilerLectura['motivo']): string {
+    const t: Record<AlquilerLectura['motivo'], string> = {
+      inicio_dia: 'Inicio del día', pausa_comida: 'Pausa de comida', pausa: 'Pausa', reanudar: 'Reanudó', fin_jornada: 'Fin de jornada', combustible: 'Combustible',
+    };
+    return this.i18n.t(t[m]);
+  }
+
+  etiquetaEstadoHoy(e: AlquilerUso['estado_hoy']): string {
+    const t: Record<AlquilerUso['estado_hoy'], string> = { trabajando: 'Trabajando', en_pausa: 'En pausa', termino: 'Terminó la jornada', sin_reporte: 'Sin reporte hoy' };
+    return this.i18n.t(t[e]);
   }
 }

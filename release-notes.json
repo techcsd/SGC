@@ -1,5 +1,30 @@
 {
   "web": {
+    "1.249.2": {
+      "titulo": "Alquiler: el operador solo toma la foto del horómetro",
+      "cambios": [
+        {
+          "t": "mejora",
+          "m": "Alquiler",
+          "d": "El operador ya no llena campos: toma una foto del horómetro y elige el motivo (inicio del día, pausa de comida, pausa, fin de jornada). El sistema calcula las horas del día a partir de las lecturas."
+        },
+        {
+          "t": "nuevo",
+          "m": "Alquiler",
+          "d": "Nuevo panel «Horas de uso» en cada contrato: horas de hoy, de la semana y del mes, promedio diario, galones, estado de la máquina hoy y las fotos del horómetro con lo que leyó la IA."
+        },
+        {
+          "t": "mejora",
+          "m": "Flota",
+          "d": "El horómetro de la máquina alquilada en Flota se actualiza solo con cada lectura del operador."
+        },
+        {
+          "t": "mejora",
+          "m": "Alquiler",
+          "d": "Combustible: basta la foto del horómetro y los galones; la foto del conduce es opcional."
+        }
+      ]
+    },
     "1.249.1": {
       "titulo": "Los selectores usan solo artículos de Odoo",
       "cambios": [
