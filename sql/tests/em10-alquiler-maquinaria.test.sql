@@ -41,7 +41,7 @@ begin
   loop
     begin
       execute format('select count(*) from sgc.%I', t.relname) into n;
-      if n > 0 and t.relname not in ('usuarios','usuarios_roles') then fugas := fugas || format(' %s(%s)', t.relname, n); end if;
+      if n > 0 and t.relname not in ('usuarios','usuarios_roles','v_app_mi_contexto') then fugas := fugas || format(' %s(%s)', t.relname, n); end if;
     exception when others then null; -- sin permiso = aislado
     end;
   end loop;
@@ -50,6 +50,12 @@ begin
   if n > 0 then fugas := fugas || format(' usuarios_ajenos(%s)', n); end if;
   select count(*) into n from sgc.usuarios_roles where usuario_id <> v_ext;
   if n > 0 then fugas := fugas || format(' usuarios_roles_ajenos(%s)', n); end if;
+  -- v_app_mi_contexto (la app carga con ella los módulos del usuario): solo SU fila.
+  begin
+    select count(*) into n from sgc.v_app_mi_contexto where usuario_id <> v_ext;
+    if n > 0 then fugas := fugas || format(' v_app_mi_contexto_ajenos(%s)', n); end if;
+  exception when others then null;
+  end;
   -- vehículos: ninguno directo
   select count(*) into n from sgc.vehiculos;
   if n > 0 then fugas := fugas || format(' vehiculos(%s)', n); end if;
