@@ -22,6 +22,8 @@ export interface DatosInforme {
   recordatoriosManana: ItemRecordatorio[];
   borradoresPorAprobar: number;
   preguntas: { recibidas: number; abiertas: number; respondidas: number; hechas: number };
+  /** EM13c — cosas útiles por rol (tickets abiertos, requisiciones paradas…). Cada línea ya viene redactada. */
+  extras?: { titulo: string; lineas: string[] }[];
   semana?: { entregadas: number; atrasadas: number; pendientes: number; hechosPorTipo: Record<string, number>; preguntasResueltas: number };
 }
 
@@ -49,7 +51,20 @@ export function mdManana(d: DatosInforme): string {
     out.push(`### Borradores por aprobar`, `Tienes ${d.borradoresPorAprobar} borrador${d.borradoresPorAprobar === 1 ? "" : "es"} esperando tu confirmación.`);
   }
   if (d.preguntas.abiertas > 0) out.push(`### Preguntas`, `Te quedan ${d.preguntas.abiertas} pregunta${d.preguntas.abiertas === 1 ? "" : "s"} de compañeros sin responder.`);
+  for (const x of d.extras ?? []) if (x.lineas.length) out.push(`### ${x.titulo}`, lista(x.lineas, ""));
   return out.join("\n\n");
+}
+
+/** EM13d — si no hay nada que decir, no se manda nada (ni «no tienes nada pendiente» todos los días). */
+export function sinNovedadManana(d: DatosInforme): boolean {
+  const hoyPend = d.entregasDeHoy.some((e) => e.estado !== "entregado" && e.estado !== "exento");
+  return !(d.agendaHoy?.length) && !hoyPend && !d.pendientes.length && !d.recordatoriosHoy.length
+    && d.borradoresPorAprobar === 0 && d.preguntas.abiertas === 0 && !(d.extras ?? []).some((x) => x.lineas.length);
+}
+
+export function sinNovedadDia(d: DatosInforme): boolean {
+  return !d.entregadasHoy.length && !d.pendientes.length && !d.entregasManana.length && !(d.agendaManana?.length)
+    && !d.recordatoriosManana.length && d.preguntas.recibidas === 0;
 }
 
 export function mdDia(d: DatosInforme): string {
@@ -66,6 +81,7 @@ export function mdDia(d: DatosInforme): string {
   out.push(`### Lo que te preguntaron`, p.recibidas
     ? `Hoy te hicieron ${p.recibidas} pregunta${p.recibidas === 1 ? "" : "s"}: ${p.respondidas} respondida${p.respondidas === 1 ? "" : "s"} y ${p.abiertas} abierta${p.abiertas === 1 ? "" : "s"}.`
     : "Hoy nadie te hizo preguntas.");
+  for (const x of d.extras ?? []) if (x.lineas.length) out.push(`### ${x.titulo}`, lista(x.lineas, ""));
   return out.join("\n\n");
 }
 
@@ -90,17 +106,21 @@ export function mdSemana(d: DatosInforme): string {
 export interface FilaEquipo { nombre: string; roles: string; entregadas_semana: number; pendientes: number; atrasadas: number; preguntas_sin_respuesta: number }
 
 export function mdEquipo(nombre: string, filas: FilaEquipo[]): string {
-  const ord = [...filas].sort((a, b) => (b.atrasadas - a.atrasadas) || a.nombre.localeCompare(b.nombre));
-  const tabla = ord.length
-    ? ["| Persona | Rol | Entregadas esta semana | Pendientes | Atrasadas | Preguntas sin responder |", "|---|---|---|---|---|---|",
-      ...ord.map((f) => `| ${f.nombre} | ${f.roles || "—"} | ${f.entregadas_semana} | ${f.pendientes} | ${f.atrasadas} | ${f.preguntas_sin_respuesta} |`)].join("\n")
-    : "Todavía no hay personas en tu equipo con datos.";
-  const conAtraso = ord.filter((f) => f.atrasadas > 0);
-  return [
-    `## Mi equipo`, `${nombrePila(nombre)}, así empieza la semana tu equipo:`,
-    tabla,
-    conAtraso.length ? `### Atención\n\n${lista(conAtraso.map((f) => `${f.nombre}: ${f.atrasadas} entrega${f.atrasadas === 1 ? "" : "s"} atrasada${f.atrasadas === 1 ? "" : "s"}`), "")}` : "Nadie de tu equipo tiene entregas atrasadas.",
-  ].join("\n\n");
+  // EM13b — sin tabla de 50 filas: solo quien necesita ayuda, una línea por persona, y cuántos no tienen novedades.
+  const necesitan = [...filas].filter((f) => f.atrasadas > 0 || f.preguntas_sin_respuesta > 0)
+    .sort((a, b) => (b.atrasadas - a.atrasadas) || (b.preguntas_sin_respuesta - a.preguntas_sin_respuesta) || a.nombre.localeCompare(b.nombre));
+  const sinNovedad = filas.length - necesitan.length;
+  const linea = (f: FilaEquipo) => {
+    const p: string[] = [];
+    if (f.atrasadas) p.push(`${f.atrasadas} entrega${f.atrasadas === 1 ? "" : "s"} atrasada${f.atrasadas === 1 ? "" : "s"}`);
+    if (f.preguntas_sin_respuesta) p.push(`${f.preguntas_sin_respuesta} pregunta${f.preguntas_sin_respuesta === 1 ? "" : "s"} sin responder`);
+    return `${f.nombre}: ${p.join(" y ")}`;
+  };
+  const out = [`## Mi equipo`, `${nombrePila(nombre)}, así empieza la semana tu equipo (${filas.length} persona${filas.length === 1 ? "" : "s"}):`];
+  out.push(necesitan.length ? `### Necesitan tu ayuda\n\n${lista(necesitan.slice(0, 8).map(linea), "")}` : "Nadie de tu equipo tiene entregas atrasadas ni preguntas sin responder.");
+  if (necesitan.length > 8) out.push(`Y ${necesitan.length - 8} persona${necesitan.length - 8 === 1 ? "" : "s"} más con pendientes.`);
+  if (sinNovedad > 0 && necesitan.length) out.push(`${sinNovedad} persona${sinNovedad === 1 ? "" : "s"} sin novedades.`);
+  return out.join("\n\n");
 }
 
 /** Título corto para la notificación / el correo. */
