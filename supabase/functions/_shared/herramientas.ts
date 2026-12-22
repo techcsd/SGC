@@ -1121,6 +1121,41 @@ export const TOOLS: ToolDef[] = [
     },
   },
   {
+    name: "alquiler_resumen",
+    description: "Resumen del módulo Alquiler de maquinaria: contratos activos, horas aprobadas del mes y días por revisar. Solo lectura. Requiere módulo alquiler.",
+    modulos: ["alquiler"], canales: ["mcp"], input_schema: { type: "object", properties: {}, additionalProperties: false },
+    rpc: "alquiler_resumen", map: () => ({}),
+  },
+  {
+    // EM14 — vincular órdenes de compra de Odoo a una requisición (antes NO existía: «vincúlalas desde la app» era falso).
+    name: "proponer_vincular_oc_requisicion",
+    description: "PREPARA (borrador, NO aplica) vincular una o más órdenes de compra de Odoo (P01098…) a una requisición, por su folio (REQ-000195 o 195). La persona confirma el borrador. Requiere módulo inventario y poder gestionar esa requisición.",
+    modulos: ["inventario"], canales: ["mcp"],
+    input_schema: { type: "object", properties: {
+      folio: { type: "string", description: "folio de la requisición: REQ-000195 o 195" },
+      ordenes: { type: "array", items: { type: "string" }, description: "números de orden de Odoo, ej. P01098" },
+      nota: { type: "string" },
+    }, required: ["folio", "ordenes"], additionalProperties: false },
+    write: { tipo: "vincular_oc_requisicion", execRpc: "requisicion_vincular_oc",
+      execMap: (p) => ({ p_ref: p.folio, p_po_names: p.ordenes, p_nota: p.nota ?? null }) },
+  },
+  {
+    name: "proponer_cerrar_requisicion",
+    description: "PREPARA (borrador, NO aplica) cerrar una requisición como completada, por su folio. Úsala cuando todas sus órdenes ya fueron recibidas. La persona confirma. Requiere módulo inventario y poder gestionar esa requisición.",
+    modulos: ["inventario"], canales: ["mcp"],
+    input_schema: { type: "object", properties: {
+      folio: { type: "string", description: "folio: REQ-000195 o 195" }, motivo: { type: "string" },
+    }, required: ["folio"], additionalProperties: false },
+    write: { tipo: "cerrar_requisicion", execRpc: "requisicion_cerrar_ref", execMap: (p) => ({ p_ref: p.folio, p_motivo: p.motivo ?? null }) },
+  },
+  {
+    name: "ordenes_de_requisicion",
+    description: "Lista las órdenes de compra de Odoo vinculadas a una requisición (por folio) y su estado. Solo lectura. Requiere módulo inventario.",
+    modulos: ["inventario"], canales: ["mcp"],
+    input_schema: { type: "object", properties: { folio: { type: "string", description: "REQ-000195 o 195" } }, required: ["folio"], additionalProperties: false },
+    rpc: "requisicion_ordenes_de", map: (i) => ({ p_ref: i.folio }),
+  },
+  {
     name: "proponer_orden_de_compra",
     description: "PREPARA (borrador, NO crea) una orden de compra. Resuelve proveedor_id/proyecto_id con las herramientas correspondientes. Requiere módulo compras.",
     modulos: ["compras"], canales: ["mcp"],
@@ -1584,6 +1619,10 @@ export function claveIdem(usuarioId: string, tipo: string, params: Any): string 
     esenciales.id = params.id ?? params.acuerdo_id;
   } else if (tipo === "decision_requisicion") {
     esenciales.id = params.solicitud_id; esenciales.d = params.decision;
+  } else if (tipo === "vincular_oc_requisicion") {
+    esenciales.f = String(params.folio ?? "").replace(/\D/g, ""); esenciales.o = (params.ordenes ?? []).map((x: string) => String(x).trim().toUpperCase()).sort();
+  } else if (tipo === "cerrar_requisicion") {
+    esenciales.f = String(params.folio ?? "").replace(/\D/g, "");
   } else if (tipo === "orden_compra") {
     esenciales.pr = params.proveedor_id; esenciales.p = params.proyecto_id;
     esenciales.i = (params.items ?? []).map((it: Any) => `${it.descripcion}:${it.cantidad}`).sort();

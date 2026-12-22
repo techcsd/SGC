@@ -10450,5 +10450,10 @@
   "Papel": "Role",
   "Crear acceso": "Create access",
   "Completa nombre, teléfono y una contraseña de al menos 8 caracteres": "Fill in name, phone and a password of at least 8 characters",
-  "No se pudo crear la persona": "The person could not be created"
+  "No se pudo crear la persona": "The person could not be created",
+  "Órdenes de compra de Odoo": "Odoo purchase orders",
+  "Sin órdenes vinculadas.": "No linked orders.",
+  "Números de orden (ej. P01098, P01099)": "Order numbers (e.g. P01098, P01099)",
+  "Orden vinculada": "Order linked",
+  "No se pudo vincular": "Could not link"
 }

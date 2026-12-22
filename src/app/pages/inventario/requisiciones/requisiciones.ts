@@ -753,8 +753,38 @@ export class Requisiciones implements OnInit {
   }
 
   // ── Detalle ───────────────────────────────────────────────
+  // EM14 — órdenes de compra de Odoo vinculadas a la requisición abierta
+  ordenesOc = signal<{ orden: string; vinculada_en: string; nota: string | null }[]>([]);
+  nuevaOc = signal('');
+
+  private async cargarOc(id: string) {
+    this.ordenesOc.set([]);
+    try { const o = await this.service.ordenesOc(id); if (this.selected()?.id === id) this.ordenesOc.set(o); } catch { /* sin permiso: la sección queda vacía */ }
+  }
+
+  async vincularOc() {
+    const s = this.selected();
+    const nums = this.nuevaOc().split(/[\s,;]+/).map((x) => x.trim()).filter(Boolean);
+    if (!s || !nums.length) return;
+    try {
+      await this.service.vincularOc(s.id, nums);
+      this.nuevaOc.set('');
+      await this.cargarOc(s.id);
+      this.toast.success(this.i18n.t('Orden vinculada'), '');
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo vincular'), e instanceof Error ? e.message : '');
+    }
+  }
+
+  async desvincularOc(orden: string) {
+    const s = this.selected();
+    if (!s) return;
+    try { await this.service.desvincularOc(s.id, orden); await this.cargarOc(s.id); } catch (e) { this.toast.error(this.i18n.t('No se pudo quitar'), e instanceof Error ? e.message : ''); }
+  }
+
   abrir(r: SolicitudMaterial) {
     this.selected.set(r);
+    void this.cargarOc(r.id);
     this.reqQr.set(null);
     this.docQr.qrDocDataUrl('requisicion', r.id).then((q) => { if (this.selected()?.id === r.id) this.reqQr.set(q); }).catch(() => {});
     this.mode.set('ver');

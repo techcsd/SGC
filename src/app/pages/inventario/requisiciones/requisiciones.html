@@ -554,6 +554,23 @@
             </div>
           }
 
+          <!-- EM14 — órdenes de compra de Odoo vinculadas -->
+          @if (puedeGestionarReq()) {
+            <section class="req-detail__oc">
+              <h4>{{ 'Órdenes de compra de Odoo' | t }}</h4>
+              <ul class="req-detail__oc-lista">
+                @for (o of ordenesOc(); track o.orden) {
+                  <li><span class="sgc-badge sgc-badge--info">{{ o.orden }}</span>
+                    <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [attr.aria-label]="('Quitar' | t) + ' ' + o.orden" (click)="desvincularOc(o.orden)">{{ 'Quitar' | t }}</button></li>
+                } @empty { <li class="req-detail__oc-vacia">{{ 'Sin órdenes vinculadas.' | t }}</li> }
+              </ul>
+              <div class="req-detail__oc-add">
+                <input class="sgc-input" type="text" maxlength="120" [placeholder]="'Números de orden (ej. P01098, P01099)' | t" [value]="nuevaOc()" (input)="nuevaOc.set($any($event.target).value)" (keydown.enter)="vincularOc()" />
+                <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="!nuevaOc().trim()" (click)="vincularOc()">{{ 'Vincular' | t }}</button>
+              </div>
+            </section>
+          }
+
           @if (puedeGestionarReq() && s.estado !== 'completada' && s.estado !== 'cerrada' && s.estado !== 'cancelada') {
             @if (actionError()) { <div class="page-error" role="alert">{{ actionError() }}</div> }
             @if (!mostrarCancelar()) {

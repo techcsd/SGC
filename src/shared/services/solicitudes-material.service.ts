@@ -29,6 +29,24 @@ const SELECT_QUERY =
 @Injectable({ providedIn: 'root' })
 export class SolicitudesMaterialService {
   private supabase = inject(SupabaseService);
+
+  /** EM14 — órdenes de compra de Odoo vinculadas a una requisición. */
+  async ordenesOc(solicitudId: string): Promise<{ orden: string; vinculada_en: string; nota: string | null }[]> {
+    const { data, error } = await this.supabase.client.rpc('requisicion_ordenes_de', { p_ref: solicitudId });
+    if (error) throw new Error(error.message);
+    return ((data as { ordenes?: { orden: string; vinculada_en: string; nota: string | null }[] })?.ordenes) ?? [];
+  }
+
+  async vincularOc(solicitudId: string, ordenes: string[]): Promise<void> {
+    const { error } = await this.supabase.client.rpc('requisicion_vincular_oc', { p_ref: solicitudId, p_po_names: ordenes });
+    if (error) throw new Error(error.message);
+  }
+
+  async desvincularOc(solicitudId: string, orden: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('requisicion_desvincular_oc', { p_ref: solicitudId, p_po_name: orden });
+    if (error) throw new Error(error.message);
+  }
+
   private notificaciones = inject(NotificacionesService);
   private refrescoStock = inject(OdooStockRefrescoService);
 

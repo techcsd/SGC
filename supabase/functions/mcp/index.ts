@@ -92,6 +92,8 @@ function resumenBorrador(cfg: ToolDef, input: Any): string {
   if (cfg.write!.tipo === "cancelar_reunion") return "Cancelar reunión";
   if (cfg.write!.tipo === "cerrar_acuerdo") return "Cerrar acuerdo de reunión";
   if (cfg.write!.tipo === "decision_requisicion") return `Requisición: ${input.decision === "rechazar" ? "rechazar" : "aprobar"}`;
+  if (cfg.write!.tipo === "vincular_oc_requisicion") return `Vincular ${(input.ordenes ?? []).length} orden(es) de compra a ${input.folio}`;
+  if (cfg.write!.tipo === "cerrar_requisicion") return `Cerrar requisición ${input.folio}`;
   if (cfg.write!.tipo === "orden_compra") return `Orden de compra: ${(input.items ?? []).length} artículo(s)`;
   if (cfg.write!.tipo === "entrada_inventario") return `Entrada de inventario: ${(input.items ?? []).length} artículo(s)`;
   if (cfg.write!.tipo === "solicitud_movimiento") return "Solicitud de movimiento";

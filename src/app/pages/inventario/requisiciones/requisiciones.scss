@@ -413,3 +413,8 @@
   flex-wrap: wrap;
   align-items: center;
 }
+
+.req-detail__oc { margin: 12px 0; display: grid; gap: 8px; h4 { margin: 0; font-size: 0.95rem; } }
+.req-detail__oc-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; li { display: inline-flex; align-items: center; gap: 4px; } }
+.req-detail__oc-vacia { color: var(--text-3); font-size: 13px; }
+.req-detail__oc-add { display: flex; gap: 8px; .sgc-input { flex: 1; min-width: 0; } }

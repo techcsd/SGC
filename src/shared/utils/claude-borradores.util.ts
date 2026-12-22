@@ -9,6 +9,8 @@ export const TITULO_BORRADOR: Record<string, string> = {
   proponer_cambio_tarea: 'Cambio en una tarea',
   proponer_requisicion: 'Requisición',
   proponer_decision_requisicion: 'Aprobar o rechazar una requisición',
+  proponer_vincular_oc_requisicion: 'Vincular órdenes de compra a una requisición',
+  proponer_cerrar_requisicion: 'Cerrar una requisición',
   proponer_conduce: 'Conduce',
   proponer_correccion_conduce: 'Corrección de un conduce',
   proponer_ruta: 'Ruta de transporte',
