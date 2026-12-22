@@ -14,7 +14,8 @@ export type VehiculoTipo =
   | 'telehandler'
   | 'otro';
 
-export type VehiculoEstado = 'activo' | 'mantenimiento' | 'no_disponible' | 'baja';
+/** `alquilada` (EM10) solo la pone el módulo Alquiler al crear/cerrar un contrato; no se elige a mano. */
+export type VehiculoEstado = 'activo' | 'mantenimiento' | 'no_disponible' | 'baja' | 'alquilada';
 
 /** Z15 — clasificación de uso del vehículo (afecta la variante de pre-uso servida). */
 export type VehiculoUso = 'obra' | 'administrativo';
@@ -316,4 +317,5 @@ export const VEHICULO_ESTADO_BADGE: Record<VehiculoEstado, string> = {
   mantenimiento: 'warning',
   no_disponible: 'danger',
   baja: 'neutral',
+  alquilada: 'info',
 };

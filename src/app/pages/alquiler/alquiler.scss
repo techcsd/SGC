@@ -1,0 +1,45 @@
+// EM10 — Alquiler de maquinaria. Tokens v2 (pendiente de OK visual).
+:host { display: block; }
+.alq { display: flex; flex-direction: column; gap: 14px; }
+.alq__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.alq__title { margin: 0; font-size: 1.4rem; }
+.alq__sub { margin: 2px 0 0; color: var(--text-2); font-size: 14px; }
+.alq__tabs { display: flex; gap: 6px; }
+.alq__tab {
+  padding: 6px 14px; border: 1px solid var(--border); border-radius: 999px; background: transparent; color: var(--text-2); cursor: pointer;
+  transition: all 0.15s ease;
+  &--on { background: var(--accent-soft); color: var(--accent-hover); border-color: var(--accent); }
+}
+.alq__layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; align-items: start; }
+.alq__lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.alq__card {
+  width: 100%; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 12px; border: 1px solid var(--border);
+  border-radius: 14px; background: var(--surface); color: var(--text); cursor: pointer; transition: all 0.15s ease;
+  &:hover { box-shadow: var(--shadow-sm); }
+  &--on { border-color: var(--accent); }
+}
+.alq__card-cod { font-size: 12px; font-weight: 600; color: var(--text-3); }
+.alq__card-sub { font-size: 13px; color: var(--text-2); }
+.alq__detalle { border: 1px solid var(--border); border-radius: 14px; background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; h2, h3 { margin: 0; } h3 { font-size: 1rem; margin-top: 6px; } }
+.alq__kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.alq__kpi { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; span { font-size: 12px; color: var(--text-2); } strong { font-size: 1.2rem; } }
+.alq__tabla-wrap { overflow-x: auto; }
+.alq__tabla { width: 100%; border-collapse: collapse; font-size: 13px; th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; } th { color: var(--text-2); font-weight: 600; } }
+.alq__hizo { max-width: 260px; }
+.alq__acc { white-space: nowrap; display: flex; gap: 4px; }
+.alq__falta { color: var(--warning, #b45309); font-size: 13px; }
+.alq__fila-nota td { background: var(--surface-2, transparent); }
+.alq__cuenta-form { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.alq__cuenta { border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 4px; p { margin: 0; } }
+.alq__total { font-size: 1.15rem; font-weight: 600; }
+.alq__vacio { color: var(--text-3); text-align: center; padding: 12px; &--lado { padding-top: 40px; } }
+.alq__form { display: flex; flex-direction: column; gap: 12px; }
+.alq__inline { display: flex; gap: 8px; align-items: center; .sgc-input { flex: 1; } }
+.alq__dos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+@media (max-width: 900px) { .alq__layout { grid-template-columns: 1fr; } }
+@media (max-width: 480px) { .alq__dos { grid-template-columns: 1fr; } }
+@media print {
+  .alq__tabs, .alq__lista, .alq__head button, .alq__cuenta-form, .alq__tabla-wrap, .alq__acc { display: none !important; }
+  .alq__layout { grid-template-columns: 1fr; }
+}

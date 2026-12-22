@@ -140,7 +140,7 @@ export class ApoyoTransporte implements OnInit {
     if (this.puedeAsignar()) {
       try {
         const [vehs, conds] = await Promise.all([this.vehiculosSvc.getAll(), this.conductoresSvc.getAll()]);
-        this.vehiculos.set(vehs.filter((v) => v.activo && v.estado !== 'baja'));
+        this.vehiculos.set(vehs.filter((v) => v.activo && v.estado !== 'baja' && v.estado !== 'alquilada'));
         this.conductores.set(conds.filter((c) => c.activo));
       } catch { /* catálogos opcionales */ }
     }

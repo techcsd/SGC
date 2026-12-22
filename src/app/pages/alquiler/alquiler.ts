@@ -1,0 +1,229 @@
+import { DecimalPipe } from '@angular/common';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+import {
+  AlquilerService, AlquilerContrato, AlquilerReporte, AlquilerCliente, AlquilerEstadoCuenta, NuevoContrato,
+} from '../../../shared/services/alquiler.service';
+import { ToastService } from '../../../shared/services/toast.service';
+import { FormDrawer } from '../../../shared/components/form-drawer/form-drawer';
+import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
+import { I18nService } from '../../../shared/i18n/i18n.service';
+import { humanizeError } from '../../../shared/utils/friendly-error.util';
+import { Icon } from '../../../shared/ui/icon/icon';
+
+const hoy = () => new Date().toLocaleDateString('en-CA');
+const primeroDeMes = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toLocaleDateString('en-CA'); };
+
+interface Maquina { id: string; placa: string | null; tipo: string; marca: string | null; modelo: string | null }
+
+/** EM10 — Alquiler de maquinaria: contratos, reportes diarios, aprobación y estado de cuenta. */
+@Component({
+  selector: 'app-alquiler',
+  imports: [FormsModule, FormDrawer, TranslatePipe, Icon, DecimalPipe],
+  templateUrl: './alquiler.html',
+  styleUrl: './alquiler.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Alquiler implements OnInit {
+  private service = inject(AlquilerService);
+  private toast = inject(ToastService);
+  private route = inject(ActivatedRoute);
+  protected i18n = inject(I18nService);
+
+  cargando = signal(true);
+  contratos = signal<AlquilerContrato[]>([]);
+  filtro = signal<'activo' | 'cerrado'>('activo');
+  seleccionadoId = signal<string | null>(null);
+  reportes = signal<AlquilerReporte[]>([]);
+  cuenta = signal<AlquilerEstadoCuenta | null>(null);
+  ocupado = signal(false);
+
+  visibles = computed(() => this.contratos().filter((c) => c.estado === this.filtro()));
+  seleccionado = computed(() => this.contratos().find((c) => c.id === this.seleccionadoId()) ?? null);
+  porRevisar = computed(() => this.reportes().filter((r) => r.estado === 'por_revisar').length);
+  horasMes = computed(() => {
+    const desde = primeroDeMes();
+    return this.reportes().filter((r) => r.estado === 'aprobado' && r.fecha >= desde).reduce((a, r) => a + Number(r.horas_horometro), 0);
+  });
+
+  // Nuevo contrato
+  drawerNuevo = signal(false);
+  maquinas = signal<Maquina[]>([]);
+  clientes = signal<AlquilerCliente[]>([]);
+  clienteNuevo = signal('');
+  nuevo: NuevoContrato = this.vacio();
+
+  // Revisión / cierre
+  devolviendo = signal<string | null>(null);
+  notaDevolucion = '';
+  cerrando = signal(false);
+  horometroDevolucion: number | null = null;
+  fechaDevolucion = hoy();
+
+  // Estado de cuenta
+  cuentaDesde = primeroDeMes();
+  cuentaHasta = hoy();
+
+  private vacio(): NuevoContrato {
+    return {
+      vehiculo_id: '', cliente_id: '', obra_cliente: '', desde: hoy(), hasta: null, opera: 'ambos', tarifa_hora: 0,
+      minimo_horas: null, minimo_periodo: null, combustible_a_cargo: 'cliente', horometro_entrega: 0, notas: null,
+    };
+  }
+
+  async ngOnInit() {
+    await this.cargar();
+    const veh = this.route.snapshot.queryParamMap.get('vehiculo');
+    const id = this.route.snapshot.queryParamMap.get('id');
+    if (id && this.contratos().some((c) => c.id === id)) await this.abrir(id);
+    if (veh) await this.abrirNuevo(veh);
+  }
+
+  private async cargar() {
+    this.cargando.set(true);
+    try {
+      this.contratos.set(await this.service.contratos());
+    } catch (e) {
+      this.falla('No se pudo cargar', e);
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  private falla(titulo: string, e: unknown) {
+    this.toast.error(this.i18n.t(titulo), e instanceof Error ? humanizeError(e).mensaje : '');
+  }
+
+  async abrir(id: string) {
+    this.seleccionadoId.set(id);
+    this.cuenta.set(null);
+    this.devolviendo.set(null);
+    this.cerrando.set(false);
+    try {
+      this.reportes.set(await this.service.reportes(id));
+    } catch (e) {
+      this.falla('No se pudieron cargar los reportes', e);
+    }
+  }
+
+  async abrirNuevo(vehiculoId?: string) {
+    try {
+      const [m, c] = await Promise.all([this.service.maquinasDisponibles(), this.service.clientes()]);
+      this.maquinas.set(m);
+      this.clientes.set(c);
+    } catch (e) {
+      this.falla('No se pudo cargar', e);
+      return;
+    }
+    this.nuevo = { ...this.vacio(), vehiculo_id: vehiculoId ?? '' };
+    this.drawerNuevo.set(true);
+  }
+
+  etiquetaMaquina(m: Maquina): string {
+    return [m.placa, m.marca, m.modelo].filter(Boolean).join(' · ') || m.tipo;
+  }
+
+  etiquetaContrato(c: AlquilerContrato): string {
+    return [c.vehiculo?.placa, c.vehiculo?.marca, c.vehiculo?.modelo].filter(Boolean).join(' · ') || (c.vehiculo?.tipo ?? '');
+  }
+
+  async agregarCliente() {
+    const nombre = this.clienteNuevo().trim();
+    if (nombre.length < 2) return;
+    try {
+      const id = await this.service.guardarCliente(nombre, null, null);
+      this.clientes.set(await this.service.clientes());
+      this.nuevo.cliente_id = id;
+      this.clienteNuevo.set('');
+    } catch (e) {
+      this.falla('No se pudo guardar el cliente', e);
+    }
+  }
+
+  async crear() {
+    const n = this.nuevo;
+    if (!n.vehiculo_id || !n.cliente_id) { this.toast.error(this.i18n.t('Falta la máquina o el cliente'), ''); return; }
+    if (n.minimo_horas && !n.minimo_periodo) { this.toast.error(this.i18n.t('Indica si el mínimo es por día o por mes'), ''); return; }
+    this.ocupado.set(true);
+    try {
+      const id = await this.service.crearContrato({
+        ...n, minimo_horas: n.minimo_horas || null, minimo_periodo: n.minimo_horas ? n.minimo_periodo : null, hasta: n.hasta || null,
+      });
+      this.drawerNuevo.set(false);
+      this.toast.success(this.i18n.t('Contrato creado'), this.i18n.t('La máquina quedó como alquilada.'));
+      await this.cargar();
+      await this.abrir(id);
+    } catch (e) {
+      this.falla('No se pudo crear el contrato', e);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  async aprobar(r: AlquilerReporte) {
+    await this.revisar(r, 'aprobado', null);
+  }
+
+  async devolver(r: AlquilerReporte) {
+    if (this.notaDevolucion.trim().length < 3) { this.toast.error(this.i18n.t('Escribe por qué lo devuelves'), ''); return; }
+    await this.revisar(r, 'devuelto', this.notaDevolucion.trim());
+    this.devolviendo.set(null);
+    this.notaDevolucion = '';
+  }
+
+  private async revisar(r: AlquilerReporte, estado: 'aprobado' | 'devuelto', nota: string | null) {
+    this.ocupado.set(true);
+    try {
+      await this.service.revisar(r.id, estado, nota);
+      const id = this.seleccionadoId();
+      if (id) this.reportes.set(await this.service.reportes(id));
+    } catch (e) {
+      this.falla('No se pudo guardar', e);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  async verFoto(path: string | null) {
+    if (!path) return;
+    const url = await this.service.fotoTalonario(path);
+    if (url) window.open(url, '_blank', 'noopener');
+    else this.toast.error(this.i18n.t('No se pudo abrir la foto'), '');
+  }
+
+  async calcularCuenta() {
+    const id = this.seleccionadoId();
+    if (!id) return;
+    try {
+      this.cuenta.set(await this.service.estadoCuenta(id, this.cuentaDesde, this.cuentaHasta));
+    } catch (e) {
+      this.falla('No se pudo calcular', e);
+    }
+  }
+
+  imprimirCuenta() {
+    window.print();
+  }
+
+  async devolverMaquina() {
+    const id = this.seleccionadoId();
+    if (!id || this.horometroDevolucion == null) { this.toast.error(this.i18n.t('Escribe el horómetro de devolución'), ''); return; }
+    this.ocupado.set(true);
+    try {
+      await this.service.cerrarContrato(id, this.horometroDevolucion, this.fechaDevolucion);
+      this.toast.success(this.i18n.t('Máquina devuelta a Vehículos'), '');
+      this.cerrando.set(false);
+      await this.cargar();
+      this.seleccionadoId.set(null);
+    } catch (e) {
+      this.falla('No se pudo cerrar el contrato', e);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
+  estadoLabel(e: AlquilerReporte['estado']): string {
+    return e === 'aprobado' ? 'Aprobado' : e === 'devuelto' ? 'Devuelto' : 'Por revisar';
+  }
+}

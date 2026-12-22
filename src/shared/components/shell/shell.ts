@@ -412,6 +412,13 @@ export class Shell implements OnInit {
       ],
     },
     {
+      // EM10 — Alquiler de maquinaria (aparte de Flota). Módulo `alquiler`.
+      label: 'Alquiler de maquinaria',
+      icon: 'flota',
+      modulo: 'alquiler',
+      route: '/alquiler',
+    },
+    {
       // CP8 — Reuniones: agenda, notas, acuerdos→tareas, actas. Gateado por el
       // módulo 'reuniones' (default: admin, gerencia/dirección, ingenieros,
       // logística, legal, RRHH — ver sql/2026-10-16-cp8-reuniones.sql §3).
