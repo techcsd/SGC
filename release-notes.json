@@ -1,5 +1,20 @@
 {
   "web": {
+    "1.249.3": {
+      "titulo": "Alquiler en la web: todo lo que se hace en la app",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Alquiler",
+          "d": "Desde la web ya se puede registrar la foto del horómetro (con motivo), el combustible (foto del horómetro, conduce opcional y galones) y el reporte del día, igual que en la app. La IA propone el número del horómetro y la persona lo confirma."
+        },
+        {
+          "t": "arreglo",
+          "m": "Alquiler",
+          "d": "El módulo «Alquiler de maquinaria» ahora tiene su propio icono SVG (una excavadora) en el menú; antes aparecía sin icono."
+        }
+      ]
+    },
     "1.249.2": {
       "titulo": "Alquiler: el operador solo toma la foto del horómetro",
       "cambios": [

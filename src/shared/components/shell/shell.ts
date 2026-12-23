@@ -414,7 +414,7 @@ export class Shell implements OnInit {
     {
       // EM10 — Alquiler de maquinaria (aparte de Flota). Módulo `alquiler`.
       label: 'Alquiler de maquinaria',
-      icon: 'flota',
+      icon: 'alquiler',
       modulo: 'alquiler',
       route: '/alquiler',
     },

@@ -85,6 +85,15 @@
             }
           }
 
+          <!-- Registrar desde la web (igual que en la app) -->
+          @if (c.estado === 'activo') {
+            <div class="alq__registrar">
+              <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="abrirRegistro('lectura')"><app-icon name="camera" [size]="14" /> {{ 'Foto del horómetro' | t }}</button>
+              <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirRegistro('combustible')"><app-icon name="fuel" [size]="14" /> {{ 'Registrar combustible' | t }}</button>
+              <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirRegistro('reporte')"><app-icon name="file-text" [size]="14" /> {{ 'Reporte del día' | t }}</button>
+            </div>
+          }
+
           <!-- Horas de uso (por fotos del horómetro) -->
           @if (uso(); as u) {
             <h3>{{ 'Horas de uso' | t }} <span class="sgc-badge" [class.sgc-badge--success]="u.estado_hoy === 'trabajando'" [class.sgc-badge--warning]="u.estado_hoy === 'en_pausa'">{{ etiquetaEstadoHoy(u.estado_hoy) }}</span></h3>
@@ -280,5 +289,88 @@
       </select>
     </label>
     <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="ocupado()" (click)="crear()">{{ 'Crear contrato' | t }}</button>
+  </div>
+</app-form-drawer>
+
+<!-- Registrar: foto del horómetro / combustible / reporte del día -->
+<app-form-drawer [title]="(registro() === 'lectura' ? 'Foto del horómetro' : registro() === 'combustible' ? 'Registrar combustible' : 'Reporte del día') | t" [open]="registro() !== null" (closed)="registro.set(null)">
+  <div class="alq__form">
+    <label class="sgc-field">
+      <span class="sgc-field__label">{{ 'Fecha' | t }}</span>
+      <input class="sgc-input" type="date" [max]="hoyISO" [(ngModel)]="reg.fecha" />
+    </label>
+
+    @if (registro() === 'lectura') {
+      <label class="sgc-field">
+        <span class="sgc-field__label">{{ 'Motivo' | t }}</span>
+        <select class="sgc-input sgc-select" [(ngModel)]="reg.motivo">
+          @for (m of motivosLectura; track m) { <option [value]="m">{{ etiquetaMotivo(m) }}</option> }
+        </select>
+      </label>
+    }
+
+    @if (registro() === 'lectura' || registro() === 'combustible') {
+      <label class="sgc-field">
+        <span class="sgc-field__label">{{ (registro() === 'lectura' ? 'Foto del horómetro' : 'Foto del horómetro (opcional)') | t }}</span>
+        <input class="sgc-input" type="file" accept="image/*" capture="environment" (change)="elegirFoto($event, 'principal')" />
+      </label>
+      @if (fotoPrincipal(); as f) { <img class="alq__preview" [src]="f.url" [alt]="'Foto del horómetro' | t" /> }
+      @if (leyendo()) { <p class="alq__sub" role="status">{{ 'Leyendo el horómetro…' | t }}</p> }
+      @if (fotoPrincipal() || registro() === 'lectura') {
+        <label class="sgc-field">
+          <span class="sgc-field__label">{{ 'Horómetro (horas)' | t }}</span>
+          <input class="sgc-input" type="number" inputmode="decimal" step="0.1" min="0" [(ngModel)]="reg.horometro" />
+          @if (lecturaIA(); as ia) {
+            <small>{{ 'La IA leyó' | t }}: {{ ia.horometro ?? '—' }} ({{ ia.confianza * 100 | number:'1.0-0' }}%). {{ 'Confírmalo o corrígelo.' | t }}</small>
+          }
+        </label>
+      }
+    }
+
+    @if (registro() === 'combustible') {
+      <div class="alq__dos">
+        <label class="sgc-field">
+          <span class="sgc-field__label">{{ 'Galones' | t }}</span>
+          <input class="sgc-input" type="number" inputmode="decimal" step="0.1" min="0" [(ngModel)]="reg.galones" />
+        </label>
+        <label class="sgc-field">
+          <span class="sgc-field__label">{{ 'Lo pagó' | t }}</span>
+          <select class="sgc-input sgc-select" [(ngModel)]="reg.pagadoPor">
+            <option value="cliente">{{ 'El cliente' | t }}</option>
+            <option value="csd">CSD</option>
+          </select>
+        </label>
+      </div>
+      <label class="sgc-field">
+        <span class="sgc-field__label">{{ 'Foto del conduce (opcional)' | t }}</span>
+        <input class="sgc-input" type="file" accept="image/*" capture="environment" (change)="elegirFoto($event, 'conduce')" />
+      </label>
+      @if (fotoConduce(); as f) { <img class="alq__preview" [src]="f.url" [alt]="'Foto del conduce' | t" /> }
+      <label class="sgc-field">
+        <span class="sgc-field__label">{{ 'Nota (opcional)' | t }}</span>
+        <input class="sgc-input" type="text" maxlength="200" [(ngModel)]="reg.nota" />
+      </label>
+    }
+
+    @if (registro() === 'reporte') {
+      <div class="alq__dos">
+        <label class="sgc-field"><span class="sgc-field__label">{{ 'Hora de inicio' | t }}</span><input class="sgc-input" type="time" [(ngModel)]="reg.horaInicio" /></label>
+        <label class="sgc-field"><span class="sgc-field__label">{{ 'Hora de fin' | t }}</span><input class="sgc-input" type="time" [(ngModel)]="reg.horaFin" /></label>
+        <label class="sgc-field"><span class="sgc-field__label">{{ 'Horómetro inicial' | t }}</span><input class="sgc-input" type="number" step="0.1" min="0" [(ngModel)]="reg.horometroInicio" /></label>
+        <label class="sgc-field"><span class="sgc-field__label">{{ 'Horómetro final' | t }}</span><input class="sgc-input" type="number" step="0.1" min="0" [(ngModel)]="reg.horometroFin" /></label>
+        <label class="sgc-field"><span class="sgc-field__label">{{ 'Almuerzo (min)' | t }}</span><input class="sgc-input" type="number" min="0" max="240" [(ngModel)]="reg.almuerzoMin" /></label>
+        <label class="sgc-field"><span class="sgc-field__label">{{ 'Galones (opcional)' | t }}</span><input class="sgc-input" type="number" step="0.1" min="0" [(ngModel)]="reg.galones" /></label>
+      </div>
+      <label class="sgc-field"><span class="sgc-field__label">{{ 'Qué hizo' | t }}</span><input class="sgc-input" type="text" maxlength="300" [(ngModel)]="reg.queHizo" /></label>
+      <label class="sgc-field"><span class="sgc-field__label">{{ 'Número de talonario (opcional)' | t }}</span><input class="sgc-input" type="text" maxlength="40" [(ngModel)]="reg.talonario" /></label>
+      <label class="sgc-field">
+        <span class="sgc-field__label">{{ 'Foto del talonario (opcional)' | t }}</span>
+        <input class="sgc-input" type="file" accept="image/*" capture="environment" (change)="elegirFoto($event, 'principal')" />
+      </label>
+      @if (fotoPrincipal(); as f) { <img class="alq__preview" [src]="f.url" [alt]="'Foto del talonario' | t" /> }
+      <label class="sgc-field"><span class="sgc-field__label">{{ 'Motivo si pasa de 16 horas (opcional)' | t }}</span><input class="sgc-input" type="text" maxlength="200" [(ngModel)]="reg.motivoExceso" /></label>
+    }
+
+    <button type="button" class="sgc-btn sgc-btn--primary" [disabled]="ocupado() || leyendo()" (click)="guardarRegistro()">{{ 'Guardar' | t }}</button>
   </div>
 </app-form-drawer>
