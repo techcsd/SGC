@@ -272,4 +272,102 @@ export class Alquiler implements OnInit {
     const t: Record<AlquilerUso['estado_hoy'], string> = { trabajando: 'Trabajando', en_pausa: 'En pausa', termino: 'Terminó la jornada', sin_reporte: 'Sin reporte hoy' };
     return this.i18n.t(t[e]);
   }
+
+  // ── Registrar desde la web (lo mismo que hace la persona en la app) ──
+  registro = signal<'lectura' | 'combustible' | 'reporte' | null>(null);
+  leyendo = signal(false);
+  fotoPrincipal = signal<{ blob: Blob; url: string } | null>(null);
+  fotoConduce = signal<{ blob: Blob; url: string } | null>(null);
+  lecturaIA = signal<{ horometro: number | null; confianza: number } | null>(null);
+  reg = this.regVacio();
+  hoyISO = hoy();
+  motivosLectura: AlquilerLectura['motivo'][] = ['inicio_dia', 'pausa_comida', 'reanudar', 'pausa', 'fin_jornada'];
+
+  private regVacio() {
+    return {
+      fecha: hoy(), motivo: 'inicio_dia' as AlquilerLectura['motivo'], horometro: null as number | null,
+      galones: null as number | null, pagadoPor: 'cliente' as 'cliente' | 'csd', nota: '',
+      horaInicio: '07:00', horaFin: '17:00', almuerzoMin: 60, horometroInicio: null as number | null, horometroFin: null as number | null,
+      queHizo: '', talonario: '', motivoExceso: '',
+    };
+  }
+
+  abrirRegistro(tipo: 'lectura' | 'combustible' | 'reporte') {
+    this.reg = this.regVacio();
+    this.fotoPrincipal.set(null);
+    this.fotoConduce.set(null);
+    this.lecturaIA.set(null);
+    if (tipo === 'reporte') {
+      this.reg.horometroInicio = this.uso()?.ultima_lectura?.horometro ?? this.reportes()[0]?.horometro_fin ?? this.seleccionado()?.horometro_entrega ?? null;
+    }
+    this.registro.set(tipo);
+  }
+
+  /** Elige la foto: la reduce y, si es la del horómetro, la IA propone el número (la persona lo confirma o corrige). */
+  async elegirFoto(ev: Event, cual: 'principal' | 'conduce') {
+    const input = ev.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      const blob = await this.service.comprimirFoto(file);
+      const f = { blob, url: URL.createObjectURL(blob) };
+      if (cual === 'conduce') { this.fotoConduce.set(f); return; }
+      this.fotoPrincipal.set(f);
+      if (this.registro() === 'reporte') return;
+      this.lecturaIA.set(null);
+      const id = this.seleccionadoId();
+      if (!id) return;
+      this.leyendo.set(true);
+      const ia = await this.service.leerHorometro(blob, id);
+      this.leyendo.set(false);
+      this.lecturaIA.set(ia);
+      if (ia?.horometro != null && this.reg.horometro == null) this.reg.horometro = ia.horometro;
+      if (ia?.horometro == null) this.toast.error(this.i18n.t('No se pudo leer el horómetro de la foto. Escríbelo a mano.'), '');
+    } catch (e) {
+      this.leyendo.set(false);
+      this.falla('No se pudo cargar la foto', e);
+    }
+  }
+
+  async guardarRegistro() {
+    const id = this.seleccionadoId();
+    const tipo = this.registro();
+    const r = this.reg;
+    if (!id || !tipo) return;
+    this.ocupado.set(true);
+    try {
+      if (tipo === 'lectura') {
+        const f = this.fotoPrincipal();
+        if (!f) { this.toast.error(this.i18n.t('Toma o elige la foto del horómetro'), ''); return; }
+        if (r.horometro == null || r.horometro < 0) { this.toast.error(this.i18n.t('Escribe el horómetro que marca la foto'), ''); return; }
+        const res = await this.service.registrarLectura({ contratoId: id, fecha: r.fecha, motivo: r.motivo, horometro: r.horometro, foto: f.blob, ia: this.lecturaIA() });
+        this.toast.success(this.i18n.t('Lectura registrada'), `${this.i18n.t('Horas del día')}: ${res.horas_dia}`);
+      } else if (tipo === 'combustible') {
+        if (r.galones == null || r.galones <= 0) { this.toast.error(this.i18n.t('Escribe los galones'), ''); return; }
+        const fh = this.fotoPrincipal();
+        if (fh && r.horometro == null) { this.toast.error(this.i18n.t('Escribe el horómetro que marca la foto'), ''); return; }
+        await this.service.registrarCombustible({
+          contratoId: id, fecha: r.fecha, galones: r.galones, pagadoPor: r.pagadoPor, nota: r.nota,
+          horometro: fh ? r.horometro : null, fotoHorometro: fh?.blob ?? null, fotoConduce: this.fotoConduce()?.blob ?? null, ia: this.lecturaIA(),
+        });
+        this.toast.success(this.i18n.t('Combustible registrado'), '');
+      } else {
+        if (r.horometroInicio == null || r.horometroFin == null || r.horometroFin < r.horometroInicio) { this.toast.error(this.i18n.t('Revisa los horómetros: el final no puede ser menor al inicial'), ''); return; }
+        if (r.queHizo.trim().length < 3) { this.toast.error(this.i18n.t('Escribe qué hizo la máquina'), ''); return; }
+        await this.service.guardarReporte({
+          contratoId: id, fecha: r.fecha, horaInicio: r.horaInicio, horaFin: r.horaFin, almuerzoMin: r.almuerzoMin || 0,
+          horometroInicio: r.horometroInicio, horometroFin: r.horometroFin, queHizo: r.queHizo, talonarioNumero: r.talonario,
+          galones: r.galones, motivoExceso: r.motivoExceso, foto: this.fotoPrincipal()?.blob ?? null,
+        });
+        this.toast.success(this.i18n.t('Reporte guardado'), '');
+      }
+      this.registro.set(null);
+      await this.abrir(id);
+    } catch (e) {
+      this.falla('No se pudo guardar', e);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
 }

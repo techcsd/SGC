@@ -7,13 +7,13 @@
     "inventario/pendientes-cierre": {
       "enforce": false
     },
-    "alquiler": {
-      "enforce": false
-    },
     "mi-agente": {
       "enforce": false
     },
     "tecnologia/odoo-conciliacion": {
+      "enforce": false
+    },
+    "alquiler": {
       "enforce": false
     },
     "admin/adopcion": {

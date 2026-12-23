@@ -32,3 +32,6 @@ Avisos (reporte del día que falta a las 6 p. m.; días por revisar > 48 h), PDF
 - **Flota**: cada lectura sube `vehiculos.kilometraje` (que para máquinas con `medida_uso = 'horas'` es el horómetro; solo sube).
 - **Combustible**: `alquiler_combustible_registrar(…)` acepta foto del horómetro (+ horómetro leído) y, opcional, foto del conduce; los galones se escriben. Con horómetro, también marca una lectura `combustible`.
 - **Para Flota/Logística**: `alquiler_horas_resumen(p_contrato, p_dias)` → horas de hoy, semana, mes, promedio 30 días, galones del mes, estado de hoy (trabajando / en pausa / terminó / sin reporte), y tablas por día, semana y mes. Se ve en Alquiler › detalle del contrato › «Horas de uso». `alquiler_lecturas_de(p_contrato, p_dias)` lista las fotos con lo que leyó la IA y si el operador lo corrigió.
+
+## Hotfix 1.249.3 — la web hace lo mismo que la app
+En cada contrato activo (`/alquiler`) hay tres acciones: **Foto del horómetro** (con motivo), **Registrar combustible** y **Reporte del día**. Usan las mismas RPC (`alquiler_lectura_registrar`, `alquiler_combustible_registrar`, `alquiler_reporte_guardar`), el bucket `alquiler` (`<contrato>/<fecha>/<tipo>-<uuid>.jpg`) y la edge `alquiler-leer-horometro`. Las fotos se reducen a 1600 px antes de subir. El módulo tiene icono SVG propio en el menú.

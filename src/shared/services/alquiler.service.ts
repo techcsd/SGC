@@ -208,4 +208,85 @@ export class AlquilerService {
     const { data } = await this.supabase.client.storage.from('alquiler').createSignedUrl(path, 600);
     return data?.signedUrl ?? null;
   }
+
+  // ── Registro desde la web (mismo flujo que la app: foto → IA lee → la persona confirma → el servidor calcula) ──
+
+  /** Reduce la foto (lado mayor 1600 px, JPEG 0.82): las del celular pesan varios MB y la IA no necesita más. */
+  async comprimirFoto(file: File): Promise<Blob> {
+    const bmp = await createImageBitmap(file);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k);
+    c.height = Math.round(bmp.height * k);
+    c.getContext('2d')?.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    return await new Promise<Blob>((ok, no) => c.toBlob((b) => (b ? ok(b) : no(new Error('No se pudo leer la foto'))), 'image/jpeg', 0.82));
+  }
+
+  /** Foto del horómetro → edge `alquiler-leer-horometro`. null si falla: la persona escribe el número a mano. */
+  async leerHorometro(foto: Blob, contratoId: string): Promise<{ horometro: number | null; confianza: number } | null> {
+    try {
+      const data = await new Promise<string>((ok, no) => {
+        const r = new FileReader();
+        r.onload = () => ok(String(r.result).split(',')[1] ?? '');
+        r.onerror = () => no(r.error);
+        r.readAsDataURL(foto);
+      });
+      const { data: r, error } = await this.supabase.client.functions.invoke('alquiler-leer-horometro', {
+        body: { imagen: { data, mime: 'image/jpeg' }, contrato_id: contratoId },
+      });
+      if (error || !r || r.ok === false) return null;
+      const h = r.horometro === null || r.horometro === undefined ? null : Number(r.horometro);
+      return { horometro: h !== null && Number.isFinite(h) ? h : null, confianza: Number(r.confianza ?? 0) };
+    } catch {
+      return null;
+    }
+  }
+
+  private async subir(contratoId: string, fecha: string, tipo: 'lectura' | 'horometro' | 'conduce' | 'talonario', foto: Blob): Promise<string> {
+    const path = `${contratoId}/${fecha}/${tipo}-${crypto.randomUUID()}.jpg`;
+    const { error } = await this.supabase.client.storage.from('alquiler').upload(path, foto, { contentType: 'image/jpeg' });
+    if (error) throw new Error(error.message);
+    return path;
+  }
+
+  /** Lectura del horómetro por foto + motivo. El servidor calcula las horas del día y actualiza la máquina en Flota. */
+  async registrarLectura(i: { contratoId: string; fecha: string; motivo: AlquilerLectura['motivo']; horometro: number; foto: Blob; ia: { horometro: number | null; confianza: number } | null }): Promise<{ horas_dia: number }> {
+    const path = await this.subir(i.contratoId, i.fecha, 'lectura', i.foto);
+    const { data, error } = await this.supabase.client.rpc('alquiler_lectura_registrar', {
+      p_client_uuid: crypto.randomUUID(), p_contrato: i.contratoId, p_motivo: i.motivo, p_horometro: i.horometro, p_foto_path: path,
+      p_horometro_ia: i.ia?.horometro ?? null, p_confianza_ia: i.ia?.confianza ?? null,
+    });
+    if (error) throw new Error(error.message);
+    return data as { horas_dia: number };
+  }
+
+  /** Combustible: galones + (opcional) foto del horómetro y foto del conduce. Con horómetro también cuenta como lectura. */
+  async registrarCombustible(i: {
+    contratoId: string; fecha: string; galones: number; pagadoPor: 'cliente' | 'csd'; nota: string;
+    horometro: number | null; fotoHorometro: Blob | null; fotoConduce: Blob | null; ia: { horometro: number | null; confianza: number } | null;
+  }): Promise<void> {
+    const fh = i.fotoHorometro ? await this.subir(i.contratoId, i.fecha, 'horometro', i.fotoHorometro) : null;
+    const fc = i.fotoConduce ? await this.subir(i.contratoId, i.fecha, 'conduce', i.fotoConduce) : null;
+    const { error } = await this.supabase.client.rpc('alquiler_combustible_registrar', {
+      p_contrato: i.contratoId, p_fecha: i.fecha, p_galones: i.galones, p_pagado_por: i.pagadoPor, p_foto_path: fc, p_nota: i.nota.trim() || null,
+      p_foto_horometro_path: fh, p_horometro: i.horometro, p_client_uuid: crypto.randomUUID(),
+      p_horometro_ia: i.ia?.horometro ?? null, p_confianza_ia: i.ia?.confianza ?? null,
+    });
+    if (error) throw new Error(error.message);
+  }
+
+  /** Reporte del día a mano (talonario). Corregir el día = guardar otra vez la misma fecha. */
+  async guardarReporte(r: {
+    contratoId: string; fecha: string; horaInicio: string; horaFin: string; almuerzoMin: number; horometroInicio: number; horometroFin: number;
+    queHizo: string; talonarioNumero: string; galones: number | null; motivoExceso: string; foto: Blob | null;
+  }): Promise<void> {
+    const path = r.foto ? await this.subir(r.contratoId, r.fecha, 'talonario', r.foto) : null;
+    const { error } = await this.supabase.client.rpc('alquiler_reporte_guardar', {
+      p_client_uuid: crypto.randomUUID(), p_contrato: r.contratoId, p_fecha: r.fecha, p_hora_inicio: r.horaInicio, p_hora_fin: r.horaFin,
+      p_almuerzo_min: r.almuerzoMin, p_horometro_inicio: r.horometroInicio, p_horometro_fin: r.horometroFin, p_que_hizo: r.queHizo.trim(),
+      p_talonario_numero: r.talonarioNumero.trim() || null, p_talonario_foto_path: path, p_galones: r.galones, p_motivo_exceso: r.motivoExceso.trim() || null,
+    });
+    if (error) throw new Error(error.message);
+  }
 }
