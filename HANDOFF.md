@@ -1,5 +1,14 @@
 # HANDOFF — SGC
 
+## 🟢 28-dic-2026 (tarde) — Web **1.251.0 EN PROD** (PR #531 → dev, #532 → main; OK de Xaviel «push all to prod»)
+
+- Hecho: EM13 informes del agente en tarjeta, EM18 correcciones desde Claude (echada, bitácora, contrato de alquiler) + confirmación en el chat, EM9 filtro de calendario, EM16 aviso SGC/Odoo + `qa/em16-duplicados-odoo.csv`, EM17 guard de rutas de notificación, EM6 animaciones en 93 bloques, chips de estado en Conduces, «Confirmo» y estado de cuenta imprimible en Alquiler.
+- En prod: `em23`, `em24`, `em25` y funciones `mcp`, `assistant`, `agente-personal`, `claude-borrador`.
+- Duplicados Odoo: solo «BOTA DE GOMA # 41» (productos 1260 y 1491). No se fusionó nada.
+- El guard de rutas acepta 17 avisos que ya existían (`scripts/rutas-notificacion.excepciones.json`).
+- **Sin probar (humano):** informe generado por el agente de verdad, las tres correcciones desde Claude, aviso SGC/Odoo, «Confirmo»/impresión (dev sin contratos), texto del informe en la app y CSD Chat, Kreyòl.
+- Sin hacer: capturas antes/después (N7), revisar el conduce CND-8AFF2411, entrada en Dudas. HawkScan no corrió (sin `hawk` ni clave).
+
 ## 🟢 28-dic-2026 — Web **1.250.0 EN PROD** (PR #527, #528 → dev, #529 → main; OK de Xaviel «i give u my ok and my --yes»)
 
 - En prod: `em19`, `em20`, `em21`, `em22` (ledger) y edge `reporte-desde-voz`. `release-check` 8/8. Versión registrada en `app_versiones`.

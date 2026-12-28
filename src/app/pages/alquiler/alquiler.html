@@ -48,6 +48,36 @@
             <div class="alq__kpi"><span>{{ 'Horómetro de entrega' | t }}</span><strong>{{ c.horometro_entrega | number:'1.0-1' }}</strong></div>
           </div>
 
+          <!-- Registrar (lo mismo que hace el operador en la app) -->
+          @if (c.estado === 'activo') {
+            <section class="alq__operar" aria-labelledby="alq-operar">
+              <div class="alq__hoy">
+                <h3 id="alq-operar">{{ 'Hoy' | t }}</h3>
+                <strong>{{ uso()?.horas_hoy ?? 0 | number:'1.0-1' }} h</strong>
+              </div>
+              @if (lecturasHoy().length) {
+                <ul class="alq__hoy-lista">
+                  @for (l of lecturasHoy(); track l.id) {
+                    <li><span>{{ etiquetaMotivo(l.motivo) }}</span><span>{{ l.horometro | number:'1.0-1' }} · {{ l.momento | date:'h:mm a' }}</span></li>
+                  }
+                </ul>
+              }
+              <p class="alq__sub">{{ '¿Qué vas a registrar? Solo toma la foto del horómetro.' | t }}</p>
+              <div class="alq__momentos">
+                @for (m of momentos; track m.id) {
+                  <button type="button" class="alq__momento" [class.alq__momento--sug]="sugerido() === m.id" (click)="abrirRegistro('lectura', m.id)">
+                    <b>{{ m.etiqueta | t }}</b>
+                    <small>{{ m.ayuda | t }}</small>
+                  </button>
+                }
+              </div>
+              <div class="alq__registrar">
+                <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirRegistro('combustible')"><app-icon name="fuel" [size]="14" /> {{ 'Registrar combustible' | t }}</button>
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abrirRegistro('reporte')"><app-icon name="file-text" [size]="14" /> {{ 'Reporte del día' | t }}</button>
+              </div>
+            </section>
+          }
+
           <!-- Quién reporta -->
           <h3>{{ 'Quién reporta' | t }}</h3>
           <ul class="alq__personas">
@@ -83,15 +113,6 @@
                 <button type="button" class="sgc-btn sgc-btn--ghost" (click)="agregandoPersona.set(false)">{{ 'Cancelar' | t }}</button>
               </div>
             }
-          }
-
-          <!-- Registrar desde la web (igual que en la app) -->
-          @if (c.estado === 'activo') {
-            <div class="alq__registrar">
-              <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="abrirRegistro('lectura')"><app-icon name="camera" [size]="14" /> {{ 'Foto del horómetro' | t }}</button>
-              <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirRegistro('combustible')"><app-icon name="fuel" [size]="14" /> {{ 'Registrar combustible' | t }}</button>
-              <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirRegistro('reporte')"><app-icon name="file-text" [size]="14" /> {{ 'Reporte del día' | t }}</button>
-            </div>
           }
 
           <!-- Horas de uso (por fotos del horómetro) -->
@@ -130,7 +151,7 @@
                 <tbody>
                   @for (l of lecturas(); track l.id) {
                     <tr>
-                      <td>{{ l.momento.slice(0, 16).replace('T', ' ') }}</td>
+                      <td>{{ l.momento | date:'d/M/yyyy h:mm a' }}</td>
                       <td>{{ etiquetaMotivo(l.motivo) }}</td>
                       <td>{{ l.horometro | number:'1.0-1' }}</td>
                       <td>@if (l.horometro_ia !== null) { {{ l.horometro_ia | number:'1.0-1' }}@if (l.horometro_ia !== l.horometro) { <span class="sgc-badge sgc-badge--warning">{{ 'Corregido' | t }}</span> } } @else { — }</td>
@@ -308,10 +329,16 @@
     @if (registro() === 'lectura') {
       <label class="sgc-field">
         <span class="sgc-field__label">{{ 'Motivo' | t }}</span>
-        <select class="sgc-input sgc-select" [(ngModel)]="reg.motivo">
-          @for (m of motivosLectura; track m) { <option [value]="m">{{ etiquetaMotivo(m) }}</option> }
+        <select class="sgc-input sgc-select" [ngModel]="reg.motivo" (ngModelChange)="elegirMotivo($event)">
+          @for (m of momentos; track m.id) { <option [value]="m.id">{{ etiquetaMotivo(m.id) }}</option> }
         </select>
       </label>
+      @if (reg.fecha !== hoyISO) {
+        <label class="sgc-field">
+          <span class="sgc-field__label">{{ 'Hora de la lectura' | t }}</span>
+          <input class="sgc-input" type="time" [(ngModel)]="reg.hora" />
+        </label>
+      }
     }
 
     @if (registro() === 'lectura' || registro() === 'combustible') {

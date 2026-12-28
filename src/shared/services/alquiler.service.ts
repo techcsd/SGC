@@ -257,11 +257,11 @@ export class AlquilerService {
   }
 
   /** Lectura del horómetro por foto + motivo. El servidor calcula las horas del día y actualiza la máquina en Flota. */
-  async registrarLectura(i: { contratoId: string; fecha: string; motivo: AlquilerLectura['motivo']; horometro: number; foto: Blob; ia: { horometro: number | null; confianza: number } | null }): Promise<{ horas_dia: number }> {
+  async registrarLectura(i: { contratoId: string; fecha: string; motivo: AlquilerLectura['motivo']; horometro: number; foto: Blob; ia: { horometro: number | null; confianza: number } | null; momento?: string | null }): Promise<{ horas_dia: number }> {
     const path = await this.subir(i.contratoId, i.fecha, 'lectura', i.foto);
     const { data, error } = await this.supabase.client.rpc('alquiler_lectura_registrar', {
       p_client_uuid: crypto.randomUUID(), p_contrato: i.contratoId, p_motivo: i.motivo, p_horometro: i.horometro, p_foto_path: path,
-      p_horometro_ia: i.ia?.horometro ?? null, p_confianza_ia: i.ia?.confianza ?? null,
+      p_horometro_ia: i.ia?.horometro ?? null, p_confianza_ia: i.ia?.confianza ?? null, p_momento: i.momento ?? null,
     });
     if (error) throw new Error(error.message);
     return data as { horas_dia: number };
