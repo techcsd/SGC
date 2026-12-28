@@ -10551,5 +10551,13 @@
   "Y {n} más en el detalle.": "And {n} more in the details.",
   "Ocultar detalle": "Hide details",
   "Odoo dice": "Odoo says",
-  "no coincide con el SGC": "does not match SGC"
+  "no coincide con el SGC": "does not match SGC",
+  "¿Qué vas a registrar? Solo toma la foto del horómetro.": "What are you recording? Just take a photo of the hour meter.",
+  "Cuando arranca a trabajar": "When work starts",
+  "Cuando para a comer": "When stopping to eat",
+  "Otra parada (clima, espera…)": "Another stop (weather, waiting…)",
+  "Volvió al trabajo": "Back to work",
+  "Cuando retoma después de una pausa": "When resuming after a break",
+  "Cuando termina el día": "When the day ends",
+  "Hora de la lectura": "Reading time"
 }
