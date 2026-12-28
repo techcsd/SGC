@@ -1,5 +1,12 @@
 {
   "web": {
+    "1.251.3": {
+      "titulo": "Alquiler: agregar un operador de nuestro personal",
+      "cambios": [
+        { "t": "nuevo", "m": "Alquiler", "d": "En el contrato ya se puede poner como operador a una persona de la empresa, sin crearle un acceso nuevo." },
+        { "t": "arreglo", "m": "Alquiler", "d": "Quien solo opera o supervisa una máquina ya no ve botones de gestión (nuevo contrato, aprobar, estado de cuenta, cerrar)." }
+      ]
+    },
     "1.251.2": {
       "titulo": "Alquiler de maquinaria para más roles",
       "cambios": [

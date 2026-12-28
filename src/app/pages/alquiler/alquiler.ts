@@ -35,6 +35,8 @@ export class Alquiler implements OnInit {
   protected i18n = inject(I18nService);
 
   cargando = signal(true);
+  // Quien solo opera o supervisa no ve las acciones de gestión (el servidor las rechaza igual).
+  gestor = signal(false);
   contratos = signal<AlquilerContrato[]>([]);
   filtro = signal<'activo' | 'cerrado'>('activo');
   seleccionadoId = signal<string | null>(null);
@@ -73,6 +75,42 @@ export class Alquiler implements OnInit {
   persona = { nombre: '', telefono: '', correo: '', password: '', papel: 'operador' as 'operador' | 'supervisor' };
   accesoCreado = signal<{ usuario: string; password: string } | null>(null);
 
+  // Operador de nuestro personal
+  personal = signal<{ id: string; nombre: string }[]>([]);
+  agregandoPropio = signal(false);
+  propioId = '';
+  personalLibre = computed(() => {
+    const ya = new Set(this.personas().filter((p) => p.papel === 'operador' && p.activo).map((p) => p.usuario_id));
+    return this.personal().filter((u) => !ya.has(u.id));
+  });
+
+  async abrirAgregarPropio() {
+    try {
+      this.personal.set(await this.service.personal());
+      this.propioId = '';
+      this.agregandoPersona.set(false);
+      this.agregandoPropio.set(true);
+    } catch (e) {
+      this.falla('No se pudo cargar', e);
+    }
+  }
+
+  async asignarPropio() {
+    const id = this.seleccionadoId();
+    if (!id || !this.propioId) { this.toast.error(this.i18n.t('Elige a la persona'), ''); return; }
+    this.ocupado.set(true);
+    try {
+      await this.service.asignarOperador(id, this.propioId);
+      this.toast.success(this.i18n.t('Operador agregado'), this.i18n.t('Ya ve la máquina en Alquiler.'));
+      this.agregandoPropio.set(false);
+      this.personas.set(await this.service.personas(id));
+    } catch (e) {
+      this.falla('No se pudo guardar', e);
+    } finally {
+      this.ocupado.set(false);
+    }
+  }
+
   cuentaDesde = primeroDeMes();
   cuentaHasta = hoy();
 
@@ -84,11 +122,16 @@ export class Alquiler implements OnInit {
   }
 
   async ngOnInit() {
+    try {
+      this.gestor.set(await this.service.esGestor());
+    } catch (e) {
+      this.falla('No se pudo cargar', e);
+    }
     await this.cargar();
     const veh = this.route.snapshot.queryParamMap.get('vehiculo');
     const id = this.route.snapshot.queryParamMap.get('id');
     if (id && this.contratos().some((c) => c.id === id)) await this.abrir(id);
-    if (veh) await this.abrirNuevo(veh);
+    if (veh && this.gestor()) await this.abrirNuevo(veh);
     // Con contratos activos se abre el primero: registrar queda a un clic, como en la app.
     else if (!this.seleccionadoId()) {
       const primero = this.visibles()[0];
@@ -118,6 +161,8 @@ export class Alquiler implements OnInit {
     this.lecturas.set([]);
     this.devolviendo.set(null);
     this.cerrando.set(false);
+    this.agregandoPersona.set(false);
+    this.agregandoPropio.set(false);
     try {
       this.reportes.set(await this.service.reportes(id));
       this.personas.set(await this.service.personas(id));
