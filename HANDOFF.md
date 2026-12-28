@@ -1,12 +1,12 @@
 # HANDOFF — SGC
 
-## 🟡 28-dic-2026 — Pendientes de la ronda EM: carnets 8 por hoja, reintentos de voz, aviso al resolver (rama `feature/em-carnets-voz-aviso`, sin push)
+## 🟡 28-dic-2026 — Pendientes de la ronda EM: carnets 8 por hoja, reintentos de voz, aviso al resolver (rama `feature/em-carnets-voz-aviso`, PR a `dev`)
 
 - **N26:** «8 por hoja, a doble cara» (lista y expediente), 4 por hoja por omisión y se recuerda el formato, «N elegidas · M con carnet», «Generar carnets que faltan». PDF de prueba revisado (Edge headless); falta imprimir en la Epson y medir 85,6×54 mm.
 - **N25:** `em19` (`voz_intentos`) + edge `reporte-desde-voz`: 3 intentos antes de «fallo».
 - **Aviso al resolver:** `em20`, trigger único (a mano antes NO avisaba) con código RP y `/soporte?id=`.
-- **Estado:** `em19`/`em20` y la edge en **dev**; la web NO está en dev.sgcconstructorasd.com (falta merge a `dev`). Nada en prod. Sin bump de versión. `ht` sin revisar. La app: confirmar que entiende `/soporte?id=`.
-- **Hallazgo aparte (sin tocar):** el bucket `alquiler` no tiene política UPDATE en prod y csd-app sube con `upsert:true`: un reintento de foto puede fallar, y `npm run build` local se detiene en `audit-buckets-upsert-policy`.
+- **Estado:** `em19`/`em20` y la edge en **dev**; la web llega a dev.sgcconstructorasd.com con el merge a `dev`. Nada en prod. Sin bump de versión. `ht` sin revisar. La app: confirmar que entiende `/soporte?id=`.
+- **`em21`:** política UPDATE del bucket `alquiler` (la app sube con `upsert:true` y el reintento fallaba). En dev; **falta en prod**.
 - `sql/tests/em3-…` falla en dev porque asume códigos sin huecos (las pruebas con rollback consumen números).
 
 ## 🟢 23-dic-2026 — Ronda EM, cola: web **1.249.3 EN PROD** (Alquiler en la web + icono SVG), SQL de la app (em10-app, em7, em7b, hf2-hf4) y cierre de PRs
