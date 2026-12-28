@@ -1,0 +1,19 @@
+[
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/flota/checklists",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/flota/combustible-log",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/flota/mantenimientos",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/flota/seguimiento",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/flota/transferencias",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/inventario/ajustes-odoo",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/inventario/apertura",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/inventario/conduces",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/inventario/material-no-catalogado",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/inventario/oficina",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/inventario/pendientes-cierre",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/inventario/reposicion",
+  "supabase/functions/_shared/agentes-ambito-reglas.ts::/inventario/requisiciones",
+  "supabase/functions/_shared/correo.ts::/tecnologia",
+  "supabase/functions/agente-cronista/index.ts::/tecnologia/agentes",
+  "supabase/functions/agente-pendientes/index.ts::/notas",
+  "supabase/functions/wa-seguimiento/index.ts::/compa"
+]

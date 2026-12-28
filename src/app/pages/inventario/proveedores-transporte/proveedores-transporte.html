@@ -51,7 +51,7 @@
           </div>
 
           @if (abierto() === p.id) {
-            <div class="pt-perfil">
+            <div class="mv-entra-bloque pt-perfil">
               @if (cargandoViajes()) {
                 <p class="pt-loading">{{ 'Cargando viajes…' | t }}</p>
               } @else if (viajes().length === 0) {

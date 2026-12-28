@@ -181,7 +181,7 @@
 <!-- Drawer: editar cupo de tarjeta -->
 <app-form-drawer [title]="'Editar cupo de tarjeta' | t" [open]="!!editando()" (closed)="cerrarEditar()">
   @if (editando(); as t) {
-    <div class="cct__form">
+    <div class="mv-entra-bloque cct__form">
       <p><strong>{{ t.titular_nombre ?? 'Tarjeta' }}</strong> · ···{{ t.codigo_tarjeta.slice(-4) }}</p>
       <label class="sgc-field">
         <span>{{ 'Cupo en galones (opcional)' | t }}</span>

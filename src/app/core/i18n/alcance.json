@@ -651,6 +651,9 @@
     },
     "verificar": {
       "enforce": true
+    },
+    "mensajes/tarjeta-informe": {
+      "enforce": false
     }
   }
 }

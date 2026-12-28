@@ -1136,6 +1136,7 @@ export const TOOLS: ToolDef[] = [
     { name: "proponer_edicion_mantenimiento", tabla: "mantenimientos", modulo: "flota", que: "un mantenimiento (descripción, fecha, costo, proveedor, estado, notas)" },
     { name: "proponer_edicion_reunion", tabla: "reuniones", modulo: "reuniones", que: "una reunión (título, hora, lugar, modalidad, enlace)" },
     { name: "proponer_edicion_requisicion", tabla: "solicitudes_material", modulo: "inventario", que: "la cabecera de una requisición (notas, urgencia, fecha de necesidad)" },
+    { name: "proponer_correccion_echada", tabla: "registros_combustible", modulo: "flota", que: "el texto de una echada de combustible (estacion, notas, numero_recibo; los galones, el monto y el kilometraje no se cambian desde aquí)" },
   ]).map(({ name, tabla, modulo, que }): ToolDef => ({
     name,
     description: `PREPARA (borrador, NO aplica) cambiar ${que}. Muestra «antes → después» y la persona confirma. Solo los campos permitidos; mismas reglas de acceso que la pantalla. Requiere módulo ${modulo}.`,
@@ -1159,6 +1160,23 @@ export const TOOLS: ToolDef[] = [
     modulos: [modulo], canales: ["compa", "mcp"],
     input_schema: { type: "object", properties: { datos: { type: "object", description: "campos del registro nuevo" } }, required: ["datos"], additionalProperties: false },
     write: { tipo: "creacion_registro", execRpc: "crear_registro", execMap: (p) => ({ p_tabla: tabla, p_datos: p.datos }) },
+  }))),
+  ...(([
+    { name: "proponer_correccion_bitacora", rpc: "bitacora_corregir", modulo: "bitacora", que: "una bitácora PROPIA de los últimos 7 días (comentarios, bloque_entrepiso, ingeniero_responsable, hora_fin_trabajo)" },
+    { name: "proponer_edicion_contrato_alquiler", rpc: "alquiler_contrato_corregir", modulo: "alquiler", que: "un contrato de alquiler activo (obra_cliente, hasta, notas; la tarifa no se cambia desde aquí)" },
+  ]).map(({ name, rpc, modulo, que }): ToolDef => ({
+    name,
+    description: `PREPARA (borrador, NO aplica) cambiar ${que}. Muestra «antes → después» y la persona confirma. Requiere módulo ${modulo}.`,
+    modulos: [modulo], canales: ["compa", "mcp"],
+    input_schema: { type: "object", properties: {
+      id: { type: "string", description: "id (uuid) del registro; búscalo antes con la herramienta de consulta" },
+      cambios: { type: "object", description: "campos a cambiar y su nuevo valor, ej. {\"notas\":\"…\"}" },
+    }, required: ["id", "cambios"], additionalProperties: false },
+    write: {
+      tipo: "edicion_registro", execRpc: rpc,
+      execMap: (p) => ({ p_id: p.id, p_cambios: p.cambios, p_aplicar: true }),
+      previa: { rpc, map: (p) => ({ p_id: p.id, p_cambios: p.cambios, p_aplicar: false }) },
+    },
   }))),
   {
     name: "proponer_cierre_conduces",

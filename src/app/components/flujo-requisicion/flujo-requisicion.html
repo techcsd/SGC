@@ -29,7 +29,7 @@
             }
           </button>
           @if (etapaAbierta() === e.etapa) {
-            <div class="flujo-requisicion__detalle">
+            <div class="mv-entra-bloque flujo-requisicion__detalle">
               @if (cargandoDetalle()) {
                 <p>{{ 'Cargando…' | t }}</p>
               } @else if (!detalle().length) {

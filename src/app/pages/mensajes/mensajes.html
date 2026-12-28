@@ -166,7 +166,9 @@
                 <span class="msg__autor">{{ autorNombre(m) }}</span>
               }
               <div class="msg__bubble">
-                @if (m.contenido && esInforme(m.contenido)) {
+                @if (tarjetaDe(m); as tj) {
+                  <app-tarjeta-informe [tarjeta]="tj" [detalle]="m.contenido ?? ''" />
+                } @else if (m.contenido && esInforme(m.contenido)) {
                   <!-- EM13 — informe del agente (markdown) pintado como tarjeta legible -->
                   <div class="msg__informe">
                     @for (b of bloquesInforme(m.contenido); track $index) {

@@ -2,4 +2,4 @@
 export const APP_VERSION = '1.250.0';
 export const APP_VERSION_TITULO: string | null = "Carnets 8 por hoja, aviso al resolver tu reporte y reintentos de voz";
 export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Personal de obra","d":"Carnets 8 por hoja carta, a doble cara (desde la lista o el expediente), y botón para generar los carnets que faltan."},{"t":"mejora","m":"Personal de obra","d":"La impresión en lote usa 4 carnets por hoja por omisión, recuerda el formato elegido y muestra cuántas personas elegidas tienen carnet."},{"t":"nuevo","m":"Comentarios y Reportes","d":"Cuando tu reporte queda resuelto recibes un aviso con su código que abre ese reporte."},{"t":"arreglo","m":"Comentarios y Reportes","d":"El resumen automático de una nota de voz se reintenta hasta 3 veces antes de marcarse como fallido."},{"t":"arreglo","m":"Alquiler","d":"Reintentar la subida de una foto de alquiler ya no da error de permisos."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/b8f9790";
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/70daf24";

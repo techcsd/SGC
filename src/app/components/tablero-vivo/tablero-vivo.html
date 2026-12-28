@@ -30,7 +30,7 @@
             <span class="tv__alerta-texto">{{ (d.kpis.usos_sin_cerrar === 1 ? 'uso sin cerrar hace más de 24 h' : 'usos sin cerrar hace más de 24 h') | t }}</span>
           </button>
           @if (usosSinCerrarAbierto()) {
-            <div class="tv__alerta-detalle">
+            <div class="mv-entra-bloque tv__alerta-detalle">
               @if (cargandoUsosSinCerrar()) {
                 <p>{{ 'Cargando…' | t }}</p>
               } @else if (!usosSinCerrarDetalle().length) {
@@ -63,7 +63,7 @@
             <span class="tv__alerta-texto">{{ (d.flujo.atrasados === 1 ? 'atrasado' : 'atrasados') | t }}</span>
           </button>
           @if (atrasadosAbierto()) {
-            <div class="tv__alerta-detalle">
+            <div class="mv-entra-bloque tv__alerta-detalle">
               @if (cargandoAtrasados()) {
                 <p>{{ 'Cargando…' | t }}</p>
               } @else if (!atrasadosDetalle().length) {

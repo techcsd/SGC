@@ -166,6 +166,11 @@
                     </td>
                     <td><span class="sgc-badge" [class.sgc-badge--success]="r.estado === 'aprobado'" [class.sgc-badge--warning]="r.estado === 'por_revisar'" [class.sgc-badge--danger]="r.estado === 'devuelto'">{{ estadoLabel(r.estado) | t }}</span></td>
                     <td class="alq__acc">
+                      @if (r.confirmado_por_supervisor) {
+                        <span class="sgc-badge sgc-badge--success">{{ 'Confirmado' | t }}</span>
+                      } @else if (c.estado === 'activo' && soySupervisor()) {
+                        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="ocupado()" (click)="confirmar(r)">{{ 'Confirmo' | t }}</button>
+                      }
                       @if (c.estado === 'activo' && r.estado !== 'aprobado') {
                         <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" [disabled]="ocupado()" (click)="aprobar(r)">{{ 'Aprobar' | t }}</button>
                         <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="devolviendo.set(r.id)">{{ 'Devolver' | t }}</button>

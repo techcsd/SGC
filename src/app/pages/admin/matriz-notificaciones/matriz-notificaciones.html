@@ -45,7 +45,7 @@
         {{ 'el usuario también puede silenciarlas en su perfil.' | t }}
       </p>
       @if (mostrarReglas()) {
-        <div class="table-scroll">
+        <div class="mv-entra-bloque table-scroll">
           <table class="data-table">
             <thead>
               <tr>
@@ -132,7 +132,7 @@
 
     <!-- BK1 — Reglas específicas por ROL y por USUARIO (precedencia usuario > rol > global) -->
     @if (mostrarReglas()) {
-      <section class="mn-card">
+      <section class="mv-entra-bloque mn-card">
         <div class="mn-card__head">
           <h2 class="mn-card__title">{{ 'Reglas por rol y por usuario' | t }}</h2>
         </div>

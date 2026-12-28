@@ -86,14 +86,9 @@
     </select>
   </div>
 
-  <div class="sgc-field filters-bar__select">
-    <select [value]="estadoFilter()" (change)="onEstado($any($event.target).value)" aria-label="{{ 'Filtrar por estado' | t }}">
-      <option value="">{{ 'Todos los estados' | t }}</option>
-      @for (e of estadosPresentes(); track e) {
-        <option [value]="e">{{ $any(ESTADO_LABELS)[e] | t }}</option>
-      }
-    </select>
-  </div>
+  <button class="sgc-btn sgc-btn--ghost" type="button" [attr.aria-expanded]="verEstados()" aria-controls="chips-estado" (click)="verEstados.set(!verEstados())">
+    {{ 'Filtrar por estado' | t }}@if (estadoFilter()) { : {{ $any(ESTADO_LABELS)[estadoFilter()] | t }} }
+  </button>
 
   <div class="sgc-field">
     <input type="date" [value]="desde()" (change)="onDesde($any($event.target).value)" aria-label="{{ 'Desde' | t }}" title="{{ 'Desde' | t }}" />
@@ -108,6 +103,19 @@
     </button>
   }
 </div>
+
+@if (verEstados()) {
+  <div class="estado-chips mv-entra-bloque" id="chips-estado" role="group" aria-label="{{ 'Filtrar por estado' | t }}">
+    <button type="button" class="estado-chips__chip" [class.active]="!estadoFilter()" [attr.aria-pressed]="!estadoFilter()" (click)="onEstado('')">
+      {{ 'Todos' | t }} <span>{{ rows().length }}</span>
+    </button>
+    @for (c of chipsEstado(); track c.valor) {
+      <button type="button" class="estado-chips__chip" [class.active]="estadoFilter() === c.valor" [attr.aria-pressed]="estadoFilter() === c.valor" (click)="onEstado(c.valor)">
+        {{ $any(ESTADO_LABELS)[c.valor] | t }} <span>{{ c.total }}</span>
+      </button>
+    }
+  </div>
+}
 
 @if (error()) {
   <div class="page-error" role="alert">{{ error() }}</div>

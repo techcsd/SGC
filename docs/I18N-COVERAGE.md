@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11727/11733 literales de 217 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11741/11747 literales de 217 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -11,7 +11,7 @@
 | inventario/pendientes-cierre | scope | 30 | 29 | 1 | 97% |
 | mi-agente | scope | 64 | 63 | 1 | 98% |
 | tecnologia/odoo-conciliacion | scope | 59 | 58 | 1 | 98% |
-| alquiler | scope | 156 | 154 | 2 | 99% |
+| alquiler | scope | 159 | 157 | 2 | 99% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
 | admin/agentes-rol | scope | 39 | 39 | 0 | 100% |
 | admin/almacenes-duplicados | enforce | 15 | 15 | 0 | 100% |
@@ -36,7 +36,7 @@
 | admin/roles | enforce | 167 | 167 | 0 | 100% |
 | admin/solicitudes-eliminacion | enforce | 7 | 7 | 0 | 100% |
 | admin/unidades | enforce | 10 | 10 | 0 | 100% |
-| admin/usuarios | enforce | 142 | 142 | 0 | 100% |
+| admin/usuarios | enforce | 144 | 144 | 0 | 100% |
 | admin/usuarios-duplicados | enforce | 17 | 17 | 0 | 100% |
 | admin/usuarios-test | enforce | 32 | 32 | 0 | 100% |
 | admin/vault | enforce | 95 | 95 | 0 | 100% |
@@ -119,7 +119,7 @@
 | inventario/conduce | enforce | 186 | 186 | 0 | 100% |
 | inventario/conduce-externo-ficha | enforce | 36 | 36 | 0 | 100% |
 | inventario/conduce-externo-form | enforce | 63 | 63 | 0 | 100% |
-| inventario/conduces | enforce | 35 | 35 | 0 | 100% |
+| inventario/conduces | enforce | 36 | 36 | 0 | 100% |
 | inventario/conduces-externos | enforce | 15 | 15 | 0 | 100% |
 | inventario/conduces-por-implementar | enforce | 15 | 15 | 0 | 100% |
 | inventario/confirmaciones | enforce | 27 | 27 | 0 | 100% |
@@ -174,7 +174,7 @@
 | proyectos/historial | enforce | 15 | 15 | 0 | 100% |
 | proyectos/kpi | enforce | 27 | 27 | 0 | 100% |
 | proyectos/lista | enforce | 164 | 164 | 0 | 100% |
-| proyectos/personal | enforce | 436 | 436 | 0 | 100% |
+| proyectos/personal | enforce | 444 | 444 | 0 | 100% |
 | reuniones/reunion-ficha | enforce | 78 | 78 | 0 | 100% |
 | reuniones/reuniones-lista | enforce | 56 | 56 | 0 | 100% |
 | rrhh/activos | enforce | 41 | 41 | 0 | 100% |
@@ -224,6 +224,7 @@
 | tecnologia/whatsapp | enforce | 202 | 202 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
+| mensajes/tarjeta-informe | - | 4 | 4 | 0 | 100% |
 
 ## Literales en `.ts` sin `t()` (DP-07c — toasts/confirm/alert/placeholder/label/titulo/mensaje)
 

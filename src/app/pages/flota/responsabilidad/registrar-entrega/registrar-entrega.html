@@ -22,7 +22,7 @@
     }
     <!-- W3 — pre-check: el vehículo ya está entregado a otro conductor -->
     @if (entregaAbierta(); as ea) {
-      <div class="re-precheck" role="status">
+      <div class="mv-entra-bloque re-precheck" role="status">
         <app-icon name="alert-triangle" [size]="15" /> {{ 'Este vehículo figura entregado a' | t }} <strong>{{ ea.conductor }}</strong>
         {{ 'desde el' | t }} {{ ea.desde | fecha: 'dd/MM/yyyy HH:mm' }} ({{ ea.km | number: '1.0-0' }} {{ 'km).' | t }}
         @if (esFlotaElevado) {

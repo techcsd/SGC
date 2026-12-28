@@ -56,6 +56,9 @@ const TITULO_POR_TOOL: Record<string, string> = {
   proponer_asignacion_equipo: 'Reasignación de equipo',
   proponer_tipo_equipo: 'Nuevo tipo de equipo',
   proponer_equipos_tecnologicos_lote: 'Lote de equipos tecnológicos',
+  proponer_correccion_echada: 'Corrección de echada',
+  proponer_correccion_bitacora: 'Corrección de bitácora',
+  proponer_edicion_contrato_alquiler: 'Cambio en un contrato de alquiler',
 };
 
 @Component({

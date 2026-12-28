@@ -19,7 +19,7 @@
 
 <!-- BV1 — permisos de registro retroactivo (solo flota-elevado/admin) -->
 @if (esFlotaElevado() && mostrarPermisos()) {
-  <div class="sgc-card cl-permisos">
+  <div class="mv-entra-bloque sgc-card cl-permisos">
     <h2 class="cl-permisos__title">{{ 'Permisos de registro retroactivo' | t }}</h2>
     <p class="cl-permisos__hint">{{ 'Por defecto una echada se registra con fecha de hoy. Otorga aquí un permiso temporal para que un usuario pueda registrar echadas con fecha pasada (hasta N días atrás, hasta que venza).' | t }}</p>
 

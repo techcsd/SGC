@@ -10,6 +10,8 @@ import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 import { humanizeError } from '../../../shared/utils/friendly-error.util';
 import { Icon } from '../../../shared/ui/icon/icon';
+import { UserService } from '../../core/services/user.service';
+import { estadoCuentaHtml } from '../../../shared/utils/alquiler-estado-cuenta.util';
 
 const hoy = () => new Date().toLocaleDateString('en-CA');
 const primeroDeMes = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).toLocaleDateString('en-CA'); };
@@ -28,6 +30,7 @@ export class Alquiler implements OnInit {
   private service = inject(AlquilerService);
   private toast = inject(ToastService);
   private route = inject(ActivatedRoute);
+  private users = inject(UserService);
   protected i18n = inject(I18nService);
 
   cargando = signal(true);
@@ -237,7 +240,36 @@ export class Alquiler implements OnInit {
   }
 
   imprimirCuenta() {
-    window.print();
+    const k = this.cuenta();
+    const c = this.seleccionado();
+    if (!k || !c) return;
+    const win = window.open('', '_blank');
+    if (!win) { this.toast.error(this.i18n.t('Permite las ventanas emergentes para imprimir'), ''); return; }
+    const v = c.vehiculo;
+    win.document.write(estadoCuentaHtml(k, {
+      cliente: c.cliente?.nombre ?? '—',
+      maquina: [v?.marca, v?.modelo, v?.placa].filter(Boolean).join(' ') || v?.tipo || '—',
+      obra: c.obra_cliente,
+    }));
+    win.document.close();
+  }
+
+  soySupervisor = computed(() => {
+    const yo = this.users.profile()?.id;
+    return this.personas().some((p) => p.usuario_id === yo && p.papel === 'supervisor' && p.activo);
+  });
+
+  async confirmar(r: AlquilerReporte) {
+    this.ocupado.set(true);
+    try {
+      await this.service.confirmar(r.id);
+      const id = this.seleccionadoId();
+      if (id) this.reportes.set(await this.service.reportes(id));
+    } catch (e) {
+      this.falla('No se pudo guardar', e);
+    } finally {
+      this.ocupado.set(false);
+    }
   }
 
   async devolverMaquina() {

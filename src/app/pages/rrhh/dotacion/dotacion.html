@@ -41,7 +41,7 @@
           <p class="text-muted">{{ 'Elige un empleado para ver lo que tiene asignado y registrarle una entrega.' | t }}</p>
         } @else {
           @if (mostrarForm()) {
-            <form class="dt-form" (submit)="$event.preventDefault(); guardarEntrega()">
+            <form class="mv-entra-bloque dt-form" (submit)="$event.preventDefault(); guardarEntrega()">
               <h2 class="dt-h">{{ 'Nueva entrega' | t }}</h2>
               <div class="dt-form__top">
                 <label class="dt-field"><span>{{ 'Fecha' | t }}</span>

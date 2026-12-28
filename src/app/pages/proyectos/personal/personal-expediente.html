@@ -57,7 +57,7 @@
           }
         </div>
         @if (editandoAseg()) {
-          <div class="pob-exp__aseg-edit">
+          <div class="mv-entra-bloque pob-exp__aseg-edit">
             <select #asegSel class="sgc-select" [value]="p.aseguramiento_estado ?? 'desconocido'">
               @for (a of aseguramientoEstados; track a.value) { <option [value]="a.value">{{ a.label }}</option> }
             </select>

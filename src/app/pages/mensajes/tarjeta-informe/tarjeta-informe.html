@@ -1,0 +1,43 @@
+<article class="tinf">
+  <h3 class="tinf__titulo">{{ tarjeta().titulo }}</h3>
+
+  <dl class="tinf__numeros">
+    @for (n of tarjeta().numeros; track n.etiqueta) {
+      <div class="tinf__numero" [class.tinf__numero--alerta]="n.tono === 'alerta'">
+        <dt>{{ n.etiqueta | t }}</dt>
+        <dd>{{ n.valor }}</dd>
+      </div>
+    }
+  </dl>
+
+  @if (tarjeta().atencion.length) {
+    <h4 class="tinf__sub">{{ 'Lo que necesita tu atención' | t }}</h4>
+    <ul class="tinf__atencion">
+      @for (a of tarjeta().atencion; track $index) {
+        <li>
+          <span>{{ a.texto }}</span>
+          <button type="button" class="tinf__ir" (click)="ir(a.ruta)" [attr.aria-label]="('Ir' | t) + ': ' + a.texto">{{ 'Ir' | t }}</button>
+        </li>
+      }
+    </ul>
+    @if (tarjeta().mas > 0) {
+      <p class="tinf__mas">{{ 'Y {n} más en el detalle.' | t: { n: tarjeta().mas } }}</p>
+    }
+  }
+
+  <button type="button" class="tinf__detalle-btn" [attr.aria-expanded]="abierto()" (click)="abierto.set(!abierto())">
+    {{ (abierto() ? 'Ocultar detalle' : 'Ver detalle') | t }}
+  </button>
+  @if (abierto()) {
+    <div class="tinf__detalle mv-entra-bloque">
+      @for (b of bloques(); track $index) {
+        @switch (b.t) {
+          @case ('h2') {}
+          @case ('h3') { <h4 class="tinf__sub">{{ b.texto }}</h4> }
+          @case ('p') { <p>{{ b.texto }}</p> }
+          @case ('ul') { <ul>@for (it of b.items; track $index) { <li>{{ it }}</li> }</ul> }
+        }
+      }
+    </div>
+  }
+</article>

@@ -237,7 +237,7 @@
 
     <!-- DO-10(h) — historial de versiones (pantalla simple de solo lectura). -->
     @if (verHistorialDe(); as s) {
-      <div class="sgc-card">
+      <div class="mv-entra-bloque sgc-card">
         <h2>{{ 'Historial de versiones' | t }} — {{ s.nombre }}</h2>
         @if (cargandoVersiones()) {
           <p class="text-muted">{{ 'Cargando…' | t }}</p>

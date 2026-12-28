@@ -108,7 +108,7 @@
     </div>
   </div>
   @if (agregando(); as nivel) {
-    <div class="sgc-field">
+    <div class="mv-entra-bloque sgc-field">
       <label for="pf-nuevo-ubic">{{ (nivel === 'municipio' ? 'Nombre del municipio' : 'Nombre del sector') | t }}</label>
       <div class="form-row">
         <input id="pf-nuevo-ubic" type="text" [formControl]="nombreNuevo" (keydown.enter)="$event.preventDefault(); confirmarAgregar()" />
