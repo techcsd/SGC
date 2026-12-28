@@ -1,7 +1,8 @@
 import { ADJUNTO_ACCEPT, tamanoLegible, validarAdjunto } from '../../../shared/utils/reporte-adjunto.util';
-import { Component, ChangeDetectionStrategy, inject, signal, computed, viewChild, OnInit, OnDestroy } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, computed, viewChild, OnInit, OnDestroy, DestroyRef } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ErrorVoz, ReportesUsuarioService, VozParaEnviar } from '../../../shared/services/reportes-usuario.service';
 import { GrabadoraAudio } from '../../../shared/components/grabadora-audio/grabadora-audio';
 import { UserService } from '../../core/services/user.service';
@@ -159,8 +160,20 @@ export class Soporte implements OnInit, OnDestroy {
     this.bienvenida.verOtraVez();
   }
 
+  private route = inject(ActivatedRoute);
+  private destroyRef = inject(DestroyRef);
+
   async ngOnInit() {
     await this.load();
+    // EM17 — un aviso «Tu reporte quedó resuelto» llega con ?id=: abre ese reporte (también si ya estabas aquí).
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((q) => this.abrirPorId(q.get('id')));
+  }
+
+  private abrirPorId(id: string | null) {
+    if (!id || this.error()) return;
+    const r = this.reportes().find((x) => x.id === id);
+    if (r) void this.abrirDetalle(r);
+    else this.saveError.set(this.i18n.t('Ese elemento ya no está.'));
   }
 
   // ── ED19 — detalle completo de un reporte propio (fotos, documentos, fechas, respuesta) ──

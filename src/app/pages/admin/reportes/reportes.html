@@ -162,9 +162,9 @@
           } @else if (r.voz_estado === 'sin_consentimiento') {
             <p class="admin-reportes__ia-msg">{{ 'Sin transcripción (sin consentimiento de IA).' | t }}</p>
           } @else if (r.voz_estado === 'pendiente') {
-            <p class="admin-reportes__ia-msg">{{ 'La transcripción todavía se está preparando.' | t }}</p>
+            <p class="admin-reportes__ia-msg">{{ 'Resumen pendiente: se está preparando y se reintenta solo.' | t }}</p>
           } @else if (r.voz_estado === 'fallo') {
-            <p class="admin-reportes__ia-msg">{{ 'No se pudo transcribir la nota de voz. Escúchala para entenderla.' | t }}</p>
+            <p class="admin-reportes__ia-msg">{{ 'Resumen pendiente: no se pudo preparar tras 3 intentos. Escucha la nota de voz.' | t }}</p>
           }
           @if (vozUrl(); as u) {
             <audio #aud class="admin-reportes__voz-audio" controls [src]="u"></audio>
