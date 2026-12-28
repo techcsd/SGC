@@ -86,7 +86,7 @@
                         </button>
                       </div>
                       @if (menuGrupoAbierto() === g.grupo!.id) {
-                        <div class="dn-menu dn-menu--grupo" role="menu">
+                        <div class="mv-entra-bloque dn-menu dn-menu--grupo" role="menu">
                           <button type="button" role="menuitem" [disabled]="!puedeAgregarSubgrupo(g.grupo!)" (click)="abrirCrearGrupo(g.grupo!.id); menuGrupoAbierto.set(null)">{{ 'Nuevo subgrupo' | t }}</button>
                           <button type="button" role="menuitem" (click)="abrirRenombrarGrupo(g.grupo!)">{{ 'Renombrar' | t }}</button>
                           <span class="dn-menu__sep"></span>

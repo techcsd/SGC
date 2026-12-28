@@ -79,7 +79,7 @@
 
 <!-- ── AD7/CE13 · Umbrales de rendimiento (admin o flota elevado = Raykler) ── -->
 @if (esFlotaElevado() && configPanelOpen()) {
-  <form class="combustible__config-panel sgc-card" [formGroup]="configForm" (ngSubmit)="saveConfig()">
+  <form class="mv-entra-bloque combustible__config-panel sgc-card" [formGroup]="configForm" (ngSubmit)="saveConfig()">
     <h3 class="combustible__config-title">{{ 'Calibración del rendimiento de combustible' | t }}</h3>
     <p class="combustible__config-hint">
       {{ 'El rendimiento solo es confiable de tanque lleno a tanque lleno y con distancia suficiente.' | t }}

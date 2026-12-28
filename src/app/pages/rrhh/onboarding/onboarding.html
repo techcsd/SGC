@@ -11,7 +11,7 @@
     <p class="text-muted">{{ 'Cargando…' | t }}</p>
   } @else {
     @if (mostrarFormVacante()) {
-      <form class="ob-add" (submit)="$event.preventDefault(); guardarVacante()">
+      <form class="mv-entra-bloque ob-add" (submit)="$event.preventDefault(); guardarVacante()">
         <label class="ob-field"><span>{{ 'Título' | t }}</span>
           <input type="text" [value]="fTitulo()" (input)="fTitulo.set($any($event.target).value)" placeholder="{{ 'Ej: Ayudante de carpintero' | t }}" />
         </label>
@@ -61,7 +61,7 @@
       <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirFormCandidato()">{{ 'Agregar candidato' | t }}</button>
 
       @if (mostrarFormCandidato()) {
-        <form class="ob-add" (submit)="$event.preventDefault(); guardarCandidato()">
+        <form class="mv-entra-bloque ob-add" (submit)="$event.preventDefault(); guardarCandidato()">
           <label class="ob-field"><span>{{ 'Nombre' | t }}</span>
             <input type="text" [value]="fcNombre()" (input)="fcNombre.set($any($event.target).value)" />
           </label>

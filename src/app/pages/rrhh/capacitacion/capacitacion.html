@@ -38,7 +38,7 @@
       <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirForm()">{{ 'Agregar capacitación' | t }}</button>
 
       @if (mostrarForm()) {
-        <form class="cp-add" (submit)="$event.preventDefault(); guardar()">
+        <form class="mv-entra-bloque cp-add" (submit)="$event.preventDefault(); guardar()">
           <label class="cp-field"><span>{{ 'Curso / certificación' | t }}</span>
             <input type="text" [value]="fCurso()" (input)="fCurso.set($any($event.target).value)" placeholder="{{ 'Ej: Seguridad en altura' | t }}" />
           </label>

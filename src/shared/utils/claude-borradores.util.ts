@@ -6,6 +6,9 @@
  */
 export const TITULO_BORRADOR: Record<string, string> = {
   proponer_tarea: 'Tarea',
+  proponer_correccion_echada: 'Corrección de echada',
+  proponer_correccion_bitacora: 'Corrección de bitácora',
+  proponer_edicion_contrato_alquiler: 'Cambio en un contrato de alquiler',
   proponer_cambio_tarea: 'Cambio en una tarea',
   proponer_requisicion: 'Requisición',
   proponer_decision_requisicion: 'Aprobar o rechazar una requisición',

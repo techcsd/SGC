@@ -60,7 +60,7 @@
     <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirFormPeriodo()">{{ 'Nuevo período (borrador)' | t }}</button>
 
     @if (mostrarFormPeriodo()) {
-      <form class="nm-add" (submit)="$event.preventDefault(); guardarPeriodo()">
+      <form class="mv-entra-bloque nm-add" (submit)="$event.preventDefault(); guardarPeriodo()">
         <label class="nm-field"><span>{{ 'Nombre' | t }}</span>
           <input type="text" [value]="fNombre()" (input)="fNombre.set($any($event.target).value)" placeholder="{{ 'Ej: Noviembre 2026 (1ra quincena)' | t }}" />
         </label>

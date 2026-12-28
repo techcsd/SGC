@@ -52,8 +52,8 @@
     },
     {
       "pantalla": "alquiler",
-      "total": 156,
-      "cubiertos": 154,
+      "total": 159,
+      "cubiertos": 157,
       "sin": 2,
       "pct": 99,
       "enScope": true,
@@ -305,8 +305,8 @@
     },
     {
       "pantalla": "admin/usuarios",
-      "total": 142,
-      "cubiertos": 142,
+      "total": 144,
+      "cubiertos": 144,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1135,8 +1135,8 @@
     },
     {
       "pantalla": "inventario/conduces",
-      "total": 35,
-      "cubiertos": 35,
+      "total": 36,
+      "cubiertos": 36,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1685,8 +1685,8 @@
     },
     {
       "pantalla": "proyectos/personal",
-      "total": 436,
-      "cubiertos": 436,
+      "total": 444,
+      "cubiertos": 444,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -2181,6 +2181,16 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
+      "faltantes": []
+    },
+    {
+      "pantalla": "mensajes/tarjeta-informe",
+      "total": 4,
+      "cubiertos": 4,
+      "sin": 0,
+      "pct": 100,
+      "enScope": false,
+      "enforce": false,
       "faltantes": []
     }
   ]

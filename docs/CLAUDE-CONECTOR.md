@@ -450,4 +450,6 @@ Regla: **Claude puede editar lo mismo que la persona puede editar en esa pantall
 
 **Ids reales:** las herramientas rechazan un `id`/`*_id` que no sea uuid (`validarIdsUuid`, prueba `herramientas-ids.test.ts`) — era el error `invalid input syntax for type uuid: "placeholder"` del gap de Raykler. Los reportes de Soporte aceptan además el código `RP-00061`.
 
-**Pendiente de F13:** confirmación dentro del chat con *elicitation* de MCP (hoy se devuelve el enlace al borrador), `proponer_echada`/`proponer_correccion_echada` (la RPC de la echada tiene 26 parámetros y fotos: se hace desde la pantalla), `proponer_correccion_bitacora` y la ampliación de escritura directa (CX2) a recordatorios/tareas propios.
+**EM18 (28-dic):** `proponer_correccion_echada` (estación, recibo, notas), `proponer_correccion_bitacora` (la propia, hasta 7 días: `sgc.bitacora_corregir`) y `proponer_edicion_contrato_alquiler` (`sgc.alquiler_contrato_corregir`). Todas muestran antes/después. Si el cliente soporta *elicitation*, el servidor MCP pide la confirmación dentro del chat (`supabase/functions/mcp/confirmacion.ts`); si no, devuelve el enlace al borrador.
+
+**Se queda en la pantalla:** crear una echada (exige la foto del tablero; `preparar_echada` abre el formulario) y la escritura directa (CX2) sobre recordatorios/tareas propios.

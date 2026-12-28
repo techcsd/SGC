@@ -58,6 +58,8 @@ export class RequisicionItemsMapper {
   categorias = input<Categoria[]>([]);
   /** Stock disponible por articulo_id en el almacén elegido (para decidir despacho vs compra). */
   stock = input<Record<string, number>>({});
+  /** EM16c — cantidad que Odoo reporta ahora en ese almacén; si difiere de la del SGC se avisa. */
+  stockOdoo = input<Record<string, number>>({});
   /** EM16c — nombre del almacén de despacho elegido: el stock se rotula «En Bodega Central: 204», no un número suelto. */
   bodegaNombre = input<string | null>(null);
   /** EI12 — texto «N en otro almacén» cuando el almacén elegido no tiene existencia. */
@@ -187,6 +189,14 @@ export class RequisicionItemsMapper {
   }
 
   /** Stock disponible del artículo mapeado en el almacén elegido. */
+  /** Cantidad de Odoo solo cuando NO coincide con la del SGC. */
+  difiereOdoo(articuloId: string | null): number | null {
+    if (!articuloId) return null;
+    const odoo = this.stockOdoo()[articuloId];
+    const sgc = this.stockOf(articuloId);
+    return odoo === undefined || sgc === null || Math.abs(odoo - sgc) < 0.0001 ? null : odoo;
+  }
+
   stockOf(articuloId: string | null): number | null {
     if (!articuloId) return null;
     const m = this.stock();

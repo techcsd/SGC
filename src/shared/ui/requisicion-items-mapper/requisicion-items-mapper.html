@@ -37,6 +37,9 @@
       }
       @if (stockOf(item.articulo_id) !== null && item.modo !== 'comprar') {
         <span class="req-map-row__stock">{{ bodegaNombre() ? ('En' | t) + ' ' + bodegaNombre() : ('Stock' | t) }}: {{ stockOf(item.articulo_id) | number:'1.0-2' }}{{ item.unidad ? ' ' + item.unidad : '' }}</span>
+        @if (difiereOdoo(item.articulo_id) !== null) {
+          <span class="req-map-row__stock req-map-row__stock--difiere" role="status">{{ 'Odoo dice' | t }}: {{ difiereOdoo(item.articulo_id) | number:'1.0-2' }} — {{ 'no coincide con el SGC' | t }}</span>
+        }
         @if (stockOf(item.articulo_id) === 0 && hayEnOtros()(item.articulo_id); as otros) {
           <span class="req-map-row__stock req-map-row__stock--otros">{{ 'Hay en otros almacenes:' | t }} {{ otros }}</span>
         }

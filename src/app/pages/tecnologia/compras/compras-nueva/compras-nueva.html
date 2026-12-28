@@ -164,7 +164,7 @@
         {{ (bibliotecaAbierta() ? 'Cerrar la biblioteca' : 'Usar una cotización ya subida') | t }}
       </button>
       @if (bibliotecaAbierta()) {
-        <div class="sgc-field">
+        <div class="mv-entra-bloque sgc-field">
           <label for="cn-bib-buscar">{{ 'Buscar en la biblioteca de cotizaciones' | t }}</label>
           <input id="cn-bib-buscar" type="search" [value]="bibliotecaBusqueda()" (input)="bibliotecaBusqueda.set($any($event.target).value)"
             [placeholder]="'Título, proveedor o número' | t" />

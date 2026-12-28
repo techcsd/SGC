@@ -221,7 +221,7 @@
 
 <!-- ── Cierre de conduce por el chofer (paridad app de campo) ── -->
 @if (mostrarCierre() && salida(); as s) {
-  <section class="conduce-cierre no-print">
+  <section class="mv-entra-bloque conduce-cierre no-print">
     <h2 class="conduce-cierre__title">
       @if (emisorEnMostrador()) { {{ 'Registrar entrega del conduce' | t }} } @else { {{ 'Confirmar la entrega' | t }} }
     </h2>

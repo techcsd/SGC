@@ -177,6 +177,12 @@ export class AlquilerService {
     if (error) throw new Error(error.message);
   }
 
+  /** El supervisor del contrato confirma que el día es correcto. */
+  async confirmar(id: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('alquiler_reporte_confirmar', { p_id: id });
+    if (error) throw new Error(error.message);
+  }
+
   async estadoCuenta(contratoId: string, desde: string, hasta: string): Promise<AlquilerEstadoCuenta> {
     const { data, error } = await this.supabase.client.rpc('alquiler_estado_cuenta', { p_contrato: contratoId, p_desde: desde, p_hasta: hasta });
     if (error) throw new Error(error.message);

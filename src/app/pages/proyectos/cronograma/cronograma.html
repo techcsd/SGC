@@ -19,7 +19,7 @@
 
   <!-- Panel nueva/editar tarea -->
   @if (panelTareaAbierto()) {
-    <div class="cron__panel sgc-card">
+    <div class="mv-entra-bloque cron__panel sgc-card">
       <h3>{{ (editandoId() ? 'Editar tarea' : 'Nueva tarea') | t }}</h3>
       <form [formGroup]="tareaForm" (ngSubmit)="guardarTarea()" class="cron__form">
         <label class="cron__field">
@@ -67,7 +67,7 @@
 
       <!-- AA24 — Predecesoras (dependencias) — solo al editar una tarea existente -->
       @if (editandoId()) {
-        <div class="cron__deps">
+        <div class="mv-entra-bloque cron__deps">
           <h4>{{ 'Predecesoras (dependencias)' | t }}</h4>
           @if (predecesorasDeEditando().length) {
             <ul class="cron__deps-list">

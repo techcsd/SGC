@@ -18,6 +18,7 @@ import {
   mdAHtml, mdDia, mdEquipo, mdManana, mdSemana, resumenCorto, tituloInforme, sinNovedadManana, sinNovedadDia, type DatosInforme, type FilaEquipo,
   type ItemAgenda, type ItemEntrega,
 } from "../_shared/agente-personal-informes.ts";
+import { tarjetaEquipo, tarjetaInforme, type Tarjeta } from "../_shared/agente-tarjeta.ts";
 
 // ============================================================================
 // EK2/EK4 (PROMPT-174) — Motor de los agentes personales. Dos modos, ambos con x-sync-secret:
@@ -125,18 +126,18 @@ async function conversacionDe(ctx: Ctx, usuario: string): Promise<string | null>
   return id!;
 }
 
-async function escribirEnChat(ctx: Ctx, usuario: string, texto: string): Promise<boolean> {
+async function escribirEnChat(ctx: Ctx, usuario: string, texto: string, tarjeta: Tarjeta | null = null): Promise<boolean> {
   const conv = await conversacionDe(ctx, usuario);
   if (!conv) return false;
   const { error } = await svc.from("mensajes").insert({
-    conversacion_id: conv, autor_id: usuario, contenido: texto.slice(0, 4000), tipo: "texto", remitente_agente: true,
+    conversacion_id: conv, autor_id: usuario, contenido: texto.slice(0, 4000), tipo: "texto", remitente_agente: true, contenido_informe: tarjeta,
   });
   return !error;
 }
 
 interface Aviso {
   tipo: string; titulo: string; texto: string; resumen?: string; ruta?: string;
-  urgente?: boolean; vence_at?: string | null; refId?: string; refTipo?: string; soloChat?: boolean;
+  urgente?: boolean; vence_at?: string | null; refId?: string; refTipo?: string; soloChat?: boolean; tarjeta?: Tarjeta | null;
 }
 
 /** Entrega un aviso a la persona. 'diferido' = silencio y no es crítico: no se tocó nada, se reintenta fuera de él. */
@@ -145,7 +146,7 @@ async function entregar(ctx: Ctx, p: Persona, a: Aviso): Promise<"enviado" | "di
     contar(ctx, "diferidos");
     return "diferido";
   }
-  const okChat = await escribirEnChat(ctx, p.id, a.texto);
+  const okChat = await escribirEnChat(ctx, p.id, a.texto, a.tarjeta ?? null);
   if (!a.soloChat) {
     const canales = p.ajustes?.canales ?? {};
     const campana = canales.campana !== false, push = canales.push !== false;
@@ -458,12 +459,12 @@ async function agendaDe(uid: string, desde: Date, hasta: Date): Promise<ItemAgen
   } catch { return null; }
 }
 
-const itemEntrega = (e: Any): ItemEntrega => ({ nombre: e.agente_entregables?.nombre ?? "Entrega", estado: e.estado, vence_at: e.vence_at, entregado_at: e.entregado_at });
+const itemEntrega = (e: Any): ItemEntrega => ({ nombre: e.agente_entregables?.nombre ?? "Entrega", estado: e.estado, vence_at: e.vence_at, entregado_at: e.entregado_at, ruta: e.agente_entregables?.ruta ?? null });
 
 async function datosInforme(ctx: Ctx, p: Persona): Promise<DatosInforme> {
   const ahora = ctx.ahora, hoy = partesRD(ahora);
   const ini = rdAUtc(hoy.fecha, "00:00"), fin = rdAUtc(sumarDiasFecha(hoy.fecha, 1), "00:00"), fin2 = rdAUtc(sumarDiasFecha(hoy.fecha, 2), "00:00");
-  const SEL = "estado, vence_at, entregado_at, agente_entregables(nombre)";
+  const SEL = "estado, vence_at, entregado_at, agente_entregables(nombre, ruta)";
   const [hoyE, entH, pend, man, recH, recM, borr, pregs, ag1, ag2] = await Promise.all([
     svc.from("agente_entregas").select(SEL).eq("usuario_id", p.id).gte("vence_at", iso(ini)).lt("vence_at", iso(fin)).limit(60),
     svc.from("agente_entregas").select(SEL).eq("usuario_id", p.id).eq("estado", "entregado").gte("entregado_at", iso(ini)).lt("entregado_at", iso(fin)).limit(60),
@@ -492,19 +493,20 @@ async function datosInforme(ctx: Ctx, p: Persona): Promise<DatosInforme> {
 }
 
 /** EM13c — lo que de verdad le sirve a cada rol. Cada línea con su referencia (RP-00061 / REQ-000195). */
-async function extrasPorRol(ctx: Ctx, p: Persona): Promise<{ titulo: string; lineas: string[] }[]> {
+async function extrasPorRol(ctx: Ctx, p: Persona): Promise<{ titulo: string; lineas: string[]; rutas: string[] }[]> {
   const codigos = new Set(p.roles.map((r) => r.codigo));
-  const out: { titulo: string; lineas: string[] }[] = [];
+  const out: { titulo: string; lineas: string[]; rutas: string[] }[] = [];
   try {
     if (codigos.has("admin") || codigos.has("tecnologia")) {
-      const { data } = await svc.from("reportes_usuario").select("codigo, asunto, estado, created_at").in("estado", ["abierto", "en_progreso"]).order("created_at", { ascending: false }).limit(6);
+      const { data } = await svc.from("reportes_usuario").select("id, codigo, asunto, estado, created_at").in("estado", ["abierto", "en_progreso"]).order("created_at", { ascending: false }).limit(6);
       const l = (data ?? []).map((r: Any) => `${r.codigo} · ${String(r.asunto).slice(0, 70)}${r.estado === "en_progreso" ? " (en progreso)" : ""}`);
-      if (l.length) out.push({ titulo: "Tickets de Soporte abiertos", lineas: l });
+      const base = codigos.has("admin") ? "/admin/reportes?id=" : "/soporte?id=";
+      if (l.length) out.push({ titulo: "Tickets de Soporte abiertos", lineas: l, rutas: (data ?? []).map((r: Any) => base + r.id) });
     }
     if (codigos.has("admin") || codigos.has("logistica") || codigos.has("jefe_flota") || codigos.has("guarda_almacen") || codigos.has("coord_compras")) {
-      const { data } = await svc.from("solicitudes_material").select("folio").eq("estado", "pendiente").lt("created_at", iso(new Date(ctx.ahora.getTime() - 48 * 3600_000))).order("folio").limit(6);
+      const { data } = await svc.from("solicitudes_material").select("id, folio").eq("estado", "pendiente").lt("created_at", iso(new Date(ctx.ahora.getTime() - 48 * 3600_000))).order("folio").limit(6);
       const l = (data ?? []).map((r: Any) => `REQ-${String(r.folio).padStart(6, "0")} lleva más de 48 h sin atender`);
-      if (l.length) out.push({ titulo: "Requisiciones paradas", lineas: l });
+      if (l.length) out.push({ titulo: "Requisiciones paradas", lineas: l, rutas: (data ?? []).map((r: Any) => "/inventario/requisiciones?req=" + r.id) });
     }
   } catch (e) { console.error("agente-personal: extras", e instanceof Error ? e.message : e); }
   return out;
@@ -582,9 +584,11 @@ async function filasEquipo(ctx: Ctx, p: Persona): Promise<FilaEquipo[]> {
 }
 
 async function generarInforme(ctx: Ctx, p: Persona, tipo: TipoInforme, periodo: string): Promise<Any | null> {
-  let md = "", pdf_path: string | null = null;
+  let md = "", pdf_path: string | null = null, tarjeta: Tarjeta | null = null;
   if (tipo === "equipo") {
-    md = mdEquipo(p.nombre, await filasEquipo(ctx, p));
+    const filas = await filasEquipo(ctx, p);
+    md = mdEquipo(p.nombre, filas);
+    tarjeta = tarjetaEquipo(tituloInforme(tipo, periodo), filas);
   } else {
     const d = await datosInforme(ctx, p);
     // EM13d — sin nada que decir, no se manda.
@@ -597,9 +601,10 @@ async function generarInforme(ctx: Ctx, p: Persona, tipo: TipoInforme, periodo: 
       md = mdSemana(d);
       pdf_path = await pdfSemana(ctx, p, d, extra, periodo);
     }
+    tarjeta = tarjetaInforme(tipo, tituloInforme(tipo, periodo), d);
   }
   const { data, error } = await svc.from("agente_informes_personales")
-    .upsert({ usuario_id: p.id, tipo, periodo, contenido_md: md, pdf_path }, { onConflict: "usuario_id,tipo,periodo", ignoreDuplicates: true })
+    .upsert({ usuario_id: p.id, tipo, periodo, contenido_md: md, pdf_path, tarjeta }, { onConflict: "usuario_id,tipo,periodo", ignoreDuplicates: true })
     .select("*");
   if (error) throw new Error("informe: " + error.message);
   return data?.[0] ?? null; // null = otra corrida ya lo había generado
@@ -608,7 +613,7 @@ async function generarInforme(ctx: Ctx, p: Persona, tipo: TipoInforme, periodo: 
 async function entregarInforme(ctx: Ctx, p: Persona, inf: Any) {
   const titulo = tituloInforme(inf.tipo, inf.periodo);
   const r = await entregar(ctx, p, {
-    tipo: "agente_informe", titulo, texto: inf.contenido_md, resumen: resumenCorto(inf.contenido_md), refId: inf.id, refTipo: "agente_informe",
+    tipo: "agente_informe", titulo, texto: inf.contenido_md, resumen: resumenCorto(inf.contenido_md), refId: inf.id, refTipo: "agente_informe", tarjeta: inf.tarjeta ?? null,
   });
   if (r !== "enviado") return;
   if (p.ajustes?.canales?.correo === true && p.email) {

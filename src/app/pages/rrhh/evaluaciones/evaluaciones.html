@@ -21,7 +21,7 @@
       <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="abrirForm()">{{ 'Agregar evaluación' | t }}</button>
 
       @if (mostrarForm()) {
-        <form class="ev-add" (submit)="$event.preventDefault(); guardar()">
+        <form class="mv-entra-bloque ev-add" (submit)="$event.preventDefault(); guardar()">
           <label class="ev-field"><span>{{ 'Período' | t }}</span>
             <input type="text" [value]="fPeriodo()" (input)="fPeriodo.set($any($event.target).value)" placeholder="{{ 'Ej: 2026-H2' | t }}" />
           </label>

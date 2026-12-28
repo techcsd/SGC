@@ -1,3 +1,4 @@
+import { motivoSinCalendario } from '../../../../shared/utils/calendario-conexion.util';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -109,6 +110,16 @@ export class AdminUsuarios implements OnInit {
   // ── Filters ──────────────────────────────────────────────
   searchQuery = signal('');
   selectedStatus = signal<'all' | 'active' | 'inactive'>('all');
+  // EM9 — «Calendario: no conectado». null = no se pudo leer (el filtro no se muestra).
+  calendarioEstados = signal<Map<string, string> | null>(null);
+  soloSinCalendario = signal(false);
+  onCalendarioChange(v: string) {
+    this.soloSinCalendario.set(v === 'sin');
+    this.page.set(1);
+  }
+  motivoCalendario(u: UsuarioAdmin): string | null {
+    return motivoSinCalendario((u as { email?: string | null }).email, this.calendarioEstados()?.get(u.id));
+  }
   // CK9 — filtro por rol (multi): valores = códigos de rol; '__sin_rol__' = usuarios sin rol.
   selectedRoles = signal<string[]>([]);
   readonly SIN_ROL = '__sin_rol__';
@@ -425,6 +436,7 @@ export class AdminUsuarios implements OnInit {
       }
       if (status === 'active' && !u.activo) return false;
       if (status === 'inactive' && u.activo) return false;
+      if (this.soloSinCalendario() && !this.motivoCalendario(u)) return false;
       // CK9 — al menos uno de los roles elegidos (o "Sin rol").
       if (roles.length) {
         const cods = this.codigosDe(u);
@@ -574,6 +586,10 @@ export class AdminUsuarios implements OnInit {
       ]);
       this.usuarios.set(usuarios);
       this.roles.set(roles);
+      this.adminService.getCalendarioEstados().then(
+        (m) => this.calendarioEstados.set(m),
+        () => this.calendarioEstados.set(null),
+      );
     } catch (e: unknown) {
       this.error.set(e instanceof Error ? e.message : this.i18n.t('Error al cargar datos.'));
     } finally {

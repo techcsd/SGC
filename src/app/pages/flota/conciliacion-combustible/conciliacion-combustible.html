@@ -192,7 +192,7 @@
           <span class="cc-hint">{{ 'no se importan; asigna un vehículo arriba para incluirlas' | t }}</span>
         </button>
         @if (fueraFlotaAbierto()) {
-          <div class="table-scroll">
+          <div class="mv-entra-bloque table-scroll">
             <table class="data-table" aria-label="{{ 'Fuera de flota' | t }}">
               <thead><tr><th>{{ 'Fecha' | t }}</th><th>{{ 'Tarjeta / Titular' | t }}</th><th>{{ 'Producto' | t }}</th><th class="text-right">{{ 'Galones' | t }}</th><th class="text-right">{{ 'Monto' | t }}</th></tr></thead>
               <tbody>
@@ -221,7 +221,7 @@
           <span class="cc-hint">{{ 'créditos/reversos del informe; no se importan' | t }}</span>
         </button>
         @if (anulacionesAbierto()) {
-          <div class="table-scroll">
+          <div class="mv-entra-bloque table-scroll">
             <table class="data-table" aria-label="{{ 'Anulaciones' | t }}">
               <thead><tr><th>{{ 'Fecha' | t }}</th><th>{{ 'Tarjeta / Titular' | t }}</th><th>{{ 'Producto' | t }}</th><th class="text-right">{{ 'Galones' | t }}</th><th class="text-right">{{ 'Monto' | t }}</th></tr></thead>
               <tbody>
@@ -395,7 +395,7 @@
   </button>
 </h2>
 @if (panelAbierto()) {
-  <div class="sgc-card cc-panel">
+  <div class="mv-entra-bloque sgc-card cc-panel">
     <p class="cc-panel__hint">
       {{ 'Cada fila del informe que no cruza baja el %. Aquí ves' | t }} <strong>{{ 'por qué' | t }}</strong> {{ 'no cruzan y qué hacer.' | t }}
       {{ 'El % del dashboard cuenta' | t }} <strong>{{ 'una factura una sola vez' | t }}</strong> {{ '(las re-subidas son versiones).' | t }}

@@ -649,7 +649,7 @@
       </select>
     </div>
     @if (asignarForm.controls.llave1_accion.value === 'otro') {
-      <div class="sgc-field">
+      <div class="mv-entra-bloque sgc-field">
         <label for="llave1_det">{{ '¿Dónde queda la llave 1?' | t }}</label>
         <input id="llave1_det" type="text" formControlName="llave1_detalle" placeholder="{{ 'Ej: taller, oficina de obra…' | t }}" />
       </div>
@@ -743,7 +743,7 @@
       </select>
     </div>
     @if (llaveForm.controls.ubicacion_tipo.value === 'chofer_asignado') {
-      <div class="sgc-field">
+      <div class="mv-entra-bloque sgc-field">
         <label for="llave_port">{{ 'Portador' | t }}</label>
         <select id="llave_port" formControlName="portador_usuario_id">
           <option [ngValue]="null" disabled>{{ 'Selecciona una persona…' | t }}</option>
@@ -752,7 +752,7 @@
       </div>
     }
     @if (llaveForm.controls.ubicacion_tipo.value === 'otro') {
-      <div class="sgc-field">
+      <div class="mv-entra-bloque sgc-field">
         <label for="llave_det">{{ 'Detalle' | t }}</label>
         <input id="llave_det" type="text" formControlName="ubicacion_detalle" placeholder="{{ 'Ej: taller mecánico, casa del encargado…' | t }}" />
       </div>

@@ -1,3 +1,5 @@
+import { TarjetaInforme as TarjetaInformeComponent } from './tarjeta-informe/tarjeta-informe';
+import { TarjetaInforme } from '../../../shared/models/mensaje.model';
 import { parsearMarkdown, pareceMarkdown, BloqueMd } from '../../../shared/utils/mensaje-markdown.util';
 import {
   Component,
@@ -36,7 +38,7 @@ import { FechaPipe } from '../../../shared/i18n/fecha.pipe';
 import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-mensajes',
-  imports: [ReactiveFormsModule, FormDrawer, FechaPipe, UpperCasePipe, NgTemplateOutlet, Skeleton, Paginator, GrupoInfoPanel, Img, Lightbox, VoicePlayer, Icon, TranslatePipe],
+  imports: [TarjetaInformeComponent, ReactiveFormsModule, FormDrawer, FechaPipe, UpperCasePipe, NgTemplateOutlet, Skeleton, Paginator, GrupoInfoPanel, Img, Lightbox, VoicePlayer, Icon, TranslatePipe],
   templateUrl: './mensajes.html',
   styleUrl: './mensajes.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -973,6 +975,10 @@ export class Mensajes implements OnInit, OnDestroy {
    *  reconoce esquemas seguros (http/https) → no ejecuta ni abre nada raro. */
   /** EM13 — informes del agente: markdown → bloques legibles. */
   esInforme(texto: string | null): boolean { return pareceMarkdown(texto); }
+  /** Solo los mensajes del agente pintan tarjeta (nadie más puede inyectar botones). */
+  tarjetaDe(m: Mensaje): TarjetaInforme | null {
+    return this.esAgente(m) && m.contenido_informe?.v === 1 ? m.contenido_informe : null;
+  }
   bloquesInforme(texto: string): BloqueMd[] { return parsearMarkdown(texto); }
 
   segmentos(texto: string | null): Array<{ link: boolean; v: string }> {

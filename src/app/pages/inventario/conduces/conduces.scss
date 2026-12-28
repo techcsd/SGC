@@ -89,3 +89,33 @@
   select { min-width: 160px; }
 }
 .conduces__sel { margin-right: 6px; }
+
+// EM11.3 — chips de estado
+.estado-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+
+  &__chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border: 1px solid var(--border, #d9d9d9);
+    border-radius: 999px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    span { opacity: 0.65; }
+
+    &.active {
+      border-color: var(--primary);
+      color: var(--primary);
+      font-weight: 600;
+    }
+  }
+}

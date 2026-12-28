@@ -20,7 +20,7 @@
 
     <!-- ── Alta de CL ────────────────────────────────────────── -->
     @if (showForm()) {
-      <div class="sgc-card cl__form">
+      <div class="mv-entra-bloque sgc-card cl__form">
         <div class="cl__form-grid">
           <label class="sgc-field">
             <span class="cl__label">Tipo de checklist <span class="required">*</span></span>
@@ -180,7 +180,7 @@
             </p>
 
             @if (expandedId() === r.id) {
-              <div class="cl__detail">
+              <div class="mv-entra-bloque cl__detail">
                 <!-- Ítems -->
                 @if ((r.items?.length ?? 0) > 0) {
                   <div class="cl__detail-block">
@@ -313,7 +313,7 @@
 
                         <!-- Q5 — solicitar firma a otro usuario (notificación) -->
                         @if (solicitarAbierto() === r.id) {
-                          <div class="cl__solicitar">
+                          <div class="mv-entra-bloque cl__solicitar">
                             <div class="cl__form-grid">
                               <label class="sgc-field">
                                 <span class="cl__label">¿A quién?</span>

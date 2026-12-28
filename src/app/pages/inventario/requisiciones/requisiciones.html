@@ -574,7 +574,7 @@
           @if (puedeGestionarReq() && s.estado !== 'completada' && s.estado !== 'cerrada' && s.estado !== 'cancelada') {
             @if (actionError()) { <div class="page-error" role="alert">{{ actionError() }}</div> }
             @if (!mostrarCancelar()) {
-              <div class="req-detail__actions">
+              <div class="mv-entra-bloque req-detail__actions">
                 <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="saving()" (click)="cerrarRequisicion()">{{ 'Cerrar requisición' | t }}</button>
                 <!-- BO7 — crear un conduce (despacho parcial) prellenado desde esta
                      requisición; queda enlazado (despacho_marcar) y cuenta en el avance. -->
@@ -592,7 +592,7 @@
               </div>
 
               @if (mostrarVincularExterno()) {
-                <div class="req-detail__vincular">
+                <div class="mv-entra-bloque req-detail__vincular">
                   <p class="req-detail__hint">{{ 'Envía el material con un transportista externo o vincula un conduce externo ya emitido. Cuenta en el avance sin descontar dos veces.' | t }}</p>
                   <a class="sgc-btn sgc-btn--secondary sgc-btn--sm"
                      [routerLink]="['/inventario/conduce-externo/nuevo']"
@@ -623,7 +623,7 @@
               }
 
               @if (mostrarVincular()) {
-                <div class="req-detail__vincular">
+                <div class="mv-entra-bloque req-detail__vincular">
                   <p class="req-detail__hint">{{ 'Vincula un conduce ya emitido a esta requisición para que su despacho cuente aquí (sin contar doble).' | t }}</p>
                   @if (cargandoSueltos()) {
                     <p class="req-detail__hint">{{ 'Cargando conduces…' | t }}</p>
@@ -723,7 +723,7 @@
                 <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="saving()" (click)="abrirVincular()">{{ 'Vincular conduce suelto…' | t }}</button>
                 <p class="sgc-hint">{{ 'Si ya se despachó material para este pedido con un conduce, vincúlalo antes de confirmar: cuenta en el avance y no se despacha dos veces.' | t }}</p>
                 @if (mostrarVincular()) {
-                  <div class="req-detail__vincular">
+                  <div class="mv-entra-bloque req-detail__vincular">
                     @if (cargandoSueltos()) {
                       <p class="req-detail__hint">{{ 'Cargando conduces…' | t }}</p>
                     } @else if (conducesSueltos().length === 0) {
@@ -754,6 +754,7 @@
                   [articulos]="articulos()"
                   [categorias]="categorias()"
                   [stock]="stockMap()"
+                  [stockOdoo]="stockOdoo()"
                   [bodegaNombre]="bodegaNombre()"
                   [hayEnOtros]="hayEnOtros"
                   [avance]="avanceItems()"
@@ -876,7 +877,7 @@
             {{ 'Esta es tu requisición: no la apruebas ni la rechazas tú, pero puedes cancelarla si ya no la necesitas.' | t }}
           </p>
           @if (!mostrarCancelar()) {
-            <div class="req-detail__actions">
+            <div class="mv-entra-bloque req-detail__actions">
               <button type="button" class="sgc-btn sgc-btn--danger" (click)="mostrarCancelar.set(true)">{{ 'Cancelar requisición…' | t }}</button>
             </div>
           } @else {

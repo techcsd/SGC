@@ -43,6 +43,18 @@
     <option value="active">{{ 'Activos' | t }}</option>
     <option value="inactive">{{ 'Inactivos' | t }}</option>
   </select>
+  <!-- EM9 — quién no tiene su calendario conectado -->
+  @if (calendarioEstados()) {
+    <select
+      class="admin-usuarios__select"
+      [value]="soloSinCalendario() ? 'sin' : 'all'"
+      (change)="onCalendarioChange($any($event.target).value)"
+      aria-label="{{ 'Filtrar por calendario' | t }}"
+    >
+      <option value="all">{{ 'Calendario: todos' | t }}</option>
+      <option value="sin">{{ 'Calendario: no conectado' | t }}</option>
+    </select>
+  }
   <!-- CK9 — filtro por rol (multi, con búsqueda y conteo) -->
   <app-filter-select
     label="Rol"
@@ -125,6 +137,9 @@
                 </div>
               }
               <span>{{ usuario.nombre }}</span>
+              @if (soloSinCalendario() && motivoCalendario(usuario); as motivo) {
+                <span class="sgc-badge sgc-badge--warning">{{ motivo | t }}</span>
+              }
               @if (usuario.es_prueba) {
                 <span class="sgc-badge sgc-badge--neutral" title="{{ 'Usuario de prueba (fuera de KPIs/correos/incentivos)' | t }}">{{ 'PRUEBA' | t }}</span>
               }

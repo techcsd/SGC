@@ -1,0 +1,22 @@
+:host { display: block; }
+.tinf { display: flex; flex-direction: column; gap: 8px; min-width: min(280px, 100%); }
+.tinf__titulo { margin: 0; font-size: 1rem; }
+.tinf__numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 6px; margin: 0; }
+.tinf__numero {
+  display: flex; flex-direction: column-reverse; padding: 6px 8px; border: 1px solid var(--border); border-radius: 10px;
+  dt { font-size: 11px; opacity: 0.75; }
+  dd { margin: 0; font-size: 1.4rem; font-weight: 700; line-height: 1.1; }
+  &--alerta { border-color: var(--warning, #b45309); dd { color: var(--warning, #b45309); } }
+}
+.tinf__sub { margin: 4px 0 0; font-size: 0.85rem; }
+.tinf__atencion {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 4px;
+  li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+}
+.tinf__ir {
+  flex: none; min-height: 28px; padding: 2px 12px; border: 1px solid var(--primary); border-radius: 999px;
+  background: transparent; color: var(--primary); font: inherit; font-weight: 600; cursor: pointer;
+}
+.tinf__mas { margin: 0; font-size: 12px; opacity: 0.75; }
+.tinf__detalle-btn { align-self: flex-start; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.tinf__detalle { p { margin: 4px 0; } ul { margin: 4px 0; padding-left: 18px; } }

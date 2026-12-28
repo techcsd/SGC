@@ -222,7 +222,7 @@
         >{{ ESTADO_LABELS[d.estado] | t }}</span>
       </div>
       @if (editando()) {
-        <form class="soporte__editar" [formGroup]="formEdicion" (ngSubmit)="guardarEdicion()">
+        <form class="mv-entra-bloque soporte__editar" [formGroup]="formEdicion" (ngSubmit)="guardarEdicion()">
           <div class="sgc-field">
             <label for="sp-ed-asunto">{{ 'Asunto' | t }}</label>
             <input id="sp-ed-asunto" type="text" formControlName="asunto" />

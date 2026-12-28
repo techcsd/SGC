@@ -44,7 +44,7 @@
           @if (i.pdf_path) { <span class="rp__pdf">PDF</span> }
         </button>
         @if (abierto() === i.id) {
-          <div class="rp__md" role="region" [attr.aria-label]="tipoLabel[i.tipo] | t">
+          <div class="mv-entra-bloque rp__md" role="region" [attr.aria-label]="tipoLabel[i.tipo] | t">
             @if (cargandoInforme()) {
               <p class="rp__vacio">{{ 'Cargando…' | t }}</p>
             } @else if (contenido()) {

@@ -38,7 +38,17 @@ export type EstadoMensaje = 'enviado' | 'entregado' | 'leido';
 /** AV5 — acción de presencia efímera en el canal chat:presencia:{conv}. */
 export type PresenciaAccion = 'escribiendo' | 'grabando' | 'sticker' | 'nada';
 
+/** EM13 — informe del agente como tarjeta (lo arma la edge; el texto sigue en `contenido`). */
+export interface TarjetaInforme {
+  v: 1;
+  titulo: string;
+  numeros: { etiqueta: string; valor: number; tono: 'normal' | 'alerta' }[];
+  atencion: { texto: string; ruta: string }[];
+  mas: number;
+}
+
 export interface Mensaje {
+  contenido_informe?: TarjetaInforme | null;
   id: string;
   conversacion_id: string;
   autor_id: string;

@@ -81,7 +81,7 @@
                   </span>
                 </div>
                 @if (notaEditando() === a.telefono) {
-                  <div class="wa__nota-edit">
+                  <div class="mv-entra-bloque wa__nota-edit">
                     <input class="sgc-input sgc-input--sm" type="text" [ngModel]="notaBorrador()" (ngModelChange)="notaBorrador.set($event)"
                            [placeholder]="'Nota (opcional)' | t" />
                     <button type="button" class="sgc-btn sgc-btn--sm sgc-btn--primary" (click)="guardarNota(a)">{{ 'Guardar' | t }}</button>
@@ -154,7 +154,7 @@
               }
 
               @if (expandido() === m.id) {
-                <div class="wa__conversacion">
+                <div class="mv-entra-bloque wa__conversacion">
                   @if (cargandoConversacion()) {
                     <app-skeleton variant="list" [rows]="2" />
                   } @else {
@@ -644,7 +644,7 @@
                 }
 
                 @if (editandoHallazgo() === h.id) {
-                  <div class="wa__hallazgo-edit">
+                  <div class="mv-entra-bloque wa__hallazgo-edit">
                     <input class="sgc-input sgc-input--sm" type="text" [ngModel]="resumenBorrador()" (ngModelChange)="resumenBorrador.set($event)" [placeholder]="'Resumen' | t" />
                     <textarea class="sgc-input sgc-input--sm" rows="2" [ngModel]="detalleBorrador()" (ngModelChange)="detalleBorrador.set($event)" [placeholder]="'Detalle (opcional)' | t"></textarea>
                     <div class="wa__row-actions">
@@ -668,7 +668,7 @@
                   {{ (expandidoHallazgo() === h.id ? 'Ocultar mensajes de origen' : 'Ver mensajes de origen') | t }}
                 </button>
                 @if (expandidoHallazgo() === h.id) {
-                  <div class="wa__conversacion">
+                  <div class="mv-entra-bloque wa__conversacion">
                     @if (cargandoMensajesFuente()) {
                       <app-skeleton variant="list" [rows]="2" />
                     } @else if (!mensajesFuente().length) {
@@ -769,7 +769,7 @@
                 <span class="wa__msg-fecha">{{ fmtFechaHora(r.enviado_en) }}</span>
               </button>
               @if (expandidoArchivo() === r.id) {
-                <div class="wa__conversacion">
+                <div class="mv-entra-bloque wa__conversacion">
                   @if (cargandoDetalleArchivo()) {
                     <app-skeleton variant="list" [rows]="1" />
                   } @else if (detalleArchivo(); as d) {

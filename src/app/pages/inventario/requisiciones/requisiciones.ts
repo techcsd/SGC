@@ -1,3 +1,5 @@
+import { OdooApiService } from '../../../../shared/services/odoo-api.service';
+import { cantidadesOdoo } from '../../../../shared/utils/diferencia-odoo.util';
 import { Component, ChangeDetectionStrategy, inject, signal, computed, effect, OnInit } from '@angular/core';
 import { renglonesCubiertos } from '../../../../shared/utils/cobertura-renglones.util';
 import { nombreRenglonAvance } from './requisiciones-avance.util';
@@ -102,6 +104,7 @@ export class Requisiciones implements OnInit {
   private bodegasService = inject(BodegasService);
   private articulosService = inject(ArticulosService);
   private categoriasService = inject(CategoriasService);
+  private odooApi = inject(OdooApiService);
   private stockService = inject(StockService);
   private userService = inject(UserService);
   private toast = inject(ToastService);
@@ -691,6 +694,26 @@ export class Requisiciones implements OnInit {
     }
   }
 
+  /** EM16c — lo que dice Odoo AHORA para el almacén elegido (solo para avisar si difiere). */
+  stockOdoo = signal<Record<string, number>>({});
+  private claveOdoo = '';
+
+  private async compararConOdoo(): Promise<void> {
+    const bodegaId = this.bodegaId();
+    const ids = [...new Set(this.mappedItems().map((i) => i.articulo_id).filter((x): x is string => !!x))].sort();
+    const clave = `${bodegaId}|${ids.join(',')}`;
+    if (clave === this.claveOdoo) return;
+    this.claveOdoo = clave;
+    this.stockOdoo.set({});
+    if (!bodegaId || !ids.length) return;
+    try {
+      const r = await this.odooApi.disponibleBodega(bodegaId, ids);
+      if (clave === this.claveOdoo) this.stockOdoo.set(cantidadesOdoo(r.data));
+    } catch {
+      /* sin respuesta de Odoo no hay aviso */
+    }
+  }
+
   private async loadStock(bodegaId: string): Promise<void> {
     if (!bodegaId) { this.stockMap.set({}); return; }
     try {
@@ -709,6 +732,7 @@ export class Requisiciones implements OnInit {
   onBodegaAprob(id: string) {
     this.bodegaId.set(id);
     void this.loadStock(id);
+    void this.compararConOdoo();
     this.precargarCoberturas(); // EI12 — para poder decir dónde sí hay existencia
   }
 
@@ -1144,6 +1168,7 @@ export class Requisiciones implements OnInit {
   /** AT7 — el mapeador emite los renglones ya resueltos al catálogo. */
   onItemsChange(items: ReqItemMap[]) {
     this.mappedItems.set(items);
+    void this.compararConOdoo();
   }
   iniciarRechazar() {
     this.actionError.set('');
