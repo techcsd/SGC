@@ -1,5 +1,15 @@
 {
   "web": {
+    "1.251.2": {
+      "titulo": "Alquiler de maquinaria para más roles",
+      "cambios": [
+        {
+          "t": "mejora",
+          "m": "Alquiler",
+          "d": "Gerente de proyectos, gerente de producción de obra y subadministrador ya tienen acceso a Alquiler de maquinaria."
+        }
+      ]
+    },
     "1.251.1": {
       "titulo": "Alquiler: registrar desde la web como el operador en la app",
       "cambios": [
