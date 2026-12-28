@@ -1,5 +1,10 @@
 # HANDOFF — SGC
 
+## 🟢 28-dic-2026 (noche) — Hotfix web **1.251.1 EN PROD** (PR #534 → dev, #535 → main)
+
+- Alquiler: panel de operador en el detalle del contrato (botón por momento, combustible, reporte del día). Lectura de un día pasado se guarda con su fecha; hora local en la tabla de fotos. Sin cambios de permisos ni de base de datos.
+- **Sin probar (humano):** foto real del horómetro (IA), cámara desde un teléfono físico, Kreyòl.
+
 ## 🟢 28-dic-2026 (tarde) — Web **1.251.0 EN PROD** (PR #531 → dev, #532 → main; OK de Xaviel «push all to prod»)
 
 - Hecho: EM13 informes del agente en tarjeta, EM18 correcciones desde Claude (echada, bitácora, contrato de alquiler) + confirmación en el chat, EM9 filtro de calendario, EM16 aviso SGC/Odoo + `qa/em16-duplicados-odoo.csv`, EM17 guard de rutas de notificación, EM6 animaciones en 93 bloques, chips de estado en Conduces, «Confirmo» y estado de cuenta imprimible en Alquiler.
