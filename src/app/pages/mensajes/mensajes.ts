@@ -1,3 +1,4 @@
+import { ActivatedRoute } from '@angular/router';
 import { TarjetaInforme as TarjetaInformeComponent } from './tarjeta-informe/tarjeta-informe';
 import { TarjetaInforme } from '../../../shared/models/mensaje.model';
 import { parsearMarkdown, pareceMarkdown, BloqueMd } from '../../../shared/utils/mensaje-markdown.util';
@@ -45,6 +46,7 @@ import { environment } from '../../../environments/environment';
 })
 export class Mensajes implements OnInit, OnDestroy {
   private mensajeria = inject(MensajeriaService);
+  private route = inject(ActivatedRoute);
   private userService = inject(UserService);
   private notificaciones = inject(NotificacionesService);
   private toast = inject(ToastService);
@@ -239,6 +241,9 @@ export class Mensajes implements OnInit, OnDestroy {
   async ngOnInit() {
     this.miNombre = this.userService.profile()?.nombre ?? 'Alguien';
     await this.loadInitial();
+    // EN3 — «Escribirle» desde Mi equipo llega con ?dm=<usuario>.
+    const dm = this.route.snapshot.queryParamMap.get('dm');
+    if (dm && dm !== this.miId) await this.iniciarDirecta(dm);
     this.channel = this.mensajeria.subscribeMensajes((m) => this.onRealtimeMensaje(m));
     // AY16 — al volver a la pestaña, reconcilia el hilo abierto (por si el realtime
     // se perdió un mensaje mientras estaba en background → dos pantallas dispares).

@@ -48,6 +48,9 @@ export interface Mantenimiento {
   fecha: string;
   costo: number | null;
   kilometraje_al_mantenimiento: number | null;
+  // EN2 — «próximo a los X» (km u horas según el vehículo).
+  proximo_km?: number | null;
+  proximo_horas?: number | null;
   proveedor: string | null;
   // CH2 — taller/proveedor del maestro (opcional; null = texto libre "Otro").
   proveedor_id?: string | null;
@@ -72,6 +75,8 @@ export interface MantenimientoFormData {
   fecha: string;
   costo: number | null;
   kilometraje_al_mantenimiento: number | null;
+  proximo_km?: number | null;
+  proximo_horas?: number | null;
   proveedor: string | null;
   proveedor_id?: string | null;
   estado: MantenimientoEstado;

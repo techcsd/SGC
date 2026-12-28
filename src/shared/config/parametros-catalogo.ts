@@ -107,8 +107,8 @@ export const PARAM_CATALOGO: Record<string, ParamMeta> = {
   umbral_por_vencer_seguro: { descripcion: 'Ventana "por vencer" de seguro (días)', tipo: 'entero', grupo: 'Vencimientos', fuente: 'flota', min: 1, max: 365 },
   umbral_por_vencer_placa_pp: { descripcion: 'Ventana "por vencer" de placa/permiso provisional (días)', tipo: 'entero', grupo: 'Vencimientos', fuente: 'flota', min: 1, max: 365 },
   pp_vigencia_dias_default: { descripcion: 'Vigencia por defecto de un permiso provisional (días)', tipo: 'entero', grupo: 'Vencimientos', fuente: 'flota', min: 1, max: 3650 },
-  umbral_precita_km: { descripcion: 'Km restantes para sugerir pre-cita de mantenimiento', tipo: 'entero', grupo: 'Vencimientos', fuente: 'flota', min: 1, max: 100000 },
-  umbral_precita_horas: { descripcion: 'Horas restantes para sugerir pre-cita (horómetro)', tipo: 'entero', grupo: 'Vencimientos', fuente: 'flota', min: 1, max: 100000 },
+  umbral_precita_km: { descripcion: 'Tope del aviso de mantenimiento en km: se avisa al 20 % del intervalo, mínimo 100 km y nunca antes de este valor', tipo: 'entero', grupo: 'Vencimientos', fuente: 'flota', min: 1, max: 100000 },
+  umbral_precita_horas: { descripcion: 'Tope del aviso de mantenimiento en horas: se avisa al 20 % del intervalo, mínimo 5 h y nunca antes de este valor', tipo: 'entero', grupo: 'Vencimientos', fuente: 'flota', min: 1, max: 100000 },
 
   // ── Roles y permisos (parametros, CSV de roles) ───────────────────────────
   confirmacion_roles_globales: { descripcion: 'Roles que confirman recepción en cualquier bodega (CSV)', tipo: 'csv', grupo: 'Roles y permisos', fuente: 'parametros' },

@@ -109,6 +109,24 @@ export interface AgenteEquipoFila {
   preguntas_sin_respuesta: number;
 }
 
+/** EN3 — una entrega atrasada o de hoy (`agente_equipo_detalle`; sin texto libre de la persona). */
+export interface AgenteEquipoEntrega {
+  entrega_id: string;
+  nombre: string;
+  periodo: string;
+  vence_at: string | null;
+  estado: 'pendiente' | 'atrasado';
+  vehiculo: string | null;
+}
+
+export interface AgenteEquipoDetalle {
+  usuario_id: string;
+  nombre: string;
+  atrasadas: AgenteEquipoEntrega[];
+  hoy: AgenteEquipoEntrega[];
+  recordado_hoy: boolean;
+}
+
 /** Fila de `sgc.assistant_memory` (lo que el asistente recuerda de la persona). */
 export interface AgenteMemoria {
   id: string;

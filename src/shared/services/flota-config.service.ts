@@ -14,6 +14,7 @@ export class FlotaConfigService {
   // Defaults seguros (== a los literales que reemplazan).
   umbralConsumoPct = signal(20); // % bajo el promedio que dispara alerta de consumo
   umbralPrecitaKm = signal(500); // km restantes para sugerir pre-cita de mantenimiento
+  umbralPrecitaHoras = signal(25); // horas restantes para sugerir pre-cita (horómetro)
   umbralLicenciaDias = signal(90); // C6 — 3 meses antes del vencimiento de licencia (configurable en flota_config.umbral_licencia_dias)
   rendimientoMinimoKmGal = signal(10); // U10 — piso absoluto de coherencia de consumo (km/gal)
   umbralPorVencerDias = signal(30); // X1 — ventana "por vencer" (amarillo) de licencia/matrícula/seguro
@@ -72,6 +73,9 @@ export class FlotaConfigService {
             break;
           case 'umbral_precita_km':
             this.umbralPrecitaKm.set(n);
+            break;
+          case 'umbral_precita_horas':
+            this.umbralPrecitaHoras.set(n);
             break;
           case 'umbral_licencia_dias':
             this.umbralLicenciaDias.set(n);

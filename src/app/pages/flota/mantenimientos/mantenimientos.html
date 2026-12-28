@@ -27,9 +27,9 @@
         <li class="mant-banner__item">
           <span class="mant-banner__veh">{{ idVehiculo(x.v) }}</span>
           @if (x.faltan !== null && x.faltan <= 0) {
-            <span class="sgc-badge sgc-badge--danger">{{ 'Vencido · pasado con' | t }} {{ -x.faltan! | number:'1.0-0' }} {{ 'km' | t }}</span>
+            <span class="sgc-badge sgc-badge--danger">{{ 'Vencido · pasado con' | t }} {{ -x.faltan! | number:'1.0-0' }} {{ unidadVehiculo(x.v) | t }}</span>
           } @else {
-            <span class="sgc-badge sgc-badge--warning">{{ 'Faltan' | t }} {{ x.faltan | number:'1.0-0' }} {{ 'km' | t }}</span>
+            <span class="sgc-badge sgc-badge--warning">{{ 'Faltan' | t }} {{ x.faltan | number:'1.0-0' }} {{ unidadVehiculo(x.v) | t }}</span>
           }
           <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm"
                   (click)="crearDesdeBanner(x.v.id, (x.faltan ?? 0) <= 0)">
@@ -456,13 +456,16 @@
       </div>
 
       <div class="sgc-field">
-        <label for="kilometraje_al_mantenimiento">{{ (esHorometro() ? 'Horómetro (h)' : 'Kilometraje') | t }}</label>
+        <label for="kilometraje_al_mantenimiento">{{ (esHorometro() ? 'Horómetro (h)' : 'Kilometraje') | t }} @if (kmObligatorio()) { <span class="required">*</span> }</label>
         <input id="kilometraje_al_mantenimiento" type="number" formControlName="kilometraje_al_mantenimiento" min="0" [placeholder]="unidadUso()" />
         <!-- CH1 — pista gris de la última lectura (nunca roja si no hay error). -->
         @if (kmValidacion()?.km_antes != null) {
           <span class="field-hint">{{ 'Última lectura:' | t }} {{ kmValidacion()!.km_antes | number:'1.0-0' }} {{ kmValidacion()!.unidad }} ({{ kmValidacion()!.fuente_antes }}, {{ formatFecha(kmValidacion()!.fecha_antes!) }}).</span>
         } @else if (odometroSeleccionado() !== null) {
           <span class="field-hint">{{ (esHorometro() ? 'Horómetro' : 'Odómetro') | t }} {{ 'actual:' | t }} {{ odometroSeleccionado() | number:'1.0-0' }} {{ unidadUso() }}.</span>
+        }
+        @if (kmObligatorio() && f.kilometraje_al_mantenimiento.value === null && f.kilometraje_al_mantenimiento.touched) {
+          <span class="field-error">{{ 'Obligatorio para completar un preventivo.' | t }}</span>
         }
         <!-- CH1 — error (bloquea Guardar): retroceso vs. lectura anterior o exceso retroactivo. -->
         @if (kmValidacion()?.nivel === 'error') {
@@ -480,6 +483,15 @@
         }
       </div>
     </div>
+
+    <!-- EN2 — objetivo del taller para este ciclo; vacío = se calcula por intervalo. -->
+    @if (cuentaParaCiclo()) {
+      <div class="sgc-field">
+        <label for="proximo">{{ (esHorometro() ? 'Próximo mantenimiento a las (h)' : 'Próximo mantenimiento a los (km)') | t }}</label>
+        <input id="proximo" type="number" formControlName="proximo" min="1" [placeholder]="unidadUso()" />
+        <span class="field-hint">{{ 'Opcional. Si lo dejas vacío se calcula con el intervalo del vehículo.' | t }}</span>
+      </div>
+    }
 
     <!-- CH2 — Proveedor / Taller: combobox del maestro (talleres primero) + "Otro". -->
     <div class="sgc-field">
@@ -668,7 +680,7 @@
         <div class="detail__item">
           <span class="detail__label">{{ 'Kilometraje' | t }}</span>
           <span class="detail__value">
-            {{ m.kilometraje_al_mantenimiento !== null ? (m.kilometraje_al_mantenimiento | number:'1.0-0') + ' ' + i18n.t('km') : '—' }}
+            {{ m.kilometraje_al_mantenimiento !== null ? (m.kilometraje_al_mantenimiento | number:'1.0-0') + ' ' + i18n.t(unidadDe(m)) : '—' }}
           </span>
         </div>
         <div class="detail__item">

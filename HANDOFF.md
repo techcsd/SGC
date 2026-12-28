@@ -1,5 +1,22 @@
 # HANDOFF — SGC
 
+## 28-dic-2026 — Hotfix EN (1.251.4): RP-00068, 00069, 00071 — en dev (BD), sin prod
+
+Rama `hotfix/en-reportes-28122026` (worktree `../SGC-en`), sin push. Migraciones `en1`, `en2`, `en3` + data-fix `2026-12-28-en3-qa-chofer-es-prueba` aplicadas y en el ledger de **dev**. Nada en prod; no hay cambios en edge functions. QA: `qa/release-1.251.4.md`. Vista nueva **pendiente de OK visual**.
+
+- **EN1:** el dato del Fuso estaba bien; la web no releía vehículos al guardar. Preventivo completado exige km/h.
+- **EN2:** aviso = 20 % del intervalo, mín. 100 km / 5 h, tope `umbral_precita_km|horas`. Objetivo del taller manda para ese ciclo.
+- **EN3:** detalle por persona, pendientes hasta hoy, un entregable lógico por persona y día.
+- **EN4 (solo lectura):** Kia L561114, el odómetro 75,042 lo escribió una sesión de uso del 12-nov (MANOLO DURAN, inicio 74,961, fin 75,042, sin fotos de tablero). Antes iba por 7,758 (22-oct) y el mantenimiento del 30-nov dice 12,168. **Sin corregir: falta OK.**
+
+### Contrato para csd-app (PROMPT-181)
+- `completar_mantenimiento_app(..., p_proximo int default null)` y `crear_mantenimiento_app(..., p_proximo int default null)`: km u horas según `vehiculos.medida_uso`; debe ser mayor que el km (error 22023). La app debe **exigir km** al completar un preventivo; si llega vacío el servidor completa y avisa al jefe de flota.
+- Columnas nuevas: `mantenimientos.proximo_km|proximo_horas`, `vehiculos.proximo_mantenimiento_objetivo`. Próximo = objetivo ?? último + intervalo. Umbral = `least(tope, greatest(100|5, 0.2*intervalo))` (RPC `mant_umbral_aviso(intervalo, medida)`).
+- `alertas_vehiculo` devuelve además `medida_uso` y `proximo_mantenimiento_objetivo`; `km_faltan_mantenimiento` ya respeta objetivo y horas.
+- `agente_equipo_detalle(p_usuario)` → `{usuario_id, nombre, atrasadas[], hoy[], recordado_hoy}` (cada uno: `entrega_id, nombre, frecuencia, detector, periodo, vence_at, estado, vehiculo`); null si no es de tu equipo.
+- «Recordarle»: `agente_solicitud_crear(p_para, p_pregunta, {"origen":"recordatorio_equipo"})`, 1 al día por persona (22023 «Ya se le recordó hoy.»).
+- Avisos con `?id=`: `/flota/mantenimientos?id=<mant>`, `/flota/checklists?id=<checklist>`.
+
 ## 28-dic-2026 — 1.251.3: operador de nuestro personal en Alquiler
 
 - **En dev / En prod:** 1.251.3 (web) + `em27` (grant, sin cambio de permisos). Origen: Edward Mota no veía el telehandler (asignado en Flota, no en el contrato). Sin probar por un humano en pantalla: `qa/release-1.251.3.md`.
