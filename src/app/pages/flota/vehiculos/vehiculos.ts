@@ -39,6 +39,7 @@ import {
   VENCIMIENTO_BADGE,
   proximoMantenimientoKm,
   kmFaltanMantenimiento,
+  estadoAvisoMantenimiento,
   unidadUso,
   labelLecturaUso,
   tipoSinPlaca,
@@ -741,12 +742,13 @@ export class FlotaVehiculos implements OnInit {
 
   /** Estado de mantenimiento (km u horas) para el badge de la lista. AA18.3. */
   mantMeta(v: Vehiculo): { label: string; badge: string } | null {
-    const faltan = kmFaltanMantenimiento(v);
-    if (faltan == null) return null;
-    // Umbral de pre-cita según la unidad del vehículo (25 h por defecto para horómetro).
-    const umbral = v.medida_uso === 'horas' ? 25 : this.flotaConfig.umbralPrecitaKm();
-    if (faltan <= 0) return { label: this.i18n.t('Mant. vencido'), badge: 'danger' };
-    if (faltan <= umbral) return { label: this.i18n.t('Agendar pre-cita'), badge: 'warning' };
+    const estado = estadoAvisoMantenimiento(v, {
+      km: this.flotaConfig.umbralPrecitaKm(),
+      horas: this.flotaConfig.umbralPrecitaHoras(),
+    });
+    if (estado == null) return null;
+    if (estado === 'vencido') return { label: this.i18n.t('Mant. vencido'), badge: 'danger' };
+    if (estado === 'pre_cita') return { label: this.i18n.t('Agendar pre-cita'), badge: 'warning' };
     return { label: this.i18n.t('Mant. al día'), badge: 'success' };
   }
 

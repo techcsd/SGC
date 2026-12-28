@@ -52,8 +52,8 @@
     },
     {
       "pantalla": "alquiler",
-      "total": 159,
-      "cubiertos": 157,
+      "total": 168,
+      "cubiertos": 166,
       "sin": 2,
       "pct": 99,
       "enScope": true,
@@ -875,8 +875,8 @@
     },
     {
       "pantalla": "flota/mantenimientos",
-      "total": 88,
-      "cubiertos": 88,
+      "total": 92,
+      "cubiertos": 92,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1404,6 +1404,16 @@
       "faltantes": []
     },
     {
+      "pantalla": "mensajes/tarjeta-informe",
+      "total": 4,
+      "cubiertos": 4,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": []
+    },
+    {
       "pantalla": "mi-agente/ajustes",
       "total": 18,
       "cubiertos": 18,
@@ -1415,8 +1425,8 @@
     },
     {
       "pantalla": "mi-agente/equipo",
-      "total": 8,
-      "cubiertos": 8,
+      "total": 16,
+      "cubiertos": 16,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -2181,16 +2191,6 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
-      "faltantes": []
-    },
-    {
-      "pantalla": "mensajes/tarjeta-informe",
-      "total": 4,
-      "cubiertos": 4,
-      "sin": 0,
-      "pct": 100,
-      "enScope": false,
-      "enforce": false,
       "faltantes": []
     }
   ]

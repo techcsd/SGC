@@ -9,7 +9,7 @@ import { pickColumns } from '../utils/pick-columns.util';
 const MANTENIMIENTO_COLS = new Set<string>([
   'vehiculo_id', 'tipo', 'descripcion', 'fecha', 'costo',
   'kilometraje_al_mantenimiento', 'proveedor', 'proveedor_id', 'estado', 'notas', 'fotos',
-  'es_prueba', 'incluye_preventivo', 'accidente_id', 'creado_por',
+  'es_prueba', 'incluye_preventivo', 'accidente_id', 'creado_por', 'proximo_km', 'proximo_horas',
 ]);
 
 /** CH1 — resultado de validar el km del mantenimiento contra las lecturas del vehículo. */

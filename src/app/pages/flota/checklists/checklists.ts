@@ -291,6 +291,10 @@ export class Checklists implements OnInit {
     if (frec === 'semanal') {
       this.openCreate('semanal');
     }
+    // EM17 — los avisos de pre-uso abren el checklist señalado (?id=).
+    const id = this.route.snapshot.queryParamMap.get('id');
+    const fila = id ? this.checklists().find((c) => c.id === id) : undefined;
+    if (fila) await this.openDetail(fila);
     // F2b — el botón de modo rápido se OCULTA (no se deshabilita con tooltip
     // técnico) si el usuario no activó el consentimiento de IA en su perfil.
     try {

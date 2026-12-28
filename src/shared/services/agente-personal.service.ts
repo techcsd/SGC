@@ -4,6 +4,7 @@ import {
   AJUSTES_POR_DEFECTO,
   AgenteAjustes,
   AgenteEntregable,
+  AgenteEquipoDetalle,
   AgenteEquipoFila,
   AgenteMemoria,
   AgentePanel,
@@ -78,6 +79,23 @@ export class AgentePersonalService {
     const { data, error } = await this.supabase.client.rpc('agente_mi_equipo');
     if (error) throw error;
     return (data ?? []) as AgenteEquipoFila[];
+  }
+
+  /** EN3 — null si la persona no es de tu equipo (la puerta está en el servidor). */
+  async equipoDetalle(usuarioId: string): Promise<AgenteEquipoDetalle | null> {
+    const { data, error } = await this.supabase.client.rpc('agente_equipo_detalle', { p_usuario: usuarioId });
+    if (error) throw error;
+    return (data ?? null) as AgenteEquipoDetalle | null;
+  }
+
+  /** EN3 — «Recordarle»: el servidor deja 1 al día por persona. */
+  async recordarEquipo(para: string, pregunta: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('agente_solicitud_crear', {
+      p_para: para,
+      p_pregunta: pregunta,
+      p_contexto: { origen: 'recordatorio_equipo' },
+    });
+    if (error) throw error;
   }
 
   async recordatorioCrear(texto: string, cuando: Date, repetir: RecordatorioRepetir): Promise<void> {
