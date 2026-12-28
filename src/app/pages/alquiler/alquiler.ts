@@ -1,4 +1,4 @@
-import { DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +11,7 @@ import { I18nService } from '../../../shared/i18n/i18n.service';
 import { humanizeError } from '../../../shared/utils/friendly-error.util';
 import { Icon } from '../../../shared/ui/icon/icon';
 import { UserService } from '../../core/services/user.service';
+import { MOMENTOS_LECTURA, momentoDeLectura, momentoSugerido, MomentoLectura } from '../../../shared/utils/alquiler-momentos.util';
 import { estadoCuentaHtml } from '../../../shared/utils/alquiler-estado-cuenta.util';
 
 const hoy = () => new Date().toLocaleDateString('en-CA');
@@ -21,7 +22,7 @@ interface Maquina { id: string; placa: string | null; tipo: string; marca: strin
 /** EM10 — Alquiler de maquinaria: contratos, reportes diarios, aprobación y estado de cuenta. */
 @Component({
   selector: 'app-alquiler',
-  imports: [FormsModule, FormDrawer, TranslatePipe, Icon, DecimalPipe],
+  imports: [FormsModule, FormDrawer, TranslatePipe, Icon, DecimalPipe, DatePipe],
   templateUrl: './alquiler.html',
   styleUrl: './alquiler.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -88,6 +89,11 @@ export class Alquiler implements OnInit {
     const id = this.route.snapshot.queryParamMap.get('id');
     if (id && this.contratos().some((c) => c.id === id)) await this.abrir(id);
     if (veh) await this.abrirNuevo(veh);
+    // Con contratos activos se abre el primero: registrar queda a un clic, como en la app.
+    else if (!this.seleccionadoId()) {
+      const primero = this.visibles()[0];
+      if (primero) await this.abrir(primero.id);
+    }
   }
 
   private async cargar() {
@@ -313,19 +319,22 @@ export class Alquiler implements OnInit {
   lecturaIA = signal<{ horometro: number | null; confianza: number } | null>(null);
   reg = this.regVacio();
   hoyISO = hoy();
-  motivosLectura: AlquilerLectura['motivo'][] = ['inicio_dia', 'pausa_comida', 'reanudar', 'pausa', 'fin_jornada'];
+  momentos = MOMENTOS_LECTURA;
+  lecturasHoy = computed(() => this.lecturas().filter((l) => l.fecha === this.hoyISO).sort((a, b) => a.momento.localeCompare(b.momento)));
+  sugerido = computed(() => momentoSugerido(this.lecturasHoy().at(-1)?.motivo ?? null));
 
   private regVacio() {
     return {
-      fecha: hoy(), motivo: 'inicio_dia' as AlquilerLectura['motivo'], horometro: null as number | null,
+      fecha: hoy(), motivo: 'inicio_dia' as AlquilerLectura['motivo'], horometro: null as number | null, hora: '12:00',
       galones: null as number | null, pagadoPor: 'cliente' as 'cliente' | 'csd', nota: '',
       horaInicio: '07:00', horaFin: '17:00', almuerzoMin: 60, horometroInicio: null as number | null, horometroFin: null as number | null,
       queHizo: '', talonario: '', motivoExceso: '',
     };
   }
 
-  abrirRegistro(tipo: 'lectura' | 'combustible' | 'reporte') {
+  abrirRegistro(tipo: 'lectura' | 'combustible' | 'reporte', motivo?: MomentoLectura) {
     this.reg = this.regVacio();
+    if (motivo) this.elegirMotivo(motivo);
     this.fotoPrincipal.set(null);
     this.fotoConduce.set(null);
     this.lecturaIA.set(null);
@@ -333,6 +342,11 @@ export class Alquiler implements OnInit {
       this.reg.horometroInicio = this.uso()?.ultima_lectura?.horometro ?? this.reportes()[0]?.horometro_fin ?? this.seleccionado()?.horometro_entrega ?? null;
     }
     this.registro.set(tipo);
+  }
+
+  elegirMotivo(m: AlquilerLectura['motivo']) {
+    this.reg.motivo = m;
+    this.reg.hora = MOMENTOS_LECTURA.find((x) => x.id === m)?.hora ?? '12:00';
   }
 
   /** Elige la foto: la reduce y, si es la del horómetro, la IA propone el número (la persona lo confirma o corrige). */
@@ -373,7 +387,7 @@ export class Alquiler implements OnInit {
         const f = this.fotoPrincipal();
         if (!f) { this.toast.error(this.i18n.t('Toma o elige la foto del horómetro'), ''); return; }
         if (r.horometro == null || r.horometro < 0) { this.toast.error(this.i18n.t('Escribe el horómetro que marca la foto'), ''); return; }
-        const res = await this.service.registrarLectura({ contratoId: id, fecha: r.fecha, motivo: r.motivo, horometro: r.horometro, foto: f.blob, ia: this.lecturaIA() });
+        const res = await this.service.registrarLectura({ contratoId: id, fecha: r.fecha, motivo: r.motivo, horometro: r.horometro, foto: f.blob, ia: this.lecturaIA(), momento: momentoDeLectura(r.fecha, r.hora, this.hoyISO) });
         this.toast.success(this.i18n.t('Lectura registrada'), `${this.i18n.t('Horas del día')}: ${res.horas_dia}`);
       } else if (tipo === 'combustible') {
         if (r.galones == null || r.galones <= 0) { this.toast.error(this.i18n.t('Escribe los galones'), ''); return; }

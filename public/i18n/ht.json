@@ -10547,5 +10547,13 @@
   "Y {n} más en el detalle.": "Ak {n} lòt nan detay yo.",
   "Ocultar detalle": "Kache detay",
   "Odoo dice": "Odoo di",
-  "no coincide con el SGC": "li pa matche ak SGC"
+  "no coincide con el SGC": "li pa matche ak SGC",
+  "¿Qué vas a registrar? Solo toma la foto del horómetro.": "Kisa w ap anrejistre? Jis pran foto oromèt la.",
+  "Cuando arranca a trabajar": "Lè travay la kòmanse",
+  "Cuando para a comer": "Lè w ap kanpe pou manje",
+  "Otra parada (clima, espera…)": "Yon lòt kanpe (tan, tann…)",
+  "Volvió al trabajo": "Retounen nan travay",
+  "Cuando retoma después de una pausa": "Lè w rekòmanse apre yon poz",
+  "Cuando termina el día": "Lè jounen an fini",
+  "Hora de la lectura": "Lè lekti a"
 }
