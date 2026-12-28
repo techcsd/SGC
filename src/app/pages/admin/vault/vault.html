@@ -127,7 +127,7 @@
         <app-user-picker [value]="responsableId()" placeholder="{{ '¿Quién es responsable?' | t }}" (selected)="onResponsableSeleccionado($event)" />
       </div>
       @if (form.getRawValue().tipo !== 'archivo' && form.getRawValue().tipo !== 'nota') {
-        <div class="form-row">
+        <div class="mv-entra-bloque form-row">
           <div class="sgc-field">
             <label for="v-sitio">{{ 'Sitio / URL' | t }}</label>
             <input id="v-sitio" type="text" formControlName="sitio_url" />
@@ -168,7 +168,7 @@
         <input id="v-etiquetas" type="text" formControlName="etiquetasTexto" />
       </div>
       @if (form.getRawValue().tipo !== 'nota' && form.getRawValue().tipo !== 'archivo') {
-        <div class="sgc-field">
+        <div class="mv-entra-bloque sgc-field">
           <label for="v-rotar">{{ 'Rotar cada (días, opcional)' | t }}</label>
           <input id="v-rotar" type="number" min="1" formControlName="rotar_cada_dias" />
         </div>

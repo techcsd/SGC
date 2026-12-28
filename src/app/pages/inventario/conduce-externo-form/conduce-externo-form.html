@@ -23,7 +23,7 @@
     <div class="sgc-badge sgc-badge--info">{{ 'Procede de' | t }} {{ reqCodigo() }} {{ '— compra en ferretería (cuenta en el avance al confirmarse)' | t }}</div>
   }
   @if (formError()) {
-    <div class="page-error" role="alert">{{ formError() }}</div>
+    <div class="mv-entra-bloque page-error" role="alert">{{ formError() }}</div>
   }
 
   <div class="cef-layout">
@@ -57,7 +57,7 @@
             <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="toggleTexto()">{{ 'No está en la lista — escribir a mano' | t }}</button>
           </div>
           @if (nuevoAbierto()) {
-            <div class="cef-inline">
+            <div class="mv-entra-bloque cef-inline">
               <input class="sgc-input" placeholder="{{ 'Nombre del proveedor' | t }}" [value]="nuevoNombre()" (input)="nuevoNombre.set($any($event.target).value)" />
               <input class="sgc-input" placeholder="{{ 'Teléfono (opcional)' | t }}" [value]="nuevoTel()" (input)="nuevoTel.set($any($event.target).value)" />
               <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="crearProveedorRapido()">{{ 'Crear' | t }}</button>
@@ -213,7 +213,7 @@
           <app-icon [name]="materialAbierto() ? 'chevron-up' : 'chevron-down'" [size]="18" />
         </button>
         @if (materialAbierto()) {
-          <div class="cef-material">
+          <div class="mv-entra-bloque cef-material">
             @if (afectaInventario()) {
               <p class="cef-hint cef-hint--info">
                 @if (sentidoInventario() === 'salida') {

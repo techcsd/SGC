@@ -39,7 +39,7 @@
 
 <!-- Por revisar: textos de proveedor que no se pudieron vincular solos -->
 @if (verPorRevisar()) {
-  <section class="sgc-card prov-panel" [attr.aria-label]="'Proveedores por revisar' | t">
+  <section class="mv-entra-bloque sgc-card prov-panel" [attr.aria-label]="'Proveedores por revisar' | t">
     <h2 class="page-title">{{ 'Por revisar' | t }}</h2>
     <p class="text-muted">{{ 'Nombres escritos a mano en cotizaciones, compras o APIs que no se vincularon solos. Nada se borra: crea el proveedor o únelo a uno existente.' | t }}</p>
     @if (porRevisar().length === 0) {

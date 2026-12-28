@@ -392,6 +392,13 @@ export class Conduces implements OnInit {
     const set = new Set(this.rows().map((r) => r.estado as string));
     return Object.keys(this.ESTADO_LABELS).filter((k) => set.has(k));
   });
+  /** EM11.3 — chips «Filtrar por estado» con cuántos hay de cada uno. */
+  chipsEstado = computed(() => {
+    const n = new Map<string, number>();
+    for (const r of this.rows()) n.set(r.estado as string, (n.get(r.estado as string) ?? 0) + 1);
+    return this.estadosPresentes().map((valor) => ({ valor, total: n.get(valor) ?? 0 }));
+  });
+  verEstados = signal(false);
   onEstado(value: string) {
     this.estadoFilter.set(value);
     this.currentPage.set(1);

@@ -1,5 +1,12 @@
 # HANDOFF — SGC
 
+## 🟢 28-dic-2026 — Web **1.250.0 EN PROD** (PR #527, #528 → dev, #529 → main; OK de Xaviel «i give u my ok and my --yes»)
+
+- En prod: `em19`, `em20`, `em21`, `em22` (ledger) y edge `reporte-desde-voz`. `release-check` 8/8. Versión registrada en `app_versiones`.
+- **Sin probar (humano):** botón Imprimir desde la lista (dev no tiene personas con carnet), Epson al 100 % y medir, «Generar carnets que faltan», aviso `/soporte?id=` en la app móvil, texto en Kreyòl. No se agregó entrada en Dudas.
+- **Dev:** queda el usuario `qa_click_em@prueba.constructorasd.local` desactivado, sin rol y bloqueado (la auditoría impide borrarlo). `QA_DEV_PASSWORD` de `.env.local` ya no entra con tecnologia@.
+- Lo de abajo («nada en prod») quedó superado por esta entrada.
+
 ## 🟡 28-dic-2026 — Pendientes de la ronda EM: carnets 8 por hoja, reintentos de voz, aviso al resolver (rama `feature/em-carnets-voz-aviso`, PR a `dev`)
 
 - **N26:** «8 por hoja, a doble cara» (lista y expediente), 4 por hoja por omisión y se recuerda el formato, «N elegidas · M con carnet», «Generar carnets que faltan». PDF de prueba revisado (Edge headless); falta imprimir en la Epson y medir 85,6×54 mm.

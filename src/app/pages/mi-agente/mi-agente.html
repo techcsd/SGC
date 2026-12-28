@@ -118,7 +118,7 @@
                   </div>
                 </div>
                 @if (entregaAbierta() === e.id) {
-                  <div class="ma__inline">
+                  <div class="mv-entra-bloque ma__inline">
                     <div class="sgc-field">
                       <label [for]="'nota-' + e.id">{{ 'Nota' | t }} <span class="sgc-field__opt">({{ 'opcional' | t }})</span></label>
                       <input [id]="'nota-' + e.id" type="text" maxlength="500" [formControl]="notaEntrega" placeholder="{{ 'Dónde lo dejaste o a quién se lo diste' | t }}" />
@@ -158,7 +158,7 @@
           </div>
 
           @if (preguntaAbierta()) {
-            <div class="ma__inline">
+            <div class="mv-entra-bloque ma__inline">
               <div class="sgc-field">
                 <label>{{ 'Persona' | t }}</label>
                 <app-user-picker [allowOtro]="false" [value]="preguntaPara()" placeholder="{{ 'Buscar por nombre o rol…' | t }}" (selected)="elegirPersona($event)" />
@@ -235,7 +235,7 @@
           </div>
 
           @if (recordatorioAbierto()) {
-            <div class="ma__inline">
+            <div class="mv-entra-bloque ma__inline">
               <div class="sgc-field">
                 <label for="rec-texto">{{ 'Qué quieres recordar' | t }}</label>
                 <input id="rec-texto" type="text" maxlength="500" [formControl]="recTexto" />

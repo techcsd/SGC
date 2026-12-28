@@ -48,7 +48,7 @@
             </div>
 
             @if (editando()) {
-              <form class="ar__form" [formGroup]="form" (ngSubmit)="guardarEntregable()">
+              <form class="mv-entra-bloque ar__form" [formGroup]="form" (ngSubmit)="guardarEntregable()">
                 <div class="sgc-field ar__f-wide">
                   <label for="ent-nombre">{{ 'Nombre' | t }} <span class="required">*</span></label>
                   <input id="ent-nombre" type="text" maxlength="120" formControlName="nombre" />

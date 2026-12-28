@@ -59,7 +59,7 @@
             <div class="plantilla-card__menu">
               <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="menuAbiertoId.set(menuAbiertoId() === p.id ? null : p.id)" aria-label="{{ 'Más acciones' | t }}">⋯</button>
               @if (menuAbiertoId() === p.id) {
-                <div class="plantilla-card__menu-lista">
+                <div class="mv-entra-bloque plantilla-card__menu-lista">
                   <button type="button" (click)="abrirEditor(p)">{{ p.origen === 'sistema' ? 'Duplicar para editar' : 'Editar' }}</button>
                   <button type="button" (click)="abrirVersiones(p); menuAbiertoId.set(null)">{{ 'Versiones' | t }}</button>
                   @if (!p.es_default) {
@@ -184,7 +184,7 @@
 <!-- CO12 — "Ver" grande con datos de ejemplo -->
 <app-form-drawer [title]="i18n.t('Ver') + ' · ' + (verPlantilla()?.nombre ?? '')" [open]="verOpen()" [wide]="true" (closed)="cerrarVer()">
   @if (verPlantilla(); as p) {
-    <div class="pl-ver__contenido" [innerHTML]="previewDe(p)"></div>
+    <div class="mv-entra-bloque pl-ver__contenido" [innerHTML]="previewDe(p)"></div>
     <p class="text-muted pl-ver__nota">{{ 'Vista previa con datos de ejemplo (naranja = lo que se llena solo).' | t }}</p>
   }
 </app-form-drawer>

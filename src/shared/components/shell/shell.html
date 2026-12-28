@@ -98,7 +98,7 @@
             </button>
 
             @if (isSectionExpanded(item.label) && (!collapsedEfectivo() || mobileNavOpen())) {
-              <div class="nav-children">
+              <div class="mv-entra-bloque nav-children">
                 @for (child of item.children; track child.route) {
                   @if (canAccessChild(child)) {
                     <a
@@ -143,7 +143,7 @@
           </button>
 
           @if (isSectionExpanded('admin') && (!collapsedEfectivo() || mobileNavOpen())) {
-            <div class="nav-children">
+            <div class="mv-entra-bloque nav-children">
               @for (child of adminNavItem.children!; track child.route) {
                 <a
                   class="nav-child"
@@ -362,7 +362,7 @@
       }
       <!-- W7 — banner persistente mientras el admin ve datos de prueba (patrón Stripe) -->
       @if (esAdmin() && verPrueba()) {
-        <div class="prueba-banner" role="status">
+        <div class="mv-entra-bloque prueba-banner" role="status">
           <span class="prueba-banner__dot" aria-hidden="true"></span>
           <span class="prueba-banner__txt">
             Estás viendo <strong>datos de prueba</strong>. Solo tú (admin) los ves; no afectan KPIs ni avisos.

@@ -26,7 +26,7 @@
 
   <!-- BF5 — Gestionar participantes del Desempeño (flag participa_incentivo, auditado) -->
   @if (mostrarParticipantes()) {
-    <section class="inc-config">
+    <section class="mv-entra-bloque inc-config">
       <h2 class="inc-config__title">{{ 'Participantes del Desempeño' | t }}</h2>
       <p class="inc-config__hint">
         {{ 'Quién aparece en el Desempeño, el correo, el PDF y las herramientas de Compa. Puedes' | t }}
@@ -71,7 +71,7 @@
 
       <!-- BK3 — Agregar persona (picker sobre usuarios) -->
       @if (mostrarAgregar()) {
-        <div class="inc-part__add">
+        <div class="mv-entra-bloque inc-part__add">
           <input class="inc-input" type="search" placeholder="{{ 'Buscar persona…' | t }}"
                  [ngModel]="candidatoBusqueda()" (ngModelChange)="candidatoBusqueda.set($event)" />
           <ul class="inc-part__addlist">
@@ -94,7 +94,7 @@
 
   <!-- BK4 — Actividad diaria (lo que va en el correo informativo de las 8am) -->
   @if (mostrarDiario()) {
-    <section class="inc-config">
+    <section class="mv-entra-bloque inc-config">
       <h2 class="inc-config__title">{{ 'Actividad diaria' | t }}</h2>
       <p class="inc-config__hint">
         {{ 'Actividad de choferes por día (reportes, inspecciones, echadas con foto, rutas y conduces). Es el mismo contenido del correo informativo de las 8am.' | t }}
@@ -175,7 +175,7 @@
 
   <!-- AV7 — Quién recibe este informe (destinatarios por rol elevado, parametrizable) -->
   @if (mostrarDestinatarios()) {
-    <section class="inc-config">
+    <section class="mv-entra-bloque inc-config">
       <h2 class="inc-config__title">{{ 'Quién recibe este informe' | t }}</h2>
       <p class="inc-config__hint">
         {{ 'El "Incentivo semanal de choferes" es información sensible (comparativa con montos): se envía y se ve' | t }}
@@ -206,7 +206,7 @@
 
     <!-- Configuración de puntaje (versionada) -->
     @if (mostrarConfig()) {
-      <section class="inc-config">
+      <section class="mv-entra-bloque inc-config">
         <h2 class="inc-config__title">{{ i18n.t('Configuración de puntaje (versión {v})', { v: config()?.version ?? '' }) }}</h2>
         <p class="inc-config__hint">{{ 'Al guardar se crea una nueva versión. Los informes ya generados conservan los pesos con que se calcularon.' | t }}</p>
         <div class="inc-config__grid">
@@ -319,7 +319,7 @@
 
     <!-- BF3 — Reenviar con cambios (recalcula, versiona y reenvía; motivo obligatorio) -->
     @if (mostrarReenvio()) {
-      <section class="inc-config">
+      <section class="mv-entra-bloque inc-config">
         <h2 class="inc-config__title">{{ i18n.t('Reenviar informe — Semana {s}/{a}', { s: selSemana() ?? '', a: selAnio() ?? '' }) }}</h2>
         <p class="inc-config__hint">
           {{ 'Recalcula con el estado actual (participantes, pesos, incidencias) y reenvía como' | t }}
@@ -455,7 +455,7 @@
             </button>
 
             @if (expandido() === f.informe_id) {
-              <div class="inc-detail">
+              <div class="mv-entra-bloque inc-detail">
                 <!-- Desglose por renglón (clickable a los registros) -->
                 <div class="inc-detail__renglones">
                   @for (r of renglones; track r) {
@@ -547,7 +547,7 @@
 
                               <!-- BQ9 — panel inline: detalle de la ruta/echada de la incidencia -->
                               @if (expandedIncidencia() === fl.ref_id) {
-                                <div class="inc-inci__detail">
+                                <div class="mv-entra-bloque inc-inci__detail">
                                   @if (detalleIncidencia(fl.ref_id); as det) {
                                     @switch (det.estado) {
                                       @case ('loading') { <app-skeleton [rows]="2" /> }

@@ -64,6 +64,13 @@ export class AdminService {
     return usuarios;
   }
 
+  /** EM9 — estado del calendario por usuario (RLS: solo admin ve el de los demás). */
+  async getCalendarioEstados(): Promise<Map<string, string>> {
+    const { data, error } = await this.supabase.client.rpc('calendario_estados_admin');
+    if (error) throw new Error(error.message);
+    return new Map((data ?? []).map((r: { usuario_id: string; estado: string }) => [r.usuario_id, r.estado]));
+  }
+
   async getAllRoles(): Promise<Rol[]> {
     const { data, error } = await this.supabase.client
       .from('roles')

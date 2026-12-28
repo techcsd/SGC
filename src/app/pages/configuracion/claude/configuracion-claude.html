@@ -78,7 +78,7 @@
             }
           </div>
           @if (mostrarActividad()) {
-            <div class="perfil-claude__actividad">
+            <div class="mv-entra-bloque perfil-claude__actividad">
               @for (l of llamadas(); track l.creado_en + l.herramienta) {
                 <div class="perfil-claude__actividad-fila">
                   <span>{{ l.herramienta }}</span>

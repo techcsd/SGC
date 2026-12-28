@@ -27,7 +27,7 @@
         </div>
 
         @if (editando()) {
-          <div class="grupo-info__edit">
+          <div class="mv-entra-bloque grupo-info__edit">
             <div class="sgc-field">
               <label for="grupo_nombre_edit">{{ 'Nombre' | t }}</label>
               <input id="grupo_nombre_edit" type="text" [formControl]="nombre" maxlength="80" placeholder="{{ 'Nombre del grupo' | t }}" />

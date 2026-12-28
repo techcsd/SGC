@@ -22,7 +22,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 //   completo. Antes de construir nada: interruptor general, consentimiento de IA
 //   (mismo gate que Compa) y límite por hora.
 // ============================================================================
-import { createMcpHandler, Server } from "npm:@modelcontextprotocol/server@^2.0.0";
+import { acceptedContent, CLIENT_CAPABILITIES_META_KEY, createMcpHandler, inputRequired, Server } from "npm:@modelcontextprotocol/server@^2.0.0";
+import { pedirConfirmacion, textoCambios, type PorConfirmar } from "./confirmacion.ts";
 import { pipeline } from "npm:@supabase/middleware@1";
 import { withOAuthProtectedResource, withSupabase } from "npm:@supabase/server@1";
 import {
@@ -122,7 +123,7 @@ function resumenBorrador(cfg: ToolDef, input: Any): string {
   return cfg.write!.tipo;
 }
 
-async function ejecutarTool(sgc: Any, cfg: ToolDef, input: Any, cap: Cap, cliente?: Any): Promise<{ ok: boolean; out: Any }> {
+async function ejecutarTool(sgc: Any, cfg: ToolDef, input: Any, cap: Cap, cliente?: Any): Promise<{ ok: boolean; out: Any; porConfirmar?: PorConfirmar }> {
   // EM18 — ids de relleno («placeholder») se rechazan antes de llegar a la base.
   const idMalo = validarIdsUuid(cfg.name, input);
   if (idMalo) return { ok: false, out: idMalo };
@@ -162,8 +163,11 @@ async function ejecutarTool(sgc: Any, cfg: ToolDef, input: Any, cap: Cap, client
     });
     if (error) return { ok: false, out: `No se pudo preparar la acción: ${error.message}` };
     const url = `${WEB_URL}/borrador/${data.id}`;
+    const diff = (paramsBorrador as Any)?._diff;
     return {
       ok: true,
+      // EM18 — solo las ediciones con «antes → después» se pueden confirmar dentro del chat.
+      porConfirmar: diff ? { borradorId: data.id, mensaje: textoCambios(diff.antes, diff.despues) } : undefined,
       out: {
         borrador_id: data.id, url,
         mensaje: "Borrador preparado — todavía NO existe en el SGC; la persona debe confirmarlo en el enlace.",
@@ -265,7 +269,7 @@ Deno.serve(
           return { messages: [{ role: "user", content: { type: "text", text: p.texto } }] };
         });
 
-        server.setRequestHandler("tools/call", async (request: Any) => {
+        server.setRequestHandler("tools/call", async (request: Any, ctx: Any) => {
           const nombre = String(request.params?.name ?? "");
           const args = request.params?.arguments ?? {};
           const inicio = Date.now();
@@ -281,6 +285,34 @@ Deno.serve(
           try {
             const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error("tiempo máximo excedido")), MAX_MS));
             const resultado = await Promise.race([ejecutarTool(sgc, cfgTool, args, capObj, supabase), timeout]);
+            if (resultado.porConfirmar) {
+              const paso = pedirConfirmacion(
+                ctx?.mcpReq?.envelope?.[CLIENT_CAPABILITIES_META_KEY],
+                ctx?.mcpReq?.inputResponses,
+                acceptedContent(ctx?.mcpReq?.inputResponses, "confirmar") as Any,
+              );
+              if (paso === "preguntar") {
+                await registrarLlamada(sgc, nombre, true, null, Date.now() - inicio, null, args);
+                return inputRequired({
+                  inputRequests: {
+                    confirmar: inputRequired.elicit({
+                      message: resultado.porConfirmar.mensaje,
+                      requestedSchema: { type: "object", properties: { confirmar: { type: "boolean", title: "Aplicar el cambio" } }, required: ["confirmar"] },
+                    }),
+                  },
+                });
+              }
+              if (paso === "aplicar") {
+                // Un solo camino de ejecución: la misma edge que usa la pantalla /borrador/:id, con la sesión de la persona.
+                const { data: r, error: rErr } = await supabase.functions.invoke("claude-borrador", {
+                  body: { accion: "confirmar", id: resultado.porConfirmar.borradorId },
+                });
+                resultado.ok = !rErr && !!r?.ok;
+                resultado.out = resultado.ok
+                  ? { aplicado: true, mensaje: r.mensaje }
+                  : { ...resultado.out, mensaje: `No se aplicó: ${r?.mensaje ?? r?.error ?? "no se pudo confirmar"}. El borrador sigue en el enlace.` };
+              }
+            }
             const { texto, truncado } = recortar(JSON.stringify(resultado.out));
             await registrarLlamada(
               sgc, nombre, resultado.ok, resultado.ok ? null : texto.slice(0, 300),

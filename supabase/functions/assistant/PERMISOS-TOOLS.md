@@ -388,3 +388,12 @@ Escritura (crear/editar proveedor) NO está en el conector: solo desde la pantal
 
 ## EM14 / EM18 — herramientas nuevas (1.249.0)
 Todas son `proponer_*` (borrador) salvo `ordenes_de_requisicion` y `alquiler_resumen` (lectura). El permiso lo decide la RPC/RLS de la pantalla equivalente; `editar_registro`/`crear_registro` son `SECURITY INVOKER` con lista cerrada de columnas. Detalle y tabla completa en `docs/CLAUDE-CONECTOR.md`.
+
+## EM18 (28-dic-2026) — correcciones con antes/después
+| Tool | RPC | Quién |
+|---|---|---|
+| `proponer_correccion_echada` | `editar_registro('registros_combustible')` | flota |
+| `proponer_correccion_bitacora` | `bitacora_corregir` | su autor, hasta 7 días |
+| `proponer_edicion_contrato_alquiler` | `alquiler_contrato_corregir` | gestor de alquiler, contrato activo |
+
+Las tres generan un borrador; nada se escribe sin confirmación.

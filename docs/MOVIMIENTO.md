@@ -155,3 +155,5 @@ Tokens: `--dur-rapida 150ms`, `--dur-base 220ms`, `--dur-lenta 320ms`, `--ease-s
 | Lista | `.mv-lista` en el contenedor (30 ms entre filas, máx. 8) | 180 ms |
 
 Ya aplicado a los compartidos: `form-drawer` (ventana y panel), `confirm-dialog`, `toast`, buscador (Ctrl K) y campana de notificaciones. La prueba `entrada-salida.spec.ts` falla si un compartido pierde su entrada o salida. Los bloques `@if` sueltos de cada módulo se migran por pantalla al tocarla (regla CJ4): usar `animate.enter="mv-entra-bloque"` / `animate.leave="mv-sale-bloque"`.
+
+Barrido del 28-dic (EM6): 93 bloques que el usuario abre con un clic (59 pantallas) llevan `mv-entra-bloque`. Quedan fuera los que dependen de permisos, estados vacíos y los que contienen un modal (la animación del padre lo descolocaría).

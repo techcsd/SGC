@@ -204,6 +204,15 @@ check('DL-24: un usuario SIN ningún módulo igual ve `mis_pendientes_de_grupos`
   visibleParaCap(toolMisPendientes, capSinPermiso));
 
 // ─────────────────────────────────────────────────────────────────────────────
+// EM18 — las correcciones desde el chat existen y pasan por borrador (nunca escriben directo).
+{
+  const src = readFileSync(HERRAMIENTAS, 'utf8');
+  for (const n of ['proponer_correccion_echada', 'proponer_correccion_bitacora', 'proponer_edicion_contrato_alquiler']) {
+    check(`EM18: existe la tool ${n}`, src.includes(`'${n}'`) || src.includes(`"${n}"`));
+  }
+  check('EM18: las correcciones usan borrador con antes/después', /edicion_registro/.test(src) && /p_aplicar:\s*false/.test(src));
+}
+
 if (fails.length) {
   console.error('\n🔴 EVALS DE COMPA — fallos:\n');
   console.error(fails.join('\n'));

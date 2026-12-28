@@ -1,5 +1,45 @@
 {
   "web": {
+    "1.251.0": {
+      "titulo": "Informes del agente en tarjeta, correcciones desde Claude y filtros nuevos",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "m": "Mensajes",
+          "d": "Los informes de tu agente llegan como tarjeta: números grandes, lo que necesita tu atención con botón «Ir» y el detalle plegado."
+        },
+        {
+          "t": "nuevo",
+          "m": "Claude",
+          "d": "Puedes pedirle corregir una echada, tu bitácora reciente o un contrato de alquiler. Muestra antes y después y no guarda sin tu confirmación."
+        },
+        {
+          "t": "nuevo",
+          "m": "Administración",
+          "d": "Filtro de usuarios sin Google Calendar conectado, con el motivo."
+        },
+        {
+          "t": "nuevo",
+          "m": "Alquiler",
+          "d": "El supervisor puede confirmar un reporte y el estado de cuenta se imprime como documento (o PDF)."
+        },
+        {
+          "t": "mejora",
+          "m": "Conduces",
+          "d": "Filtro por estado con botones y la cantidad de cada uno."
+        },
+        {
+          "t": "mejora",
+          "m": "Inventario",
+          "d": "Al atender una requisición avisa si la existencia del SGC no coincide con la de Odoo."
+        },
+        {
+          "t": "mejora",
+          "m": "General",
+          "d": "Los bloques que abres con un clic aparecen con una transición suave."
+        }
+      ]
+    },
     "1.250.0": {
       "titulo": "Carnets 8 por hoja, aviso al resolver tu reporte y reintentos de voz",
       "cambios": [

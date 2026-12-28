@@ -152,7 +152,7 @@
           <app-veto-banner [categoria]="v.categoria" [motivo]="v.motivo" [vetadoPor]="v.vetado_por_nombre" [vetadoAt]="v.vetado_at" [titulo]="v.nombre" />
         }
         @if (excepcionAbierta()) {
-          <div class="pob-veto-bloqueo__exc">
+          <div class="mv-entra-bloque pob-veto-bloqueo__exc">
             <label for="exc-motivo">{{ 'Motivo (mínimo 10 caracteres)' | t }}</label>
             <textarea id="exc-motivo" class="sgc-input" rows="2" [ngModel]="excepcionMotivo()" (ngModelChange)="excepcionMotivo.set($event)" [ngModelOptions]="{ standalone: true }"></textarea>
             @if (excepcionError()) { <p class="page-error" role="alert">{{ excepcionError() }}</p> }

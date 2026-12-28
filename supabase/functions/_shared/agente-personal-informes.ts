@@ -4,7 +4,7 @@
 // ============================================================================
 import { cuandoTexto, fechaCorta, partesRD } from "./agente-personal-reglas.ts";
 
-export interface ItemEntrega { nombre: string; estado: string; vence_at: string | null; entregado_at?: string | null }
+export interface ItemEntrega { nombre: string; estado: string; vence_at: string | null; entregado_at?: string | null; ruta?: string | null }
 export interface ItemAgenda { titulo: string; inicio: string; lugar?: string | null; enlace_meet?: string | null }
 export interface ItemRecordatorio { texto: string; cuando: string }
 
@@ -23,7 +23,7 @@ export interface DatosInforme {
   borradoresPorAprobar: number;
   preguntas: { recibidas: number; abiertas: number; respondidas: number; hechas: number };
   /** EM13c — cosas útiles por rol (tickets abiertos, requisiciones paradas…). Cada línea ya viene redactada. */
-  extras?: { titulo: string; lineas: string[] }[];
+  extras?: { titulo: string; lineas: string[]; rutas?: string[] }[];
   semana?: { entregadas: number; atrasadas: number; pendientes: number; hechosPorTipo: Record<string, number>; preguntasResueltas: number };
 }
 

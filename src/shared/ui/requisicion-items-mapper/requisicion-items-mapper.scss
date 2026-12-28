@@ -97,3 +97,4 @@
 
 // EI12 — pista «hay en otros almacenes»
 .req-map-row__stock--otros { color: var(--sgc-text-muted); font-size: 12px; }
+.req-map-row__stock--difiere { color: var(--warning, #b45309); font-weight: 600; font-size: 12px; }

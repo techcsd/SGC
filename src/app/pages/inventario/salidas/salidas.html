@@ -420,7 +420,7 @@
 
       <!-- Proyecto (solo si motivo = uso_proyecto) -->
       @if (showProyectoField()) {
-        <div class="sgc-field">
+        <div class="mv-entra-bloque sgc-field">
           <label for="proyecto_id">{{ 'Obra destino' | t }}</label>
           <select id="proyecto_id" formControlName="proyecto_id">
             <option [ngValue]="null">{{ 'Sin proyecto' | t }}</option>
@@ -505,7 +505,7 @@
 
       <!-- AL10 — Almacén destino (solo si motivo = traslado_almacen) -->
       @if (showAlmacenDestinoField()) {
-        <div class="sgc-field">
+        <div class="mv-entra-bloque sgc-field">
           <label for="destino_almacen_id">{{ 'Almacén destino' | t }} <span class="required">*</span></label>
           <select id="destino_almacen_id" formControlName="destino_almacen_id">
             <option [ngValue]="null">{{ 'Seleccionar almacén…' | t }}</option>

@@ -53,7 +53,7 @@
             <span class="mirend-item__chev"><app-icon [name]="expandido() === s.informe_id ? 'chevron-up' : 'chevron-down'" [size]="14" /></span>
           </button>
           @if (expandido() === s.informe_id) {
-            <div class="mirend-detail">
+            <div class="mv-entra-bloque mirend-detail">
               @for (r of renglones; track r) {
                 @if (conteoDe(s, r); as c) {
                   <div class="mirend-renglon">

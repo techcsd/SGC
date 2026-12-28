@@ -132,7 +132,7 @@
               <span class="rs-acc-chevron" aria-hidden="true">@if (expandida() === g.key) { <app-icon name="chevron-down" [size]="14" /> } @else { <app-icon name="chevron-right" [size]="14" /> }</span>
             </button>
             @if (expandida() === g.key) {
-              <div class="table-scroll rs-acc-body">
+              <div class="mv-entra-bloque table-scroll rs-acc-body">
                 <table class="data-table" [attr.aria-label]="i18n.t('Detalle semana {semana}/{anio}', { semana: g.semana, anio: g.anio })">
                   <thead>
                     <tr><th>{{ 'Placa' | t }}</th><th>{{ 'Chofer' | t }}</th><th class="text-center">{{ '¿Reportó?' | t }}</th><th>{{ 'Reporte' | t }}</th><th>{{ 'Resultado' | t }}</th></tr>
