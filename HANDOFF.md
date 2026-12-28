@@ -1,5 +1,10 @@
 # HANDOFF — SGC
 
+## 🟢 28-dic-2026 (noche) — **1.251.2 EN PROD**: Alquiler para más roles
+
+- `em26`: módulo `alquiler` a `gerente_proyectos`, `gerente_produccion`, `subadmin` (acceso completo de gestor). Pedido nombrado de Xaviel. Reversa en `sql/_reversa/`.
+- Sin probar (humano): que una de esas personas vea el menú tras recargar.
+
 ## 🟢 28-dic-2026 (noche) — Hotfix web **1.251.1 EN PROD** (PR #534 → dev, #535 → main)
 
 - Alquiler: panel de operador en el detalle del contrato (botón por momento, combustible, reporte del día). Lectura de un día pasado se guarda con su fecha; hora local en la tabla de fotos. Sin cambios de permisos ni de base de datos.
