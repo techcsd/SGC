@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.249.3';
-export const APP_VERSION_TITULO: string | null = "Alquiler en la web: todo lo que se hace en la app";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Alquiler","d":"Desde la web ya se puede registrar la foto del horómetro (con motivo), el combustible (foto del horómetro, conduce opcional y galones) y el reporte del día, igual que en la app. La IA propone el número del horómetro y la persona lo confirma."},{"t":"arreglo","m":"Alquiler","d":"El módulo «Alquiler de maquinaria» ahora tiene su propio icono SVG (una excavadora) en el menú; antes aparecía sin icono."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/85e2fbc";
+export const APP_VERSION = '1.250.0';
+export const APP_VERSION_TITULO: string | null = "Carnets 8 por hoja, aviso al resolver tu reporte y reintentos de voz";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"nuevo","m":"Personal de obra","d":"Carnets 8 por hoja carta, a doble cara (desde la lista o el expediente), y botón para generar los carnets que faltan."},{"t":"mejora","m":"Personal de obra","d":"La impresión en lote usa 4 carnets por hoja por omisión, recuerda el formato elegido y muestra cuántas personas elegidas tienen carnet."},{"t":"nuevo","m":"Comentarios y Reportes","d":"Cuando tu reporte queda resuelto recibes un aviso con su código que abre ese reporte."},{"t":"arreglo","m":"Comentarios y Reportes","d":"El resumen automático de una nota de voz se reintenta hasta 3 veces antes de marcarse como fallido."},{"t":"arreglo","m":"Alquiler","d":"Reintentar la subida de una foto de alquiler ya no da error de permisos."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/b8f9790";

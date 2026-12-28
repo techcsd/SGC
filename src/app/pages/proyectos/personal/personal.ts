@@ -43,6 +43,17 @@ function norm(s: string | null | undefined): string {
   return (s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 }
 
+type FormatoLote = 'etiqueta' | 'etiquetas_carta' | 'carnets' | 'carnets8';
+const CLAVE_FORMATO = 'pob-lote-formato';
+/** Por omisión, carnets en hoja carta (N26: nada de un carnet o etiqueta suelta por hoja). */
+function formatoGuardado(): FormatoLote {
+  try {
+    const f = localStorage.getItem(CLAVE_FORMATO);
+    if (f === 'etiqueta' || f === 'etiquetas_carta' || f === 'carnets' || f === 'carnets8') return f;
+  } catch { /* sin almacenamiento */ }
+  return 'carnets';
+}
+
 /** AR1 — Listado de Personal de obra (filtros por obra/cargo/nacionalidad/estado). */
 @Component({
   selector: 'app-personal-obra',
@@ -160,7 +171,37 @@ export class PersonalObraLista implements OnInit {
   readonly TOPE_LOTE = 300;      // personas × copias por impresión
   readonly TOPE_CARNETS = 60;    // carnets de varias personas (cada uno baja su foto)
   loteAbierto = signal(false);
-  loteFormato = signal<'etiqueta' | 'etiquetas_carta' | 'carnets'>('etiqueta');
+  loteFormato = signal<FormatoLote>(formatoGuardado());
+  esCarnet = computed(() => this.loteFormato() === 'carnets' || this.loteFormato() === 'carnets8');
+  /** EM4 — se recuerda el formato en esta PC. */
+  setFormato(f: FormatoLote) {
+    this.loteFormato.set(f);
+    try { localStorage.setItem(CLAVE_FORMATO, f); } catch { /* sin almacenamiento: no se recuerda */ }
+  }
+  /** EM4 — elegidas sin carnet que ya tienen lo necesario para emitirlo (foto y documento, activas, sin veto). */
+  carnetsPorGenerar = computed(() => this.seleccionados().filter((p) =>
+    !p.carnet_numero && p.tiene_foto_persona && !!p.documento_numero && p.estado === 'activo' && !this.vetoSvc.vetoDe(p.id)));
+  generandoCarnets = signal(false);
+  async generarCarnetsFaltantes() {
+    const faltan = this.carnetsPorGenerar();
+    if (!faltan.length || this.generandoCarnets()) return;
+    if (!confirm(this.i18n.t('¿Emitir el carnet de {n} persona(s)?', { n: faltan.length }))) return;
+    this.generandoCarnets.set(true);
+    let fallos = 0;
+    try {
+      for (const p of faltan) {
+        try {
+          const numero = await this.service.emitirCarnet(p.id);
+          this.personal.update((lista) => lista.map((x) => (x.id === p.id ? { ...x, carnet_numero: numero } : x)));
+        } catch { fallos++; }
+      }
+      const hechos = faltan.length - fallos;
+      if (hechos) this.toast.success(this.i18n.t('Carnets emitidos'), `${hechos}`);
+      if (fallos) this.toast.warning(this.i18n.t('Algunos carnets no se pudieron emitir'), `${fallos}`);
+    } finally {
+      this.generandoCarnets.set(false);
+    }
+  }
   copias = signal(1);
   imprimiendoLote = signal(false);
   hayLote = computed(() => this.loteAbierto() || this.seleccion().size > 0);
@@ -168,7 +209,7 @@ export class PersonalObraLista implements OnInit {
   totalAImprimir = computed(() => this.seleccionadosConCarnet().length * this.copias());
   excedeTope = computed(() => {
     const n = this.seleccionadosConCarnet().length;
-    return this.loteFormato() === 'carnets' ? n > this.TOPE_CARNETS : n * this.copias() > this.TOPE_LOTE;
+    return this.esCarnet() ? n > this.TOPE_CARNETS : n * this.copias() > this.TOPE_LOTE;
   });
   abrirLote() { this.loteAbierto.set(true); }
   cerrarLote() { this.loteAbierto.set(false); this.seleccion.set(new Set()); }
@@ -191,7 +232,7 @@ export class PersonalObraLista implements OnInit {
     const lista = this.seleccionadosConCarnet();
     if (!lista.length) { this.toast.warning(this.i18n.t('Sin carnet'), this.i18n.t('Ninguna de las personas elegidas tiene carnet emitido.')); return; }
     if (this.excedeTope()) {
-      this.toast.warning(this.i18n.t('Demasiadas para una impresión'), this.loteFormato() === 'carnets'
+      this.toast.warning(this.i18n.t('Demasiadas para una impresión'), this.esCarnet()
         ? `${this.i18n.t('Máximo de carnets por impresión:')} ${this.TOPE_CARNETS}.`
         : `${this.i18n.t('Máximo de etiquetas por impresión:')} ${this.TOPE_LOTE}.`);
       return;
@@ -200,10 +241,10 @@ export class PersonalObraLista implements OnInit {
     this.imprimiendoLote.set(true);
     try {
       let n: number;
-      if (this.loteFormato() === 'carnets') {
+      if (this.esCarnet()) {
         const conFoto: { persona: PersonalObra; foto: string }[] = [];
         for (const p of lista) conFoto.push({ persona: p, foto: await this.fotoDataUrl(p.id) });
-        n = await imprimirCarnetsLote(conFoto, environment.publicUrl, this.copias());
+        n = await imprimirCarnetsLote(conFoto, environment.publicUrl, this.copias(), '', this.loteFormato() === 'carnets8');
       } else {
         n = await imprimirEtiquetas(lista, this.loteFormato() as 'etiqueta' | 'etiquetas_carta', this.etiquetaInicio(), this.copias());
       }

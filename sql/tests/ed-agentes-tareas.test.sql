@@ -72,7 +72,7 @@ begin
   select count(*) into v_n from sgc.reportes_usuario where id = v_rep and estado = 'resuelto' and resuelto_en is not null
      and respuesta_admin like 'Ya quedó corregido: Boton feo%';
   if v_n <> 1 then raise exception 'FALLO: reporte no quedo resuelto con respuesta'; end if;
-  if not exists (select 1 from sgc.notificaciones where usuario_id = v_otro and titulo = 'Tu reporte ya está resuelto') then
+  if not exists (select 1 from sgc.notificaciones where usuario_id = v_otro and titulo like 'Tu reporte RP-% quedó resuelto' and ruta = '/soporte?id=' || v_rep::text) then
     raise exception 'FALLO: no se aviso al autor'; end if;
 
   -- 6) necesita_humano: el reporte SIGUE en_progreso y se avisa

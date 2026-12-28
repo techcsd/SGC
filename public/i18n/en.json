@@ -10517,5 +10517,18 @@
   "Reporte del día": "Daily report",
   "Reporte guardado": "Report saved",
   "Revisa los horómetros: el final no puede ser menor al inicial": "Check the hour meters: the final cannot be lower than the initial",
-  "Toma o elige la foto del horómetro": "Take or pick the hour meter photo"
+  "Toma o elige la foto del horómetro": "Take or pick the hour meter photo",
+  "8 por hoja, a doble cara": "8 per sheet, double-sided",
+  "con carnet": "with badge",
+  "Carnets en hoja carta (4 por hoja)": "Badges on letter paper (4 per sheet)",
+  "Rollo de etiquetas 2×1 (solo impresora de etiquetas)": "2×1 label roll (label printers only)",
+  "En una impresora de hoja carta saldrá una sola etiqueta por hoja.": "On a letter printer you will get one label per sheet.",
+  "Imprime a doble cara, volteando por el borde largo, al 100 %.": "Print double-sided, flip on the long edge, at 100%.",
+  "Generar carnets que faltan": "Issue missing badges",
+  "¿Emitir el carnet de {n} persona(s)?": "Issue badges for {n} person(s)?",
+  "Carnets emitidos": "Badges issued",
+  "Algunos carnets no se pudieron emitir": "Some badges could not be issued",
+  "Resumen pendiente: se está preparando y se reintenta solo.": "Summary pending: it is being prepared and retries on its own.",
+  "Resumen pendiente: no se pudo preparar tras 3 intentos. Escucha la nota de voz.": "Summary pending: it failed after 3 attempts. Listen to the voice note.",
+  "Ese elemento ya no está.": "That item is no longer there."
 }

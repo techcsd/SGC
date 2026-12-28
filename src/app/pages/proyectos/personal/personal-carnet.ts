@@ -3,7 +3,7 @@ import QRCode from 'qrcode';
 import { PersonalObra, NACIONALIDAD_LABEL } from '../../../../shared/models/personal-obra.model';
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { imprimirEtiquetas } from './etiquetas-impresion';
-import { ModoImpresion, caraDorsoCarnet, caraFrenteCarnet, esc, estilosCarnet, iniciales } from './carnet-html.util';
+import { ModoImpresion, caraDorsoCarnet, caraFrenteCarnet, construirHtmlHoja8, esc, estilosCarnet, iniciales } from './carnet-html.util';
 
 export type { ModoImpresion } from './carnet-html.util';
 
@@ -45,6 +45,7 @@ export class PersonalCarnet {
   /** HTML de impresión (público para probarlo: carta/A4 = 1 hoja; CR80 = 2 páginas exactas). */
   construirHtmlImpresion(modo: ModoImpresion, foto: string, qr: string, telefono = '', papel: 'letter' | 'A4' = 'letter'): string {
     const p = this.personal();
+    if (modo === 'hoja8') return construirHtmlHoja8(Array.from({ length: 8 }, () => ({ persona: p, foto, qr })), telefono, 1, papel);
     const frente = caraFrenteCarnet(p, foto, qr);
     const dorso = caraDorsoCarnet(p, qr, telefono);
     const nota = '<p class="nota">Imprimir al 100 %, sin ajustar a la página. Recortar por la línea punteada.</p>';
