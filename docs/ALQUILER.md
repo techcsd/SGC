@@ -38,3 +38,5 @@ El detalle de un contrato activo abre con «Hoy» (horas y lecturas), un botón 
 
 ## Hotfix 1.249.3 — la web hace lo mismo que la app
 En cada contrato activo (`/alquiler`) hay tres acciones: **Foto del horómetro** (con motivo), **Registrar combustible** y **Reporte del día**. Usan las mismas RPC (`alquiler_lectura_registrar`, `alquiler_combustible_registrar`, `alquiler_reporte_guardar`), el bucket `alquiler` (`<contrato>/<fecha>/<tipo>-<uuid>.jpg`) y la edge `alquiler-leer-horometro`. Las fotos se reducen a 1600 px antes de subir. El módulo tiene icono SVG propio en el menú.
+
+**Roles con el módulo (28-dic, `em26`):** admin, gerencia, dirección general, logística, jefe de flota, gerente de proyectos, gerente de producción y subadministrador.
