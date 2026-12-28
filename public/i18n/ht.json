@@ -10513,5 +10513,18 @@
   "Reporte del día": "Rapò jou a",
   "Reporte guardado": "Rapò sove",
   "Revisa los horómetros: el final no puede ser menor al inicial": "Verifye konpteur yo: final la pa ka pi ba pase inisyal la",
-  "Toma o elige la foto del horómetro": "Pran oswa chwazi foto konpteur lè a lè"
+  "Toma o elige la foto del horómetro": "Pran oswa chwazi foto konpteur lè a lè",
+  "8 por hoja, a doble cara": "8 pa fèy, de bò",
+  "con carnet": "ki gen kat",
+  "Carnets en hoja carta (4 por hoja)": "Kat sou papye lèt (4 pa fèy)",
+  "Rollo de etiquetas 2×1 (solo impresora de etiquetas)": "Woulo etikèt 2×1 (enprimant etikèt sèlman)",
+  "En una impresora de hoja carta saldrá una sola etiqueta por hoja.": "Sou yon enprimant papye lèt, ap soti yon sèl etikèt pa fèy.",
+  "Imprime a doble cara, volteando por el borde largo, al 100 %.": "Enprime de bò, vire sou bò long lan, nan 100 %.",
+  "Generar carnets que faltan": "Fè kat ki manke yo",
+  "¿Emitir el carnet de {n} persona(s)?": "Fè kat pou {n} moun?",
+  "Carnets emitidos": "Kat yo fèt",
+  "Algunos carnets no se pudieron emitir": "Gen kat ki pa t ka fèt",
+  "Resumen pendiente: se está preparando y se reintenta solo.": "Rezime an ap tann: y ap prepare li e l ap eseye ankò poukont li.",
+  "Resumen pendiente: no se pudo preparar tras 3 intentos. Escucha la nota de voz.": "Rezime an ap tann: li pa t ka fèt apre 3 esè. Koute nòt vwa a.",
+  "Ese elemento ya no está.": "Eleman sa a pa la ankò."
 }

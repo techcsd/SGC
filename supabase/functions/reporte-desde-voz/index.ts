@@ -11,7 +11,7 @@ import {
   parsearReporteVoz,
   reporteDeRespaldo,
   SYSTEM,
-  type ReporteDeVoz,
+  type ReporteDeVoz, trasFalloVoz
 } from "../_shared/reporte-voz.ts";
 
 // ============================================================================
@@ -130,15 +130,16 @@ Deno.serve(envolverServe("reporte-desde-voz", async (req) => {
     if (!ANTHROPIC_API_KEY) return json({ ok: false, error: "IA no configurada." }, 503);
     if (await costoHoyUsd(svc) >= TOPE_COSTO_DIA_USD) return json({ ok: true, modo, omitido: "tope_diario" });
     let q = svc.from("reportes_usuario")
-      .select("id, usuario_id, asunto, descripcion, voz_audio_path, voz_transcripcion")
+      .select("id, usuario_id, asunto, descripcion, voz_audio_path, voz_transcripcion, voz_intentos")
       .eq("origen", "voz").eq("voz_estado", "pendiente").not("voz_audio_path", "is", null)
       .order("created_at", { ascending: true }).limit(LOTE_SERVIDOR);
     if (payload?.reporte_id) q = svc.from("reportes_usuario")
-      .select("id, usuario_id, asunto, descripcion, voz_audio_path, voz_transcripcion")
+      .select("id, usuario_id, asunto, descripcion, voz_audio_path, voz_transcripcion, voz_intentos")
       .eq("id", String(payload.reporte_id)).eq("origen", "voz").limit(1);
     const { data: pend } = await q;
     const res = { listos: 0, sin_consentimiento: 0, fallos: 0 };
     for (const rep of (pend ?? []) as Any[]) {
+      let transcripcion: string = rep.voz_transcripcion ?? "";
       try {
         // Consentimiento de IA de QUIEN grabó (servidor: nunca solo el cliente).
         const { data: ok } = await svc.rpc("tiene_consentimiento", { p_usuario: rep.usuario_id, p_tipo: "ia" });
@@ -146,14 +147,13 @@ Deno.serve(envolverServe("reporte-desde-voz", async (req) => {
           await svc.from("reportes_usuario").update({ voz_estado: "sin_consentimiento" }).eq("id", rep.id);
           res.sin_consentimiento++; continue;
         }
-        let transcripcion: string = rep.voz_transcripcion ?? "";
         if (!transcripcion) {
           const { data: blob, error: dlErr } = await svc.storage.from("reportes").download(rep.voz_audio_path);
           if (dlErr || !blob) throw new Error("audio_no_disponible");
           transcripcion = (await transcribir(blob, `voz.${String(rep.voz_audio_path).split(".").pop() || "webm"}`)).slice(0, MAX_TRANSCRIPCION);
         }
         if (!transcripcion) {
-          await svc.from("reportes_usuario").update({ voz_estado: "fallo", voz_transcripcion: "" }).eq("id", rep.id);
+          await svc.from("reportes_usuario").update(trasFalloVoz(rep.voz_intentos)).eq("id", rep.id);
           res.fallos++; continue;
         }
         const r = await estructurar(svc, rep.usuario_id, transcripcion);
@@ -167,7 +167,10 @@ Deno.serve(envolverServe("reporte-desde-voz", async (req) => {
       } catch (e) {
         console.error("reporte-desde-voz servidor", rep.id, e);
         if (e instanceof ErrorIA) await registrarFalloIA(svc, rep.usuario_id, "reporte-desde-voz", e, MODEL);
-        await svc.from("reportes_usuario").update({ voz_estado: "fallo" }).eq("id", rep.id);
+        // N25 — se reintenta; lo ya transcrito se guarda para no pagar la transcripción dos veces.
+        await svc.from("reportes_usuario").update({
+          ...trasFalloVoz(rep.voz_intentos), ...(transcripcion ? { voz_transcripcion: transcripcion } : {}),
+        }).eq("id", rep.id);
         res.fallos++;
       }
     }

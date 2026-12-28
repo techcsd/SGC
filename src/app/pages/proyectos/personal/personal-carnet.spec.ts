@@ -79,3 +79,26 @@ describe('EL1 — carnets de varias personas', () => {
     expect((html.match(/class="hoja-carnets"/g) ?? []).length).toBe(2);
   });
 });
+
+describe('EM4 — 8 carnets por hoja a doble cara', () => {
+  const mk = (n: number) => ({
+    persona: { id: `p${n}`, nombre: `P${n}`, nacionalidad: 'dominicano', carnet_numero: `CSD-${n}` } as unknown as PersonalObra, foto: '', qr: '',
+  });
+  const paginas = (html: string) => new DOMParser().parseFromString(html, 'text/html').querySelectorAll('.pagina8');
+
+  it('17 carnets = 3 hojas (frente y dorso alternados)', async () => {
+    const { construirHtmlHoja8 } = await import('./carnet-html.util');
+    const p = paginas(construirHtmlHoja8(Array.from({ length: 17 }, (_, i) => mk(i + 1))));
+    expect([...p].map((x) => x.classList.contains('frente'))).toEqual([true, false, true, false, true, false]);
+    expect(p[4].querySelectorAll('.card').length).toBe(1);
+  });
+
+  it('cada dorso queda en la misma fila y en la columna espejo de su frente', async () => {
+    const { construirHtmlHoja8 } = await import('./carnet-html.util');
+    const [frente, dorso] = paginas(construirHtmlHoja8([mk(1), mk(2), mk(3)]));
+    const pos = (pag: Element) => [...pag.querySelectorAll<HTMLElement>('.celda')].map((c) =>
+      [c.textContent?.match(/CSD-\d+/)?.[0], c.getAttribute('style')]);
+    expect(pos(frente)).toEqual([['CSD-1', 'grid-row:1;grid-column:1'], ['CSD-2', 'grid-row:1;grid-column:2'], ['CSD-3', 'grid-row:2;grid-column:1']]);
+    expect(pos(dorso)).toEqual([['CSD-1', 'grid-row:1;grid-column:2'], ['CSD-2', 'grid-row:1;grid-column:1'], ['CSD-3', 'grid-row:2;grid-column:2']]);
+  });
+});

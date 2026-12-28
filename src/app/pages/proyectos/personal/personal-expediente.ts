@@ -389,7 +389,7 @@ export class PersonalExpediente implements OnInit {
   }
 
   // EI9 — modo de impresión del carnet (hoja carta por omisión).
-  modoImpresion = signal<'carta' | 'cr80' | 'lote' | 'etiqueta' | 'etiquetas_carta'>('carta');
+  modoImpresion = signal<'carta' | 'cr80' | 'lote' | 'hoja8' | 'etiqueta' | 'etiquetas_carta'>('carta');
   /** EJ5 — casilla de inicio (1–30) para la hoja de etiquetas. */
   etiquetaInicio = signal(1);
   async imprimirCarnet() {

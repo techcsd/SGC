@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 import { PersonalObra } from '../../../../shared/models/personal-obra.model';
-import { CarnetPersonaLote, construirHtmlLotePersonas } from './carnet-html.util';
+import { CarnetPersonaLote, construirHtmlHoja8, construirHtmlLotePersonas } from './carnet-html.util';
 import { construirHtmlEtiquetas, contenidoQrEtiqueta, EtiquetaDatos, ModoEtiqueta } from '../../../../shared/utils/etiqueta-carnet.util';
 
 /** EJ5 — arma los datos de cada etiqueta (el QR lleva SOLO el número de carnet). */
@@ -32,9 +32,9 @@ export async function imprimirEtiquetas(personas: PersonalObra[], modo: ModoEtiq
   return datos.length * Math.min(Math.max(Math.floor(copias) || 1, 1), 10);
 }
 
-/** EL1 — carnets de varias personas (4 pares frente+dorso por hoja carta). Foto de cada persona = data URL ('' → iniciales). */
+/** EL1/EM4 — carnets de varias personas (4 pares lado a lado, u 8 a doble cara). Foto de cada persona = data URL ('' → iniciales). */
 export async function imprimirCarnetsLote(
-  personas: { persona: PersonalObra; foto: string }[], verifyBase: string, copias = 1, telefono = '',
+  personas: { persona: PersonalObra; foto: string }[], verifyBase: string, copias = 1, telefono = '', dobleCara = false,
 ): Promise<number> {
   const items: CarnetPersonaLote[] = [];
   for (const { persona, foto } of personas) {
@@ -45,7 +45,7 @@ export async function imprimirCarnetsLote(
   if (!items.length) return 0;
   const win = window.open('', '_blank', 'width=900,height=700');
   if (!win) return 0;
-  win.document.write(construirHtmlLotePersonas(items, telefono, copias));
+  win.document.write((dobleCara ? construirHtmlHoja8 : construirHtmlLotePersonas)(items, telefono, copias));
   win.document.close();
   return items.length * Math.min(Math.max(Math.floor(copias) || 1, 1), 10);
 }

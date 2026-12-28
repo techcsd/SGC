@@ -7,6 +7,7 @@ import {
   parcheSoloVacios,
   parsearReporteVoz,
   reporteDeRespaldo,
+  trasFalloVoz,
 } from "./reporte-voz.ts";
 
 Deno.test("parsearReporteVoz: normaliza tipo, recorta y acepta bloque ```json", () => {
@@ -42,4 +43,11 @@ Deno.test("audioDebeBorrarse: solo resuelto/descartado y pasados 90 días", () =
   assertEquals(audioDebeBorrarse("resuelto", "2026-12-01T00:00:00Z", ahora), false);
   assertEquals(audioDebeBorrarse("resuelto", "2026-09-01T00:00:00Z", ahora), true);
   assertEquals(audioDebeBorrarse("descartado", null, ahora), false);
+});
+
+Deno.test("trasFalloVoz: reintenta y solo al tercer fallo queda en «fallo»", () => {
+  assertEquals(trasFalloVoz(0), { voz_intentos: 1, voz_estado: "pendiente" });
+  assertEquals(trasFalloVoz(1), { voz_intentos: 2, voz_estado: "pendiente" });
+  assertEquals(trasFalloVoz(2), { voz_intentos: 3, voz_estado: "fallo" });
+  assertEquals(trasFalloVoz(null).voz_intentos, 1);
 });

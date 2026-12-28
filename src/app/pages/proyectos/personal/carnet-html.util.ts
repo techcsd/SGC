@@ -3,7 +3,7 @@ import { PersonalObra, NACIONALIDAD_LABEL } from '../../../../shared/models/pers
 // EL1 — HTML de impresión del carnet (CR80 85,6×54 mm) como funciones puras: lo usa el componente del expediente
 // (una persona) y el lote de varias personas desde la lista de Personal de obra.
 
-export type ModoImpresion = 'carta' | 'cr80' | 'lote' | 'etiqueta' | 'etiquetas_carta';
+export type ModoImpresion = 'carta' | 'cr80' | 'lote' | 'hoja8' | 'etiqueta' | 'etiquetas_carta';
 
 /** Escapa texto de usuario antes de meterlo en el HTML de impresión. */
 export function esc(v: string): string {
@@ -20,7 +20,7 @@ export function estilosCarnet(modo: ModoImpresion, papel: 'letter' | 'A4'): stri
   const pagina =
     modo === 'cr80'
       ? '@page { size: 85.6mm 53.98mm; margin: 0; }'
-      : `@page { size: ${papel === 'A4' ? 'A4' : 'letter'}; margin: 12mm; }`;
+      : `@page { size: ${papel === 'A4' ? 'A4' : 'letter'}; margin: ${modo === 'hoja8' ? '8mm' : '12mm'}; }`;
   return `
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     body { font-family: 'Inter', Arial, Helvetica, sans-serif; background: #fff; color: #1a1a1a; }
@@ -84,6 +84,38 @@ export function caraDorsoCarnet(p: PersonalObra, qr: string, telefono: string): 
 
 export interface CarnetPersonaLote { persona: PersonalObra; foto: string; qr: string; }
 export const CARNETS_POR_HOJA = 4;
+
+export const CARNETS_POR_HOJA_DOBLE_CARA = 8;
+
+/**
+ * EM4/N26 — 8 carnets CR80 (2×4) por hoja, a doble cara: una página de frentes y la siguiente de dorsos.
+ * Los dorsos van en espejo por columna para que caigan detrás de su frente al voltear por el borde largo.
+ * Ambas páginas usan la misma rejilla (posición explícita) y no llevan texto, o se desalinearían.
+ */
+export function construirHtmlHoja8(items: CarnetPersonaLote[], telefono = '', copias = 1, papel: 'letter' | 'A4' = 'letter'): string {
+  const n = Math.min(Math.max(Math.floor(copias) || 1, 1), 10);
+  const todos = items.flatMap((it) => Array.from({ length: n }, () => it));
+  const pagina = (cara: 'frente' | 'dorso', grupo: CarnetPersonaLote[]) => {
+    const celdas = grupo.map((it, i) => {
+      const columna = cara === 'frente' ? (i % 2) + 1 : 2 - (i % 2);
+      const html = cara === 'frente' ? caraFrenteCarnet(it.persona, it.foto, it.qr) : caraDorsoCarnet(it.persona, it.qr, telefono);
+      return `<div class="celda" style="grid-row:${Math.floor(i / 2) + 1};grid-column:${columna}">${html}</div>`;
+    });
+    return `<div class="pagina8 ${cara}">${celdas.join('')}</div>`;
+  };
+  const paginas: string[] = [];
+  for (let i = 0; i < todos.length; i += CARNETS_POR_HOJA_DOBLE_CARA) {
+    const grupo = todos.slice(i, i + CARNETS_POR_HOJA_DOBLE_CARA);
+    paginas.push(pagina('frente', grupo), pagina('dorso', grupo));
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Carnets</title>
+    <style>${estilosCarnet('hoja8', papel)}
+    .pagina8 { display: grid; grid-template-columns: repeat(2, 85.6mm); grid-auto-rows: 53.98mm; gap: 4mm; justify-content: center;
+               align-content: start; padding-top: 2mm; break-after: page; page-break-after: always; }
+    .pagina8:last-of-type { break-after: auto; page-break-after: auto; }
+    .celda .card { outline: .2mm dashed #999; outline-offset: 1.2mm; }</style></head><body>${paginas.join('')}
+    <script>window.onload=function(){setTimeout(function(){window.print();},300);};</script></body></html>`;
+}
 
 /** EL1 — carnets de VARIAS personas: 4 pares frente+dorso por hoja carta (EI9), cada persona con sus copias. */
 export function construirHtmlLotePersonas(items: CarnetPersonaLote[], telefono = '', copias = 1, papel: 'letter' | 'A4' = 'letter'): string {

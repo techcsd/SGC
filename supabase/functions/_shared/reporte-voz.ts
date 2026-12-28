@@ -111,3 +111,12 @@ export function audioDebeBorrarse(estado: string, resueltoEnIso: string | null, 
 
 /** Duración máxima de una nota de voz de reporte (3 min). */
 export const MAX_SEGUNDOS_VOZ = 180;
+
+/** N25 — intentos del resumen automático antes de dejarlo en «fallo». */
+export const MAX_INTENTOS_VOZ = 3;
+
+/** Qué guardar tras un intento fallido: sigue «pendiente» (lo retoma el cron) hasta agotar los intentos. */
+export function trasFalloVoz(intentosPrevios: number | null | undefined): { voz_intentos: number; voz_estado: "pendiente" | "fallo" } {
+  const voz_intentos = (intentosPrevios ?? 0) + 1;
+  return { voz_intentos, voz_estado: voz_intentos >= MAX_INTENTOS_VOZ ? "fallo" : "pendiente" };
+}
