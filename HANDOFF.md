@@ -1,5 +1,9 @@
 # HANDOFF — SGC
 
+## 28-dic-2026 — 1.251.3: operador de nuestro personal en Alquiler
+
+- **En dev / En prod:** 1.251.3 (web) + `em27` (grant, sin cambio de permisos). Origen: Edward Mota no veía el telehandler (asignado en Flota, no en el contrato). Sin probar por un humano en pantalla: `qa/release-1.251.3.md`.
+
 ## 🟢 28-dic-2026 (noche) — **1.251.2 EN PROD**: Alquiler para más roles
 
 - `em26`: módulo `alquiler` a `gerente_proyectos`, `gerente_produccion`, `subadmin` (acceso completo de gestor). Pedido nombrado de Xaviel. Reversa en `sql/_reversa/`.

@@ -101,6 +101,27 @@ export interface NuevoContrato {
 export class AlquilerService {
   private supabase = inject(SupabaseService);
 
+  /** ¿Puede gestionar contratos? Lo decide el servidor (misma regla que las RPC): aquí no se replica la lista de roles. */
+  async esGestor(): Promise<boolean> {
+    const { data, error } = await this.supabase.client.rpc('alquiler_gestor');
+    if (error) throw new Error(error.message);
+    return data === true;
+  }
+
+  /** Personal activo de la empresa que se puede poner como operador de un contrato. */
+  async personal(): Promise<{ id: string; nombre: string }[]> {
+    const { data, error } = await this.supabase.client.rpc('directorio_usuarios');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as { id: string; nombre: string }[];
+  }
+
+  async asignarOperador(contratoId: string, usuarioId: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('alquiler_persona_asignar', {
+      p_contrato: contratoId, p_usuario: usuarioId, p_papel: 'operador', p_externo: false,
+    });
+    if (error) throw new Error(error.message);
+  }
+
   async contratos(): Promise<AlquilerContrato[]> {
     const { data, error } = await this.supabase.client
       .from('alquiler_contratos')

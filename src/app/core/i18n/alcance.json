@@ -418,6 +418,9 @@
     "mensajes": {
       "enforce": true
     },
+    "mensajes/tarjeta-informe": {
+      "enforce": false
+    },
     "mi-agente/ajustes": {
       "enforce": false
     },
@@ -651,9 +654,6 @@
     },
     "verificar": {
       "enforce": true
-    },
-    "mensajes/tarjeta-informe": {
-      "enforce": false
     }
   }
 }
