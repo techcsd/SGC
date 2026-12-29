@@ -246,7 +246,7 @@
       </div>
       <div class="stat-card"
         [class.stat-card--danger]="kmFaltanMant() != null && kmFaltanMant()! <= 0"
-        [class.stat-card--warn]="kmFaltanMant() != null && kmFaltanMant()! > 0 && kmFaltanMant()! <= 500">
+        [class.stat-card--warn]="alertaMant()?.estado === 'pre_cita'">
         <span class="stat-card__label">{{ 'Próximo mant.' | t }}</span>
         <span class="stat-card__value">
           @if (proxKm(v) != null) { {{ proxKm(v) | number:'1.0-0' }} {{ unidad() }} } @else { — }

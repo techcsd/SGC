@@ -27,7 +27,15 @@ import {
   MANT_ADJUNTO_TIPOS,
 } from '../../../../shared/models/mantenimiento.model';
 import { FilterSelect, FilterOption } from '../../../../shared/ui/filter-select/filter-select';
-import { Vehiculo, kmFaltanMantenimiento, identificacionVehiculo } from '../../../../shared/models/vehiculo.model';
+import {
+  Vehiculo,
+  kmFaltanMantenimiento,
+  proximoMantenimientoKm,
+  estadoAvisoMantenimiento,
+  identificacionVehiculo,
+  unidadUso,
+} from '../../../../shared/models/vehiculo.model';
+import { FlotaConfigService } from '../../../../shared/services/flota-config.service';
 import { FormDrawer } from '../../../../shared/components/form-drawer/form-drawer';
 import { Skeleton } from '../../../../shared/components/skeleton/skeleton';
 import { ExportExcel, ExportColumn, ExportSection } from '../../../../shared/components/export-excel/export-excel';
@@ -402,6 +410,7 @@ export class Mantenimientos implements OnInit {
     proveedor_id: new FormControl<string | null>(null),
     notas: new FormControl<string | null>(null),
     incluye_preventivo: new FormControl<boolean>(false),
+    proximo: new FormControl<number | null>(null, [Validators.min(1)]),
   });
 
   // ── F2b — "Entender con voz" (nota de voz → descripción/vehículo/tipo) ──────
@@ -467,6 +476,22 @@ export class Mantenimientos implements OnInit {
     initialValue: this.form.controls.tipo.value,
   });
   esNoPreventivo = computed(() => this.tipoActual() !== 'preventivo');
+
+  // EN1 — qué mantenimientos mueven el ciclo (y por eso exigen km/horas al completarse).
+  private estadoActual = toSignal(this.form.controls.estado.valueChanges, {
+    initialValue: this.form.controls.estado.value,
+  });
+  private incluyeActual = toSignal(this.form.controls.incluye_preventivo.valueChanges, {
+    initialValue: this.form.controls.incluye_preventivo.value,
+  });
+  cuentaParaCiclo = computed(() => this.tipoActual() === 'preventivo' || !!this.incluyeActual());
+  kmObligatorio = computed(() => this.estadoActual() === 'completado' && this.cuentaParaCiclo());
+
+  private flotaConfig = inject(FlotaConfigService);
+  readonly unidadVehiculo = unidadUso;
+  unidadDe(m: Mantenimiento): 'km' | 'h' {
+    return unidadUso(this.vehiculos().find((v) => v.id === m.vehiculo_id));
+  }
 
   // CH1 — unidad del vehículo seleccionado (km | horas) para etiquetas/pistas.
   private vehiculoSelId = toSignal(this.form.controls.vehiculo_id.valueChanges, {
@@ -549,9 +574,8 @@ export class Mantenimientos implements OnInit {
     this.i18n.t(this.editingId() ? 'Editar mantenimiento' : 'Nuevo mantenimiento'),
   );
 
-  // ── T16 — Vehículos cerca o vencidos de mantenimiento (por km) ──────────────
-  // Umbral "cerca": faltan <=500 km; "vencido": km faltantes <= 0.
-  readonly UMBRAL_CERCA_KM = 500;
+  // ── T16 — Vehículos cerca o vencidos de mantenimiento (km u horas) ──────────
+  // EN2 — "cerca" según el intervalo de cada vehículo (estadoAvisoMantenimiento).
   vehiculosMantenimiento = computed(() => {
     const conMant = new Set(
       this.mantenimientos()
@@ -560,8 +584,14 @@ export class Mantenimientos implements OnInit {
     );
     return this.vehiculos()
       .filter((v) => v.activo && v.estado !== 'baja')
+      .filter((v) => {
+        const estado = estadoAvisoMantenimiento(v, {
+          km: this.flotaConfig.umbralPrecitaKm(),
+          horas: this.flotaConfig.umbralPrecitaHoras(),
+        });
+        return estado === 'vencido' || estado === 'pre_cita';
+      })
       .map((v) => ({ v, faltan: kmFaltanMantenimiento(v) }))
-      .filter((x) => x.faltan != null && x.faltan <= this.UMBRAL_CERCA_KM)
       // No repetir los que ya tienen un mantenimiento abierto/programado.
       .filter((x) => !conMant.has(x.v.id))
       .sort((a, b) => (a.faltan ?? 0) - (b.faltan ?? 0));
@@ -602,8 +632,8 @@ export class Mantenimientos implements OnInit {
       // R4b — llegada desde Reportes: filtra la lista por ese vehículo.
       this.selectedVehiculo.set(qp.get('vehiculo')!);
     }
-    // AB3 — deep-link a un detalle concreto (?item=<id>).
-    const itemId = qp.get('item');
+    // AB3 — deep-link a un detalle concreto (?item=<id>; EN1 — los avisos usan ?id=).
+    const itemId = qp.get('item') ?? qp.get('id');
     if (itemId) {
       const m = this.mantenimientos().find((x) => x.id === itemId);
       if (m) this.openDetail(m);
@@ -728,12 +758,24 @@ export class Mantenimientos implements OnInit {
   /** Marca el mantenimiento como hecho: resetea el contador del vehículo + atiende avisos. */
   async completar(m: Mantenimiento) {
     if (this.completandoId()) return;
+    const mueveCiclo = m.tipo === 'preventivo' || !!m.incluye_preventivo;
+    // EN1 — sin km/horas el ciclo no avanza: se abre el formulario para escribirlo.
+    if (mueveCiclo && m.kilometraje_al_mantenimiento == null) {
+      this.openEdit(m);
+      this.form.patchValue({ estado: 'completado' });
+      this.form.controls.kilometraje_al_mantenimiento.markAsTouched();
+      this.saveError.set(this.i18n.t('Escribe el kilometraje (u horas) con que se hizo el mantenimiento.'));
+      return;
+    }
     this.completandoId.set(m.id);
     try {
       await this.mantenimientosService.completar(m.id, m.kilometraje_al_mantenimiento ?? null);
       await this.loadAll();
       this.motion.momento('mantenimiento'); // CL2 — la llave gira
-      this.toast.success(this.i18n.t('Mantenimiento completado'), 'Se actualizó el próximo mantenimiento del vehículo.');
+      this.toast.success(
+        this.i18n.t('Mantenimiento completado'),
+        (mueveCiclo && this.textoProximo(m.vehiculo_id)) || this.i18n.t('Se actualizó el próximo mantenimiento del vehículo.'),
+      );
     } catch (e: unknown) {
       this.toast.error(this.i18n.t('No se pudo completar'), e instanceof Error ? e.message : undefined);
     } finally {
@@ -790,6 +832,8 @@ export class Mantenimientos implements OnInit {
       proveedor_id: m.proveedor_id ?? null,
       notas: m.notas,
       incluye_preventivo: m.incluye_preventivo ?? false,
+      proximo: (this.vehiculos().find((v) => v.id === m.vehiculo_id)?.medida_uso === 'horas'
+        ? m.proximo_horas : m.proximo_km) ?? null,
     });
     // CH2 — preselecciona del maestro por id; si no, por nombre normalizado; si no, "Otro".
     this.proveedorAltaTaller.set(false);
@@ -889,9 +933,27 @@ export class Mantenimientos implements OnInit {
       return;
     }
 
-    const payload = this.form.value as MantenimientoFormData;
+    const { proximo, ...valores } = this.form.value;
+    const payload = valores as MantenimientoFormData;
     // X6 — el flag "incluyó preventivo" solo aplica a visitas no-preventivas.
     if (payload.tipo === 'preventivo') payload.incluye_preventivo = false;
+
+    // EN1 — preventivo completado sin km/horas no mueve el ciclo.
+    const mueveCiclo = payload.tipo === 'preventivo' || !!payload.incluye_preventivo;
+    const kmMant = payload.kilometraje_al_mantenimiento;
+    if (mueveCiclo && payload.estado === 'completado' && kmMant == null) {
+      this.saveError.set(this.i18n.t('Escribe el kilometraje (u horas) con que se hizo el mantenimiento.'));
+      return;
+    }
+    // EN2 — objetivo del taller: solo en lo que mueve el ciclo y siempre mayor que este.
+    const objetivo = mueveCiclo ? (proximo ?? null) : null;
+    if (objetivo != null && objetivo <= (kmMant ?? 0)) {
+      this.saveError.set(this.i18n.t('El próximo mantenimiento debe ser mayor que el kilometraje (u horas) de este.'));
+      return;
+    }
+    const porHoras = this.vehiculos().find((v) => v.id === payload.vehiculo_id)?.medida_uso === 'horas';
+    payload.proximo_km = porHoras ? null : objetivo;
+    payload.proximo_horas = porHoras ? objetivo : null;
 
     const conflict = this.findWeekConflict(payload);
     if (conflict) {
@@ -977,14 +1039,42 @@ export class Mantenimientos implements OnInit {
       this.resolveListaFotos([saved]);
       this.revokePreviews();
       this.drawerOpen.set(false);
-      // Si se subieron adjuntos, recarga para traer el array `adjuntos` del servidor
-      // (listar_mantenimientos lo devuelve) y mostrarlos en la fila recién guardada.
+      // EN1 (RP-00068) — el servidor mueve el ciclo del vehículo al guardar: hay que volver a leer
+      // los vehículos o el banner sigue calculando con el mantenimiento anterior. Con adjuntos se
+      // recarga todo para traer el array `adjuntos` de la fila.
       if (adjuntos.length) await this.loadAll();
+      else await this.recargarVehiculos();
+      if (mueveCiclo && saved.estado === 'completado') {
+        const texto = this.textoProximo(saved.vehiculo_id);
+        if (texto) this.toast.success(this.i18n.t('Mantenimiento completado'), texto);
+      }
     } catch (e: unknown) {
       this.saveError.set(e instanceof Error ? e.message : 'Error al guardar.');
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /** Relee los vehículos sin esqueleto de carga. Si falla, el registro ya quedó guardado. */
+  private async recargarVehiculos() {
+    try {
+      this.vehiculos.set(await this.vehiculosService.getAll());
+    } catch {
+      this.toast.warning(this.i18n.t('No se pudo actualizar'), this.i18n.t('Recarga la página para ver el próximo mantenimiento.'));
+    }
+  }
+
+  /** «Próximo mantenimiento: X km (faltan Y)» con la unidad del vehículo. */
+  private textoProximo(vehiculoId: string): string | null {
+    const v = this.vehiculos().find((x) => x.id === vehiculoId);
+    const prox = v ? proximoMantenimientoKm(v) : null;
+    const faltan = v ? kmFaltanMantenimiento(v) : null;
+    if (!v || prox == null || faltan == null) return null;
+    const n = (x: number) => Math.abs(x).toLocaleString('en-US');
+    const params = { prox: n(prox), resto: n(faltan), u: unidadUso(v) };
+    return faltan > 0
+      ? this.i18n.t('Próximo mantenimiento: {prox} {u} (faltan {resto})', params)
+      : this.i18n.t('Próximo mantenimiento: {prox} {u} (pasado con {resto})', params);
   }
 
   // ── Helpers ──────────────────────────────────────────────

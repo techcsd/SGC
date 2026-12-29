@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11741/11747 literales de 217 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11766/11772 literales de 218 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -11,7 +11,7 @@
 | inventario/pendientes-cierre | scope | 30 | 29 | 1 | 97% |
 | mi-agente | scope | 64 | 63 | 1 | 98% |
 | tecnologia/odoo-conciliacion | scope | 59 | 58 | 1 | 98% |
-| alquiler | scope | 159 | 157 | 2 | 99% |
+| alquiler | scope | 168 | 166 | 2 | 99% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
 | admin/agentes-rol | scope | 39 | 39 | 0 | 100% |
 | admin/almacenes-duplicados | enforce | 15 | 15 | 0 | 100% |
@@ -93,7 +93,7 @@
 | flota/conductores | enforce | 165 | 165 | 0 | 100% |
 | flota/conductores-estado | enforce | 15 | 15 | 0 | 100% |
 | flota/cupos-combustible | enforce | 48 | 48 | 0 | 100% |
-| flota/mantenimientos | enforce | 88 | 88 | 0 | 100% |
+| flota/mantenimientos | enforce | 92 | 92 | 0 | 100% |
 | flota/panel-dia | enforce | 26 | 26 | 0 | 100% |
 | flota/recorrido-diario | enforce | 12 | 12 | 0 | 100% |
 | flota/rendimiento-vehiculos | enforce | 19 | 19 | 0 | 100% |
@@ -146,8 +146,9 @@
 | legal/firmas-pendientes | enforce | 11 | 11 | 0 | 100% |
 | mensajes/grupo-info | enforce | 29 | 29 | 0 | 100% |
 | mensajes | enforce | 38 | 38 | 0 | 100% |
+| mensajes/tarjeta-informe | scope | 4 | 4 | 0 | 100% |
 | mi-agente/ajustes | scope | 18 | 18 | 0 | 100% |
-| mi-agente/equipo | scope | 8 | 8 | 0 | 100% |
+| mi-agente/equipo | scope | 16 | 16 | 0 | 100% |
 | mi-agente/memoria | scope | 7 | 7 | 0 | 100% |
 | mi-agente/reportes | scope | 11 | 11 | 0 | 100% |
 | mi-rendimiento | enforce | 12 | 12 | 0 | 100% |
@@ -224,11 +225,10 @@
 | tecnologia/whatsapp | enforce | 202 | 202 | 0 | 100% |
 | trabajos-transporte | enforce | 22 | 22 | 0 | 100% |
 | verificar | enforce | 9 | 9 | 0 | 100% |
-| mensajes/tarjeta-informe | - | 4 | 4 | 0 | 100% |
 
 ## Literales en `.ts` sin `t()` (DP-07c — toasts/confirm/alert/placeholder/label/titulo/mensaje)
 
-**2 literal(es) sin t()** en 2 archivo(s) (de 157 archivo(s) .ts con algo detectado).
+**2 literal(es) sin t()** en 2 archivo(s) (de 158 archivo(s) .ts con algo detectado).
 
 | Archivo | sin t() | ejemplos |
 |---|---:|---|

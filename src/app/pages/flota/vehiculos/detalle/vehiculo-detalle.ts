@@ -35,6 +35,7 @@ import {
   VENCIMIENTO_BADGE,
   proximoMantenimientoKm,
   kmFaltanMantenimiento,
+  umbralAvisoMantenimiento,
   mantenimientoPorRevisar,
   unidadUso,
   EQUIPO_SIN_PLACA,
@@ -235,7 +236,9 @@ export class VehiculoDetalle implements OnInit {
     const faltan = this.kmFaltanMant();
     if (faltan == null) return null;
     if (faltan <= 0) return { estado: 'vencido', km: -faltan };
-    if (faltan <= this.flotaConfig.umbralPrecitaKm()) return { estado: 'pre_cita', km: faltan };
+    const v = this.vehiculo()!;
+    const topes = { km: this.flotaConfig.umbralPrecitaKm(), horas: this.flotaConfig.umbralPrecitaHoras() };
+    if (faltan <= umbralAvisoMantenimiento(v, topes)) return { estado: 'pre_cita', km: faltan };
     return null;
   });
 

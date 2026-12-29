@@ -67,6 +67,8 @@ export interface Vehiculo {
   intervalo_mantenimiento_km: number;
   // AA18.3 — ciclo de mantenimiento en HORAS (se usa cuando medida_uso = horas).
   intervalo_mantenimiento_horas: number | null;
+  // EN2 — «próximo a los X» que anotó el taller para el ciclo vigente (manda sobre el intervalo).
+  proximo_mantenimiento_objetivo?: number | null;
   // S20 — rendimiento de referencia (km/gal) para comparar contra el promedio real.
   rendimiento_esperado_km_gal: number | null;
   // CE12 — especificación de combustible POR VEHÍCULO (unidad = medida_uso).
@@ -184,13 +186,30 @@ export function intervaloMantenimiento(
     : (v.intervalo_mantenimiento_km || 5000);
 }
 
-/** Próximo mantenimiento (en la unidad del vehículo) derivado de último + intervalo.
+/** EN2 — tope de anticipación del aviso (`flota_config.umbral_precita_km|horas`). */
+export interface TopesAviso { km: number; horas: number }
+export const TOPES_AVISO_DEFAULT: TopesAviso = { km: 500, horas: 25 };
+
+/** EN2 — cuánto antes se avisa: 20 % del intervalo, mínimo 100 km (5 h), máximo el tope.
+ *  Espejo de `sgc.mant_umbral_aviso` (SQL): cambiar los dos juntos. */
+export function umbralAvisoMantenimiento(
+  v: Pick<Vehiculo, 'medida_uso' | 'intervalo_mantenimiento_km' | 'intervalo_mantenimiento_horas'>,
+  topes: TopesAviso = TOPES_AVISO_DEFAULT,
+): number {
+  const intervalo = intervaloMantenimiento(v);
+  return v.medida_uso === 'horas'
+    ? Math.min(topes.horas, Math.max(5, 0.2 * intervalo))
+    : Math.min(topes.km, Math.max(100, 0.2 * intervalo));
+}
+
+/** Próximo mantenimiento (en la unidad del vehículo): el objetivo del taller o último + intervalo.
  *  Null si el dato es incoherente (por revisar) — así "faltan X" nunca muestra un disparate. */
 export function proximoMantenimientoKm(
-  v: Pick<Vehiculo, 'km_ultimo_mantenimiento' | 'intervalo_mantenimiento_km' | 'intervalo_mantenimiento_horas' | 'medida_uso' | 'kilometraje'>,
+  v: Pick<Vehiculo, 'km_ultimo_mantenimiento' | 'intervalo_mantenimiento_km' | 'intervalo_mantenimiento_horas' | 'medida_uso' | 'kilometraje' | 'proximo_mantenimiento_objetivo'>,
 ): number | null {
-  if (v.km_ultimo_mantenimiento == null) return null;
   if (mantenimientoPorRevisar(v)) return null;
+  if (v.proximo_mantenimiento_objetivo != null) return v.proximo_mantenimiento_objetivo;
+  if (v.km_ultimo_mantenimiento == null) return null;
   return v.km_ultimo_mantenimiento + intervaloMantenimiento(v);
 }
 
@@ -199,6 +218,17 @@ export function kmFaltanMantenimiento(v: Vehiculo): number | null {
   const prox = proximoMantenimientoKm(v);
   if (prox == null) return null;
   return prox - (v.kilometraje ?? 0);
+}
+
+/** EN2 — único cálculo del estado del aviso. Null = sin dato o dato por revisar. */
+export function estadoAvisoMantenimiento(
+  v: Vehiculo,
+  topes: TopesAviso = TOPES_AVISO_DEFAULT,
+): 'vencido' | 'pre_cita' | 'ok' | null {
+  const faltan = kmFaltanMantenimiento(v);
+  if (faltan == null) return null;
+  if (faltan <= 0) return 'vencido';
+  return faltan <= umbralAvisoMantenimiento(v, topes) ? 'pre_cita' : 'ok';
 }
 
 /** Tipos de vehículo considerados "livianos" (afecta el filtrado de ítems del

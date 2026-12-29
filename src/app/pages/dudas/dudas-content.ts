@@ -304,6 +304,16 @@ export const DUDAS_CATEGORIAS: DudaCategoria[] = [
           'Solo tú. Administración puede configurar las plantillas por rol (qué entregables vigila cada agente), pero no ve tus recordatorios ni tus conversaciones con tu agente. Tu jefe ve únicamente cómo va tu equipo con los entregables (cuántos entregaste, pendientes y atrasados), nunca textos libres.',
       },
       {
+        pregunta: 'Soy jefe: ¿cómo veo qué tiene atrasado cada persona?',
+        respuesta:
+          'En «Mi agente», pestaña «Mi equipo», toca el nombre de la persona: se abre un panel con lo atrasado y lo de hoy. Desde ahí puedes «Recordarle» (una vez al día) o «Escribirle» por el chat. «Pendientes» cuenta solo lo que vence hasta hoy.',
+      },
+      {
+        pregunta: '¿Cuándo avisa el sistema que toca mantenimiento?',
+        respuesta:
+          'Se avisa cuando falta el 20 % del intervalo del vehículo, con un mínimo de 100 km (5 horas en equipos por horómetro). Si el taller te dio un kilometraje exacto para el próximo, anótalo en «Próximo mantenimiento a los» al registrar el mantenimiento. Para completar un preventivo hay que escribir el kilometraje u horas.',
+      },
+      {
         pregunta: '¿Cómo marco que ya entregué algo?',
         respuesta:
           'Normalmente tu agente lo nota solo cuando subes el documento (bitácora, informe, requisición…). Si lo entregaste por otra vía, en «Lo que te toca entregar» pulsa «Ya lo entregué» y, si quieres, deja una nota de dónde quedó.',
