@@ -1,5 +1,12 @@
 # HANDOFF — SGC
 
+## 29-dic-2026 — 1.251.4 y 1.251.5 EN PROD
+
+- **1.251.4** (EN, RP-00068/69/71): migraciones en1–en3 + data-fix QA y web en prod. La sección del 28 de abajo describe el contenido.
+- **1.251.5** (Reuniones): la edge  ya no muestra el error crudo de Google. Calendar **sigue sin funcionar** hasta: (1) crear  en Workspace (o decidir otra cuenta organizadora); (2) delegar  a la cuenta de servicio en Google Admin (hoy solo ).
+- Publicadas con  7/8 (sin registro de prueba manual), por instrucción de Xaviel.
+- Tickets siguen en  hasta que Xaviel confirme en prod. Sin corregir: odómetro Kia L561114.
+
 ## 28-dic-2026 — Hotfix EN (1.251.4): RP-00068, 00069, 00071 — en dev (BD), sin prod
 
 Rama `hotfix/en-reportes-28122026` (worktree `../SGC-en`), sin push. Migraciones `en1`, `en2`, `en3` + data-fix `2026-12-28-en3-qa-chofer-es-prueba` aplicadas y en el ledger de **dev**. Nada en prod; no hay cambios en edge functions. QA: `qa/release-1.251.4.md`. Vista nueva **pendiente de OK visual**.
