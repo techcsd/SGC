@@ -1,5 +1,13 @@
 # HANDOFF — SGC
 
+## 29-dic-2026 — REU1: reuniones de más de 30 min no se transcribían — en dev, falta prod
+
+- **Síntoma:** «El servicio de transcripción no tiene saldo» con una reunión de 49 min (prod). **Causa real:** Groq admite 1.800 s de audio por hora (429 de tope, no de saldo); la edge descartaba lo ya transcrito y cada reintento empezaba de cero.
+- **Arreglo:** `sql/2026-12-29-reu1-transcripcion-por-partes.sql` (columna `texto` por parte, temporal) + `reunion-procesar` guarda cada parte, ante el tope queda «procesando» y el cron de 15 min la sigue. «Sin saldo» solo si es de saldo. Sin cambios en la app ni en la web.
+- **Probado:** `_shared/stt-limite.test.ts`; arnés local con la edge real y tope simulado (6+4 partes); en dev una grabación completa real (1 parte). El tope real no se provocó en dev (la cuota de Groq se comparte con prod).
+- **Falta (con OK de Xaviel):** migración y edge a prod, luego `scripts/data-fixes/2026-12-29-reu1-reintentar-reunion-del-29.sql` para recuperar la reunión del 29.
+- **Límite que queda:** con el plan gratis, 49 min tardan 1–2 h y mientras tanto el dictado y las notas de voz pueden dar el mismo tope. Subir Groq a Dev Tier lo quita (decisión de Xaviel).
+
 ## 29-dic-2026 — 1.251.4 y 1.251.5 EN PROD
 
 - **1.251.4** (EN, RP-00068/69/71): migraciones en1–en3 + data-fix QA y web en prod. La sección del 28 de abajo describe el contenido.
