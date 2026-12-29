@@ -3,9 +3,9 @@
 ## 29-dic-2026 — 1.251.4 y 1.251.5 EN PROD
 
 - **1.251.4** (EN, RP-00068/69/71): migraciones en1–en3 + data-fix QA y web en prod. La sección del 28 de abajo describe el contenido.
-- **1.251.5** (Reuniones): la edge  ya no muestra el error crudo de Google. Calendar **sigue sin funcionar** hasta: (1) crear  en Workspace (o decidir otra cuenta organizadora); (2) delegar  a la cuenta de servicio en Google Admin (hoy solo ).
-- Publicadas con  7/8 (sin registro de prueba manual), por instrucción de Xaviel.
-- Tickets siguen en  hasta que Xaviel confirme en prod. Sin corregir: odómetro Kia L561114.
+- **1.251.5** (Reuniones): la edge `reuniones-calendar` ya no muestra el error crudo de Google. Calendar **sigue sin funcionar** hasta: (1) crear `minutas@constructorasd.com` en Workspace (o decidir otra cuenta organizadora); (2) delegar `calendar.events` a la cuenta de servicio en Google Admin (hoy solo `calendar.readonly`).
+- Publicadas con `release-check` 7/8 (sin registro de prueba manual), por instrucción de Xaviel.
+- Tickets siguen en `en_progreso` hasta que Xaviel confirme en prod. Sin corregir: odómetro Kia L561114.
 
 ## 28-dic-2026 — Hotfix EN (1.251.4): RP-00068, 00069, 00071 — en dev (BD), sin prod
 
