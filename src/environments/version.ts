@@ -1,5 +1,5 @@
 // AUTO-GENERADO por scripts/gen-version.mjs (hook prebuild/prestart). No editar a mano.
-export const APP_VERSION = '1.251.4';
-export const APP_VERSION_TITULO: string | null = "Mantenimiento de flota y detalle por persona en Mi equipo";
-export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"arreglo","m":"Flota","d":"Al guardar un mantenimiento, el aviso de vehículos pendientes se actualiza al momento. Completar un preventivo pide el kilometraje (u horas)."},{"t":"mejora","m":"Flota","d":"El aviso de mantenimiento sale según el intervalo de cada vehículo (mínimo 100 km) y puedes anotar a qué kilometraje toca el próximo."},{"t":"nuevo","m":"Mi agente","d":"En Mi equipo, al tocar a una persona se ve qué tiene atrasado y lo de hoy, con botones para recordarle o escribirle."},{"t":"arreglo","m":"Mi agente","d":"Pendientes ya no cuenta días futuros y quien tiene dos roles no recibe la misma entrega dos veces."}];
-export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/bb34456";
+export const APP_VERSION = '1.251.5';
+export const APP_VERSION_TITULO: string | null = "Reuniones: aviso claro cuando Google Calendar no está conectado";
+export const APP_VERSION_CAMBIOS: { t: string; d: string; m?: string }[] = [{"t":"arreglo","m":"Reuniones","d":"Si Google Calendar no está disponible, ya no aparece un error técnico: la reunión queda como no conectada y puedes copiar la invitación."}];
+export const APP_VERSION_URL: string | null = "https://github.com/techcsd/SGC/commit/6e9310c";
