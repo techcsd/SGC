@@ -4,6 +4,7 @@ import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
 import { resolverSttConfig, transcribirAudio } from "../_shared/stt.ts";
 import { extraerJson } from "../_shared/claude.ts";
+import { clasificarFalloStt, mensajeEnEspera } from "../_shared/stt-limite.ts";
 
 // ============================================================================
 // EJ4 (ronda 16-dic-2026) — Procesa la grabación de una reunión presencial:
@@ -29,6 +30,9 @@ type Any = any;
 class ErrorUsuario extends Error {
   constructor(public codigo: string, mensaje: string, public status = 400) { super(mensaje); }
 }
+
+// No es un fallo: se llegó al tope de audio por hora. La grabación queda «procesando» y la retoma el cron.
+class EnEspera extends Error {}
 
 const mmss = (seg: number) => `${String(Math.floor(seg / 60)).padStart(2, "0")}:${String(Math.floor(seg % 60)).padStart(2, "0")}`;
 
@@ -66,7 +70,7 @@ async function procesar(svc: Any, g: Any, reunion: Any, userId: string) {
   const anthropicKey = Deno.env.get("ANTHROPIC_API_KEY");
   if (!anthropicKey) throw new ErrorUsuario("ia_no_configurada", "La IA de resúmenes todavía no está configurada. Ya avisamos a Tecnología.", 503);
 
-  const { data: partes } = await svc.from("reunion_grabacion_partes").select("orden, path, segundos").eq("grabacion_id", g.id).order("orden");
+  const { data: partes } = await svc.from("reunion_grabacion_partes").select("id, orden, path, segundos, texto").eq("grabacion_id", g.id).order("orden");
   if (!partes?.length) throw new ErrorUsuario("sin_audio", "No llegó ninguna parte de audio.", 409);
   if (g.partes_esperadas && partes.length < g.partes_esperadas) {
     throw new ErrorUsuario("faltan_partes", `Faltan partes de audio por subir (${partes.length} de ${g.partes_esperadas}). Reintenta cuando haya señal.`, 409);
@@ -76,8 +80,12 @@ async function procesar(svc: Any, g: Any, reunion: Any, userId: string) {
   let acum = 0;
   const conInicio = partes.map((p: Any) => { const ini = acum; acum += Number(p.segundos) || 0; return { ...p, inicio: ini }; });
 
-  // 1) Transcripción por partes (≤ 25 MB c/u: el proveedor lo exige; la app corta en 5 min).
+  // 1) Transcripción por partes (≤ 25 MB c/u: el proveedor lo exige; la app corta en 5 min). Cada parte se guarda al
+  //    salir: si se llega al tope por hora, la siguiente corrida sigue desde donde quedó.
+  let topado = false;
   const textos = await enParalelo(conInicio, CONCURRENCIA_STT, async (p: Any) => {
+    if (p.texto !== null && p.texto !== undefined) return { inicio: p.inicio, texto: p.texto };
+    if (topado) return null;
     const { data: blob, error } = await svc.storage.from("reuniones-audio").download(p.path);
     if (error || !blob) throw new ErrorUsuario("audio_ilegible", "No se pudo leer una parte del audio guardado.", 500);
     if (blob.size > 25 * 1024 * 1024) throw new ErrorUsuario("parte_muy_grande", "Una parte del audio pesa más de 25 MB; hay que dividirla.", 413);
@@ -86,13 +94,23 @@ async function procesar(svc: Any, g: Any, reunion: Any, userId: string) {
     try { texto = await transcribirAudio(blob, ext, stt); }
     catch (e) {
       const m = e instanceof Error ? e.message : String(e);
-      const err = new ErrorUsuario(/insufficient_quota|credit|429/i.test(m) ? "stt_sin_saldo" : "stt_fallo",
-        /insufficient_quota|credit|429/i.test(m) ? "El servicio de transcripción no tiene saldo. Ya avisamos a Tecnología." : "No se pudo transcribir el audio. Ya avisamos a Tecnología.", 502);
+      const fallo = clasificarFalloStt(m);
+      if (fallo === "espera") { topado = true; return null; }
+      const [codigo, amable] = fallo === "sin_saldo"
+        ? ["stt_sin_saldo", "El servicio de transcripción no tiene saldo. Ya avisamos a Tecnología."]
+        : fallo === "demasiado_largo"
+        ? ["audio_muy_largo", "Ese archivo de audio es más largo de lo que admite la transcripción. Ya avisamos a Tecnología."]
+        : ["stt_fallo", "No se pudo transcribir el audio. Ya avisamos a Tecnología."];
+      const err = new ErrorUsuario(codigo, amable, 502);
       (err as Any).detalle = m;
       throw err;
     }
+    const { error: eParte } = await svc.from("reunion_grabacion_partes").update({ texto }).eq("id", p.id);
+    if (eParte) throw new Error(`reunion_grabacion_partes: ${eParte.message}`);
     return { inicio: p.inicio, texto };
   });
+  const hechas = textos.filter((t: Any) => t !== null).length;
+  if (hechas < textos.length) throw new EnEspera(mensajeEnEspera(hechas, textos.length));
   const segmentos = textos.filter((t: Any) => t.texto).map((t: Any) => ({ segundo: t.inicio, texto: t.texto }));
   if (!segmentos.length) throw new ErrorUsuario("sin_voz", "No se entendió nada en el audio (¿se grabó con el micrófono tapado?).", 422);
   const transcripcionPlana = segmentos.map((s: Any) => `[${mmss(s.segundo)}] ${s.texto}`).join("\n\n");
@@ -113,10 +131,10 @@ async function procesar(svc: Any, g: Any, reunion: Any, userId: string) {
   // 3) Claude: análisis completo.
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
-    signal: AbortSignal.timeout(140_000),
+    signal: AbortSignal.timeout(250_000),
     headers: { "x-api-key": anthropicKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
     body: JSON.stringify({
-      model: MODELO, max_tokens: 6000, system: SYSTEM,
+      model: MODELO, max_tokens: 12000, system: SYSTEM,
       messages: [{ role: "user", content: `${contexto}\n\n--- TRANSCRIPCIÓN ---\n${transcripcionPlana}` }],
     }),
   });
@@ -159,6 +177,8 @@ async function procesar(svc: Any, g: Any, reunion: Any, userId: string) {
       fecha: /^\d{4}-\d{2}-\d{2}$/.test(a.fecha ?? "") ? a.fecha : null,
     })));
   }
+  // El texto por parte era temporal: ya está en el acta.
+  await svc.from("reunion_grabacion_partes").update({ texto: null }).eq("grabacion_id", g.id);
   await svc.from("reuniones").update({ estado: "acta_borrador" }).eq("id", reunion.id).in("estado", ["programada", "en_curso", "acta_borrador"]);
   await svc.from("reunion_grabaciones").update({ estado: "lista", error: null, costo_estimado: costo, updated_at: new Date().toISOString() }).eq("id", g.id);
   await svc.rpc("notificar", {
@@ -166,6 +186,11 @@ async function procesar(svc: Any, g: Any, reunion: Any, userId: string) {
     p_mensaje: `${reunion.titulo}: revisa el borrador y apruébalo.`, p_ruta: `/reuniones/${reunion.id}`,
   });
   return { ok: true, acuerdos: acuerdos.length, costo_estimado: costo };
+}
+
+// `updated_at` marca la hora: el cron la retoma cuando lleva 15 min quieta.
+async function dejarEnEspera(svc: Any, grabacionId: string, mensaje: string) {
+  await svc.from("reunion_grabaciones").update({ estado: "procesando", error: mensaje, updated_at: new Date().toISOString() }).eq("id", grabacionId);
 }
 
 // EK1 — borra el audio crudo a los 90 días con la Storage API (el SQL directo sobre storage.objects está prohibido).
@@ -201,6 +226,7 @@ async function reintentarAtoradas(svc: Any) {
     await svc.from("reunion_grabaciones").update({ estado: "procesando", error: null, updated_at: new Date().toISOString() }).eq("id", g.id);
     try { out.push({ id: g.id, ...(await procesar(svc, g, reu, g.creada_por)) }); }
     catch (e) {
+      if (e instanceof EnEspera) { await dejarEnEspera(svc, g.id, e.message); out.push({ id: g.id, en_espera: e.message }); continue; }
       const amable = e instanceof ErrorUsuario ? e.message : "No se pudo procesar la reunión. Ya avisamos a Tecnología.";
       await svc.from("reunion_grabaciones").update({ estado: "error", error: amable, updated_at: new Date().toISOString() }).eq("id", g.id);
       out.push({ id: g.id, error: amable });
@@ -251,6 +277,7 @@ Deno.serve(async (req: Request) => {
   try {
     return json(await procesar(svc, g, reu, g.creada_por));
   } catch (e) {
+    if (e instanceof EnEspera) { await dejarEnEspera(svc, g.id, e.message); return json({ ok: true, en_espera: true, mensaje: e.message }); }
     const amable = e instanceof ErrorUsuario ? e.message : "No se pudo procesar la reunión. Ya avisamos a Tecnología.";
     const detalle = (e as Any)?.detalle ?? (e instanceof Error ? e.message : String(e));
     await svc.from("reunion_grabaciones").update({ estado: e instanceof ErrorUsuario && e.codigo === "faltan_partes" ? "subiendo" : "error", error: amable, updated_at: new Date().toISOString() }).eq("id", g.id);
