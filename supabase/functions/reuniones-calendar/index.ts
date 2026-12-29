@@ -2,6 +2,8 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
 import { envRequerido } from "../_shared/env.ts";
+import { tokenGoogle } from "../_shared/google-token.ts";
+import { errorCalendar } from "../_shared/calendar-error.ts";
 
 // ============================================================================
 // CP8 — Reuniones: crear/actualizar/cancelar el evento de Google Calendar (con
@@ -29,50 +31,6 @@ const DELEGATED_USER = Deno.env.get("GOOGLE_CALENDAR_DELEGATED_USER");
 
 // deno-lint-ignore no-explicit-any
 type Any = any;
-
-function base64url(bytes: Uint8Array | string): string {
-  const b = typeof bytes === "string" ? new TextEncoder().encode(bytes) : bytes;
-  let s = btoa(String.fromCharCode(...b));
-  return s.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-function pemToArrayBuffer(pem: string): ArrayBuffer {
-  const clean = pem.replace(/-----BEGIN PRIVATE KEY-----/, "").replace(/-----END PRIVATE KEY-----/, "").replace(/\s+/g, "");
-  const bin = atob(clean);
-  const buf = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
-  return buf.buffer;
-}
-
-// Flujo estándar de "service account JWT bearer" de Google, con subject
-// delegado (domain-wide delegation) para actuar como minutas@.
-async function googleAccessToken(): Promise<string> {
-  const sa = JSON.parse(SA_JSON!);
-  const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
-  const now = Math.floor(Date.now() / 1000);
-  const claims = base64url(JSON.stringify({
-    iss: sa.client_email,
-    scope: "https://www.googleapis.com/auth/calendar.events",
-    aud: "https://oauth2.googleapis.com/token",
-    sub: DELEGATED_USER,
-    iat: now, exp: now + 3600,
-  }));
-  const signingInput = `${header}.${claims}`;
-  const key = await crypto.subtle.importKey(
-    "pkcs8", pemToArrayBuffer(sa.private_key), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"],
-  );
-  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(signingInput));
-  const jwt = `${signingInput}.${base64url(new Uint8Array(sig))}`;
-
-  const res = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "content-type": "application/x-www-form-urlencoded" },
-    body: `grant_type=${encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer")}&assertion=${jwt}`,
-  });
-  const tok = await res.json();
-  if (!res.ok || !tok.access_token) throw new Error(`Google token: ${JSON.stringify(tok).slice(0, 300)}`);
-  return tok.access_token;
-}
 
 Deno.serve(async (req: Request) => {
   const corsHeaders = construirCors(req);
@@ -115,7 +73,9 @@ Deno.serve(async (req: Request) => {
   }
 
   try {
-    const accessToken = await googleAccessToken();
+    const accessToken = await tokenGoogle({
+      saJson: SA_JSON, subject: DELEGATED_USER, scope: "https://www.googleapis.com/auth/calendar.events",
+    });
 
     if (payload.accion === "cancelar") {
       if (reunion.google_event_id) {
@@ -148,11 +108,7 @@ Deno.serve(async (req: Request) => {
     });
     const ev = await evRes.json();
     if (!evRes.ok) {
-      const motivo = ev.error?.message ?? "error";
-      await supabase.from("reuniones").update({
-        calendar_sync_estado: "error", calendar_sync_error: motivo, calendar_sync_at: new Date().toISOString(),
-      }).eq("id", reunionId);
-      return json({ conectado: false, error: `No se pudo crear el evento: ${motivo}` }, 502);
+      throw new Error(`evento ${evRes.status}: ${ev.error?.message ?? "error"}`);
     }
 
     const enlace = ev.hangoutLink ?? ev.conferenceData?.entryPoints?.find((e: Any) => e.entryPointType === "video")?.uri ?? null;
@@ -163,10 +119,12 @@ Deno.serve(async (req: Request) => {
 
     return json({ conectado: true, google_event_id: ev.id, enlace });
   } catch (e) {
-    const motivo = e instanceof Error ? e.message : "error";
+    console.error(`reuniones-calendar ${reunionId}:`, e instanceof Error ? e.message : e);
+    const { estado, mensaje } = errorCalendar(e);
     await supabase.from("reuniones").update({
-      calendar_sync_estado: "error", calendar_sync_error: motivo, calendar_sync_at: new Date().toISOString(),
+      calendar_sync_estado: estado, calendar_sync_error: mensaje, calendar_sync_at: new Date().toISOString(),
     }).eq("id", reunionId);
-    return json({ conectado: false, error: `No se pudo conectar con Google Calendar: ${motivo}` }, 502);
+    // 200 en ambos casos: con 502 el cliente pierde el mensaje.
+    return json({ conectado: false, mensaje, motivo: estado === "no_conectado" ? "no_configurado" : "error_google" });
   }
 });
