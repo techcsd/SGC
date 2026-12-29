@@ -1,5 +1,11 @@
 {
   "web": {
+    "1.251.5": {
+      "titulo": "Reuniones: aviso claro cuando Google Calendar no está conectado",
+      "cambios": [
+        { "t": "arreglo", "m": "Reuniones", "d": "Si Google Calendar no está disponible, ya no aparece un error técnico: la reunión queda como no conectada y puedes copiar la invitación." }
+      ]
+    },
     "1.251.4": {
       "titulo": "Mantenimiento de flota y detalle por persona en Mi equipo",
       "cambios": [
