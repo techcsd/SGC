@@ -953,6 +953,14 @@ export const TOOLS: ToolDef[] = [
     rpc: "directorio_empleados", map: () => ({}),
   },
   {
+    // EO2 — solo lectura. Sin gate de módulo aquí: la RPC deja ver el propio y exige rrhh.ingreso para otros.
+    name: "ingreso_empleado",
+    description: "Estado del checklist de ingreso de un empleado nuevo: qué falta por entregar, cuentas y equipo, y herramientas vistas. Sin empleado_id devuelve el ingreso del propio usuario. El id de otra persona sale de 'directorio_empleados' (requiere permiso de RRHH › Ingreso).",
+    modulos: null, canales: ["mcp"],
+    input_schema: { type: "object", properties: { empleado_id: { type: "string", description: "id del empleado (opcional)" } }, additionalProperties: false },
+    rpc: "rrhh_ingreso_detalle", map: (i) => ({ p_empleado: i.empleado_id ?? null }),
+  },
+  {
     name: "mis_ordenes_de_compra",
     description: "Las órdenes de compra del usuario (de sus solicitudes de compra): proveedor, total, estado.",
     modulos: ["compras"], canales: ["compa", "mcp"], input_schema: { type: "object", properties: {}, additionalProperties: false },

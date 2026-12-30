@@ -43,7 +43,7 @@
   } @else if (loadError()) {
     <app-error-state [error]="loadError()" pantalla="tu agente" (retry)="cargar()" />
   } @else if (pestana() === 'equipo' && esJefe()) {
-    <app-agente-equipo [filas]="equipo()" />
+    <app-agente-equipo [filas]="equipo()" [abrirUsuario]="equipoAbrir()" (abrirConsumido)="equipoAbrir.set(null)" />
   } @else if (!agente()) {
     <p class="ma__vacio" role="status">
       {{ 'Tu agente se activa solo cuando tu cuenta tiene un rol asignado. Si ya lo tienes y no aparece, avisa a Administración.' | t }}
@@ -80,7 +80,7 @@
     </div>
     @if (avisoLento()) { <p class="ma__aviso" role="status">{{ 'Tu equipo va lento con la vista 3D. Te dejamos la lista.' | t }}</p> }
     @if (vista() === '3d') {
-      <app-mi-agente-3d [panel]="panel()" [miId]="miId" [miNombre]="miNombre()" [equipo]="equipo()" (lento)="volverALista()" />
+      <app-mi-agente-3d [panel]="panel()" [miId]="miId" [miNombre]="miNombre()" [equipo]="equipo()" (lento)="volverALista()" (verEquipo)="verEnEquipo($event)" />
     }
     <div class="ma__cols" [style.display]="vista() === '3d' ? 'none' : null">
       <div class="ma__col ma__col--main">

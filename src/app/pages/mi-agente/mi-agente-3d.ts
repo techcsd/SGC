@@ -1,11 +1,14 @@
 import {
-  Component, ChangeDetectionStrategy, ElementRef, NgZone, OnDestroy, computed, effect, inject, input, output, signal, untracked, viewChild,
+  Component, ChangeDetectionStrategy, ElementRef, NgZone, OnDestroy, computed, effect, inject, input, linkedSignal, output, signal, untracked, viewChild, ViewEncapsulation,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import type { AgentePanel, AgenteEquipoFila } from '../../../shared/models/agente-personal.model';
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 import { SupabaseService } from '../../core/services/supabase.service';
+import { AgentePersonalService } from '../../../shared/services/agente-personal.service';
+import { ToastService } from '../../../shared/services/toast.service';
+import { errorMessage } from '../../../shared/utils/friendly-error.util';
 import { detectarCapacidad } from '../tecnologia/oficina-3d/oficina-3d.capacidad';
 import { ETIQUETA_ESTADO } from '../tecnologia/oficina-3d/oficina-3d.theme';
 import type { EscenaHandle, TextosEscena } from '../tecnologia/oficina-3d/oficina-3d.escena';
@@ -22,27 +25,10 @@ const ESTADOS: EstadoEscritorio[] = ['reposo', 'trabajando', 'esperando', 'bloqu
 @Component({
   selector: 'app-mi-agente-3d',
   imports: [TranslatePipe],
-  template: `
-    <div class="ma3d">
-      <div #lienzo class="ma3d__lienzo" role="img" [attr.aria-label]="'Oficina 3D de tu agente' | t"></div>
-      @if (cargando()) { <p class="ma3d__estado">{{ 'Cargando la oficina…' | t }}</p> }
-      @if (seleccionado(); as s) {
-        <aside class="ma3d__panel" role="region" [attr.aria-label]="s.titulo">
-          <h3>{{ s.titulo }}</h3>
-          <ul>@for (l of s.lineas; track $index) { <li>{{ l }}</li> }</ul>
-          @if (s.ruta) { <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="ir(s.ruta)">{{ 'Ir al pendiente' | t }}</button> }
-          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="seleccion.set(null)">{{ 'Cerrar' | t }}</button>
-        </aside>
-      }
-    </div>
-  `,
-  styles: [`
-    :host { display: block; }
-    .ma3d { position: relative; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: var(--surface); }
-    .ma3d__lienzo { width: 100%; height: min(60vh, 520px); min-height: 320px; }
-    .ma3d__estado { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--text-2); }
-    .ma3d__panel { position: absolute; right: 12px; top: 12px; width: min(300px, calc(100% - 24px)); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px; display: grid; gap: 8px; box-shadow: var(--shadow-sm); animation: mv-k-panel-in 240ms var(--ease-salida, ease) both; h3 { margin: 0; font-size: 1rem; } ul { margin: 0; padding-left: 18px; font-size: 13px; } }
-  `],
+  templateUrl: './mi-agente-3d.html',
+  styleUrl: './mi-agente-3d.scss',
+  encapsulation: ViewEncapsulation.None, // EO1 — las etiquetas de three.js se crean fuera de la plantilla
+  host: { '(document:keydown.escape)': 'seleccion.set(null)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MiAgente3d implements OnDestroy {
@@ -50,6 +36,8 @@ export class MiAgente3d implements OnDestroy {
   private router = inject(Router);
   private i18n = inject(I18nService);
   private supabase = inject(SupabaseService);
+  private agentes = inject(AgentePersonalService);
+  private toast = inject(ToastService);
 
   panel = input.required<AgentePanel | null>();
   miId = input.required<string>();
@@ -57,6 +45,8 @@ export class MiAgente3d implements OnDestroy {
   equipo = input<AgenteEquipoFila[]>([]);
   /** El equipo no da para 3D (sin WebGL o < 10 fps): el padre vuelve a la Lista. */
   lento = output<void>();
+  /** EO1 — «Ver detalle en Mi equipo»: el padre cambia de pestaña y abre a esa persona. */
+  verEquipo = output<string>();
 
   private lienzo = viewChild<ElementRef<HTMLElement>>('lienzo');
   cargando = signal(true);
@@ -72,7 +62,68 @@ export class MiAgente3d implements OnDestroy {
     return id ? this.oficina().detalle[id] ?? null : null;
   });
 
+  // ── EO1 — acciones del panel ──
+  private panelEl = viewChild<ElementRef<HTMLElement>>('panelEl');
+  enviando = signal(false);
+  private recordados = signal<ReadonlySet<string>>(new Set());
+  yaRecordado = computed(() => this.recordados().has(this.seleccionado()?.usuarioId ?? ''));
+  /** Mensaje editable: se prellena al elegir un escritorio y no se pisa si el panel se refresca. */
+  mensaje = linkedSignal({ source: this.seleccion, computation: () => untracked(() => this.mensajeInicial()) });
+
+  private mensajeInicial(): string {
+    const s = this.seleccionado();
+    if (s?.tipo === 'pregunta') return this.i18n.t('¿Pudiste ver lo que te pregunté?');
+    if (s?.tipo !== 'equipo') return '';
+    if (s.atrasadas === 1) return this.i18n.t('Tienes 1 entrega atrasada. ¿Puedes completarla?');
+    if (s.atrasadas > 1) return this.i18n.t('Tienes {n} entregas atrasadas. ¿Puedes ponerte al día?', { n: s.atrasadas });
+    return this.i18n.t('¿Puedes ponerme al día con lo que tienes pendiente?');
+  }
+
+  private marcarRecordado(usuarioId: string): void {
+    this.recordados.update((r) => new Set(r).add(usuarioId));
+  }
+
+  async recordar(usuarioId: string): Promise<void> {
+    const texto = this.mensaje().trim();
+    if (!texto || this.enviando() || this.recordados().has(usuarioId)) return;
+    this.enviando.set(true);
+    try {
+      await this.agentes.recordarEquipo(usuarioId, texto);
+      this.marcarRecordado(usuarioId);
+      this.toast.success(this.i18n.t('Recordatorio enviado'));
+    } catch (e: unknown) {
+      // 22023 también cubre otras validaciones: solo el «1 al día» deshabilita el botón.
+      if ((e as { code?: string })?.code === '22023' && errorMessage(e).includes('Ya se le recordó hoy')) this.marcarRecordado(usuarioId);
+      else this.toast.errorFrom(e, this.i18n.t('No se pudo recordar'));
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  async insistir(usuarioId: string): Promise<void> {
+    const texto = this.mensaje().trim();
+    if (!texto || this.enviando()) return;
+    this.enviando.set(true);
+    try {
+      await this.agentes.solicitudCrear(usuarioId, texto);
+      this.toast.success(this.i18n.t('Pregunta enviada'));
+      this.seleccion.set(null);
+    } catch (e: unknown) {
+      this.toast.errorFrom(e, this.i18n.t('No se pudo enviar la pregunta'));
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  escribir(usuarioId: string): void {
+    void this.router.navigate(['/mensajes'], { queryParams: { dm: usuarioId } });
+  }
+
   constructor() {
+    effect(() => {
+      const el = this.panelEl()?.nativeElement;
+      if (this.seleccion() && el) untracked(() => el.focus());
+    });
     effect(() => {
       const el = this.lienzo()?.nativeElement;
       untracked(() => { if (el && !this.escena() && !this.montando) void this.montar(el); });

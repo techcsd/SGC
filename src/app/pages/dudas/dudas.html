@@ -24,7 +24,7 @@
       </div>
       <div class="dudas__guias-grid">
         @for (g of guias(); track g.id) {
-          <article class="dudas__guia sgc-card">
+          <article class="dudas__guia sgc-card" [attr.id]="'guia-' + g.id">
             <div class="dudas__guia-head">
               <span class="dudas__guia-icon" aria-hidden="true">
                 @switch (g.icono) {

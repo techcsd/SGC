@@ -6,7 +6,13 @@ import type { EscritorioVista, EstadoEscritorio } from '../tecnologia/oficina-3d
  * EM2 — la «oficina» personal de Mi agente: tu escritorio al centro y, alrededor (máx. 8), los agentes con los que tienes algo abierto
  * (preguntas en curso, y si eres jefe, tu equipo). Función PURA: arma los escritorios (posiciones del tema de la Oficina) y sus vistas.
  */
-export interface DetalleEscritorio { titulo: string; lineas: string[]; ruta: string | null; enCurso: boolean }
+export interface DetalleEscritorio {
+  titulo: string; lineas: string[]; ruta: string | null;
+  /** Espero su respuesta (en tu escritorio: tienes algo abierto). */
+  enCurso: boolean;
+  /** EO1 — decide qué acciones ofrece el panel. */
+  usuarioId: string; tipo: 'yo' | 'equipo' | 'pregunta'; atrasadas: number;
+}
 
 export interface OficinaPersonal {
   defs: DefEscritorio[];
@@ -47,7 +53,7 @@ export function armarOficinaPersonal(panel: AgentePanel | null, miId: string, mi
   ].filter(Boolean);
   const primera = entregas.find((e) => e.ruta);
   vistas.push(vistaBase('yo', estadoYo, lineasYo[0] ?? null, !!panel?.agente?.pausado));
-  detalle['yo'] = { titulo: 'Tu agente', lineas: lineasYo.length ? lineasYo : ['Nada pendiente'], ruta: primera?.ruta ?? null, enCurso: estadoYo !== 'reposo' };
+  detalle['yo'] = { titulo: 'Tu agente', lineas: lineasYo.length ? lineasYo : ['Nada pendiente'], ruta: primera?.ruta ?? null, enCurso: estadoYo !== 'reposo', usuarioId: miId, tipo: 'yo', atrasadas: c.atrasadas };
 
   // Con quién tienes algo abierto (preguntas en curso) y, si eres jefe, tu equipo con algo atrasado
   const otros = new Map<string, { nombre: string; esperoYo: string[]; meEspera: string[]; atrasadas: number }>();
@@ -60,6 +66,7 @@ export function armarOficinaPersonal(panel: AgentePanel | null, miId: string, mi
   for (const m of equipo) {
     if (m.atrasadas > 0) tomar(m.usuario_id, m.nombre).atrasadas = m.atrasadas;
   }
+  const deMiEquipo = new Set(equipo.map((m) => m.usuario_id));
   let i = 0;
   for (const [id, o] of [...otros.entries()].sort((a, b) => (b[1].atrasadas + b[1].meEspera.length) - (a[1].atrasadas + a[1].meEspera.length)).slice(0, 8)) {
     const clave = `u_${id}`;
@@ -71,7 +78,10 @@ export function armarOficinaPersonal(panel: AgentePanel | null, miId: string, mi
       ...(o.atrasadas ? [`${o.atrasadas} entrega${o.atrasadas === 1 ? '' : 's'} atrasada${o.atrasadas === 1 ? '' : 's'}`] : []),
     ];
     vistas.push(vistaBase(clave, estado, lineas[0] ?? null));
-    detalle[clave] = { titulo: o.nombre, lineas, ruta: o.meEspera.length ? '/mi-agente' : null, enCurso: o.esperoYo.length > 0 };
+    detalle[clave] = {
+      titulo: o.nombre, lineas, ruta: o.meEspera.length ? '/mi-agente' : null, enCurso: o.esperoYo.length > 0,
+      usuarioId: id, tipo: deMiEquipo.has(id) ? 'equipo' : 'pregunta', atrasadas: o.atrasadas,
+    };
     i++;
   }
   return { defs, vistas, detalle };

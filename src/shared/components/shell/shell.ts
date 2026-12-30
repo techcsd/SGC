@@ -239,6 +239,7 @@ export class Shell implements OnInit {
       modulo: 'rrhh',
       children: [
         { label: 'Empleados', route: '/rrhh/empleados' },
+        { label: 'Ingresos en curso', route: '/rrhh/ingresos', submodulo: 'rrhh.ingreso' },
         { label: 'Contratos y documentos', route: '/rrhh/contratos', submodulo: 'rrhh.contratos' },
         { label: 'Aseguramiento', route: '/rrhh/aseguramiento', submodulo: 'rrhh.aseguramiento' },
         { label: 'Organigrama', route: '/rrhh/organigrama', submodulo: 'rrhh.organigrama' },

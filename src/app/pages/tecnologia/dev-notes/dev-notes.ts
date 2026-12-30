@@ -994,6 +994,10 @@ export class DevNotes implements OnInit, OnDestroy {
     });
 
     await this.recargar();
+    // EO-H1 — ?id= llega del redirect desde /notas/<id> (avisos de «nota compartida», enlaces).
+    const pedida = this.route.snapshot.queryParamMap.get('id');
+    const n = pedida ? [...this.mias(), ...this.compartidas()].find((x) => x.id === pedida) : undefined;
+    if (n) this.abrir(n);
     if (!this.activa()) this.abrirUltimaOInicial();
 
     // Ctrl+\\ (plegar/expandir lista) — solo mientras esta pantalla está montada.

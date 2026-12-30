@@ -1,0 +1,62 @@
+<!-- Pendiente de OK visual (maqueta «Reunión web») -->
+@if (voces().length) {
+  <details>
+    <summary>{{ '¿Quién es quién?' | t }}</summary>
+    @for (v of voces(); track v.etiqueta) {
+      <div class="sgc-field">
+        <span class="sgc-field__label">
+          {{ v.etiqueta }}
+          @if (v.minutos) { · {{ v.minutos }} min }
+          @if (v.sugerido && !v.nombre) { · {{ 'parece ser' | t }} {{ v.sugerido }} }
+          @if (v.nombre) { · {{ v.nombre }} }
+        </span>
+        @if (v.cita) { <span class="text-muted">«{{ v.cita }}»</span> }
+        <app-user-picker [value]="elegido(v.etiqueta, v.usuario_id)" [allowOtro]="false" [placeholder]="'¿Quién es?' | t" (selected)="asignar(v.etiqueta, $event)" />
+      </div>
+    }
+    <div class="rf__card-actions">
+      <button type="button" class="sgc-btn sgc-btn--primary" (click)="guardarVoces()" [disabled]="trabajando()">
+        {{ (trabajando() ? 'Rehaciendo el acta…' : 'Guardar y rehacer el acta') | t }}
+      </button>
+    </div>
+  </details>
+}
+
+<div class="rf__card-actions">
+  <button type="button" class="sgc-btn sgc-btn--secondary" (click)="abrir()" [disabled]="trabajando()">{{ 'Volver a procesar…' | t }}</button>
+</div>
+@if (error() && !abierto()) { <div class="save-error" role="alert">{{ error() }}</div> }
+
+@if (versiones().length) {
+  <details>
+    <summary>{{ 'Versiones anteriores' | t }} ({{ versiones().length }})</summary>
+    @for (v of versiones(); track v.id) {
+      <details>
+        <summary>{{ 'v' + v.version + ' · ' + v.created_at.slice(0, 10) }}@if (v.aprobada_at) { {{ ' · ' + ('aprobada' | t) }} }</summary>
+        <p class="rf__resumen-texto rf__texto-largo">{{ v.resumen }}</p>
+      </details>
+    }
+  </details>
+}
+
+<app-form-drawer [title]="'Volver a procesar' | t" [open]="abierto()" variant="modal" (closed)="abierto.set(false)">
+  <fieldset class="sgc-field">
+    <legend class="sgc-field__label">{{ '¿Qué rehacemos?' | t }}</legend>
+    <label><input type="radio" name="modo" [checked]="modo() === 'reanalizar'" [disabled]="!hayTexto()" (change)="modo.set('reanalizar')" /> {{ 'Rehacer el acta con la transcripción guardada (rápido)' | t }}</label>
+    <label><input type="radio" name="modo" [checked]="modo() === 'retranscribir'" [disabled]="!hayAudio()" (change)="modo.set('retranscribir')" /> {{ 'Volver a transcribir el audio y rehacer' | t }}</label>
+    @if (!hayAudio()) { <span class="text-muted">{{ 'El audio ya no está (se guarda 90 días).' | t }}</span> }
+  </fieldset>
+  <label class="sgc-field">
+    <span class="sgc-field__label">{{ 'Palabras que debe escribir bien' | t }}</span>
+    <textarea class="sgc-input" rows="2" [value]="terminos()" (input)="terminos.set($any($event.target).value)" [placeholder]="'Separadas por coma: Claude Enterprise, nombre del cliente…' | t"></textarea>
+  </label>
+  @if (costo(); as c) { <p class="text-muted">{{ 'Costo estimado' | t }}{{ ': US$ ' + c.toFixed(2) }}</p> }
+  @if (topeGratis()) { <p class="text-muted">{{ 'El plan gratis transcribe 30 minutos de audio por hora: puede quedar en cola y terminar solo.' | t }}</p> }
+  <p class="text-muted">{{ 'Los acuerdos que ya tienen tarea no se tocan; los demás se reemplazan.' | t }}</p>
+  @if (error()) { <div class="save-error" role="alert">{{ error() }}</div> }
+  <div class="rf__card-actions">
+    <button type="button" class="sgc-btn sgc-btn--primary" (click)="volverAProcesar()" [disabled]="trabajando()">
+      {{ (trabajando() ? 'Procesando… puede tardar unos minutos' : 'Volver a procesar') | t }}
+    </button>
+  </div>
+</app-form-drawer>

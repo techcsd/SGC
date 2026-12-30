@@ -8,7 +8,8 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DecimalPipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { IngresoChecklist } from '../ingreso/ingreso-checklist';
 import { EmpleadosService } from '../../../../shared/services/empleados.service';
 import { UserService } from '../../../core/services/user.service';
 import {
@@ -46,7 +47,7 @@ import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 @Component({
   selector: 'app-empleados',
-  imports: [Skeleton, ReactiveFormsModule, FormDrawer, DecimalPipe, TelefonoMask, CedulaMask, ExportExcel, StaggerDirective, TranslatePipe, RouterLink],
+  imports: [Skeleton, ReactiveFormsModule, FormDrawer, DecimalPipe, TelefonoMask, CedulaMask, ExportExcel, StaggerDirective, TranslatePipe, RouterLink, IngresoChecklist],
   templateUrl: './empleados.html',
   styleUrl: './empleados.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +61,11 @@ export class Empleados implements OnInit {
   private datosPrueba = inject(DatosPruebaService);
   private toast = inject(ToastService);
   protected i18n = inject(I18nService);
+  private route = inject(ActivatedRoute);
+
+  // EO2 — pestañas de la ficha: datos / ingreso.
+  detailTab = signal<'datos' | 'ingreso'>('datos');
+  puedeVerIngreso = computed(() => this.userService.puedeVerSubmodulo('rrhh.ingreso'));
 
   // Z5(d) — datos de prueba (marcar/badge/toggle/eliminar), solo admin.
   esAdmin = computed(() => this.userService.hasRole('admin'));
@@ -244,6 +250,18 @@ export class Empleados implements OnInit {
 
   async ngOnInit() {
     await this.loadAll();
+    // EO2 — «Completar» desde Ingresos en curso llega con ?editar=<empleado>.
+    const editar = this.route.snapshot.queryParamMap.get('editar');
+    const emp = editar ? this.empleados().find((e) => e.id === editar) : undefined;
+    if (emp) this.openEdit(emp);
+  }
+
+  /** EO2 — «Completar» desde el checklist: pasa de la ficha al formulario. */
+  completarFicha() {
+    const emp = this.detailEmpleado();
+    if (!emp) return;
+    this.closeDetail();
+    this.openEdit(emp);
   }
 
   private async loadAll() {
@@ -362,6 +380,7 @@ export class Empleados implements OnInit {
   // ── Detail drawer (solo lectura) ─────────────────────────
   openDetail(emp: Empleado) {
     this.detailEmpleado.set(emp);
+    this.detailTab.set('datos');
     this.detailOpen.set(true);
     void this.loadEquiposTI(emp.id);
     void this.loadAsignaciones(emp.id);

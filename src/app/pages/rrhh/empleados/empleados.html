@@ -649,10 +649,25 @@
 <app-form-drawer
   [title]="detailTitle()"
   [open]="detailOpen()"
+  [wide]="detailTab() === 'ingreso'"
   (closed)="closeDetail()"
 >
   @if (detailEmpleado(); as emp) {
     <div class="detail-body">
+
+      <!-- EO2 — pestañas de la ficha (pendiente de OK visual: botones del sistema, sin CSS nuevo) -->
+      @if (puedeVerIngreso()) {
+        <div class="table-actions" role="tablist">
+          <button type="button" role="tab" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="detailTab() === 'datos'"
+            [class.sgc-btn--ghost]="detailTab() !== 'datos'" [attr.aria-selected]="detailTab() === 'datos'" (click)="detailTab.set('datos')">{{ 'Datos' | t }}</button>
+          <button type="button" role="tab" class="sgc-btn sgc-btn--sm" [class.sgc-btn--primary]="detailTab() === 'ingreso'"
+            [class.sgc-btn--ghost]="detailTab() !== 'ingreso'" [attr.aria-selected]="detailTab() === 'ingreso'" (click)="detailTab.set('ingreso')">{{ 'Ingreso' | t }}</button>
+        </div>
+      }
+
+      @if (detailTab() === 'ingreso') {
+        <app-ingreso-checklist [empleadoId]="emp.id" (completar)="completarFicha()" />
+      } @else {
 
       <!-- Datos laborales -->
       <div class="detail-section-title">{{ 'Datos laborales' | t }}</div>
@@ -845,6 +860,8 @@
             </li>
           }
         </ul>
+      }
+
       }
 
       <div class="drawer-actions">

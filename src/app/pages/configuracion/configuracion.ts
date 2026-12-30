@@ -13,6 +13,7 @@ import { LanguageSelector } from '../../../shared/ui/language-selector/language-
 import { TranslatePipe } from '../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../shared/i18n/i18n.service';
 import { Perfil } from '../perfil/perfil';
+import { TuIngresoEnlace } from '../rrhh/ingreso/tu-ingreso-enlace';
 import { AjustesNotificaciones } from '../ajustes-notificaciones/ajustes-notificaciones';
 import { UserService } from '../../core/services/user.service';
 import { SupabaseService } from '../../core/services/supabase.service';
@@ -54,7 +55,7 @@ interface OpcionInicio { route: string; label: string; modulo?: string; }
  */
 @Component({
   selector: 'app-configuracion',
-  imports: [RouterLink, Icon, LanguageSelector, TranslatePipe, Perfil, AjustesNotificaciones],
+  imports: [RouterLink, Icon, LanguageSelector, TranslatePipe, Perfil, AjustesNotificaciones, TuIngresoEnlace],
   templateUrl: './configuracion.html',
   styleUrl: './configuracion.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

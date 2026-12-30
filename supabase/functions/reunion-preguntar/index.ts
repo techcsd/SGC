@@ -1,3 +1,4 @@
+import { textoTranscripcion } from "../_shared/acta-reglas.ts";
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { corsHeaders as construirCors } from "../_shared/cors.ts";
@@ -11,7 +12,6 @@ const ANON_KEY = envRequerido("SUPABASE_ANON_KEY");
 const MODELO = Deno.env.get("REUNION_MODEL") ?? Deno.env.get("ASSISTANT_MODEL") ?? "claude-sonnet-5";
 // deno-lint-ignore no-explicit-any
 type Any = any;
-const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 const SYSTEM = `Respondes preguntas sobre UNA reunión de Constructora SD usando únicamente la transcripción y el análisis que se te dan.
 Si la respuesta no está en la reunión, di claramente «Eso no se dijo en la reunión». No inventes cifras, nombres ni fechas.
@@ -39,7 +39,9 @@ Deno.serve(async (req: Request) => {
   const { data: reu } = await caller.from("reuniones").select("titulo, inicio").eq("id", reunionId).maybeSingle();
   if (!acta || !reu) return json({ error: "No tienes acceso a esta reunión o todavía no tiene acta." }, 403);
   const seg: Any[] = Array.isArray(acta.transcripcion) ? acta.transcripcion : [];
-  const trans = seg.map((s) => `[${mmss(Number(s.segundo) || 0)}] ${s.texto}`).join("\n\n");
+  const { data: quien } = await caller.from("reunion_hablantes").select("etiqueta, usuarios:usuario_id(nombre)").eq("reunion_id", reunionId);
+  const nombres: Record<string, string> = Object.fromEntries((quien ?? []).map((h: Any) => [h.etiqueta, h.usuarios?.nombre ?? h.etiqueta]));
+  const trans = textoTranscripcion(seg as { segundo: number; texto: string; hablante?: string }[], nombres);
   if (!trans && !acta.resumen) return json({ error: "Esta reunión todavía no tiene transcripción ni resumen." }, 409);
 
   // Historial corto opcional (últimos 6 turnos) para preguntas de seguimiento.

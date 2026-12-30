@@ -2,6 +2,9 @@
 // vive en oficina-3d.theme.ts). Encapsulación None a propósito: las etiquetas flotantes de three.js se crean en
 // el DOM fuera de la plantilla; por eso todas las clases llevan el prefijo of3d__. Movimiento: solo opacity/transform,
 // con los tokens --motion-* (CJ4); se apaga con prefers-reduced-motion y html.motion-reduced.
+// EO1 — lo que la escena crea fuera de plantilla vive en el parcial (lo carga también la Oficina de Mi agente).
+
+@use './oficina-3d.escena';
 
 .of3d {
   display: flex;
@@ -134,21 +137,6 @@
   inset: 0;
 }
 
-.of3d__canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  cursor: grab;
-  touch-action: none;
-}
-
-.of3d__etiquetas {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-}
-
 .of3d__cargando,
 .of3d__ayuda {
   position: absolute;
@@ -169,69 +157,6 @@
   bottom: 10px;
   left: 12px;
   max-width: calc(100% - 24px);
-}
-
-// Etiquetas flotantes (CSS2DRenderer)
-.of3d__tag {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1px;
-  padding: 4px 9px 5px;
-  border: 1px solid var(--sgc-border);
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--sgc-surface) 88%, transparent);
-  color: var(--sgc-text);
-  font-size: 12px;
-  line-height: 1.2;
-  white-space: nowrap;
-  transition: transform var(--motion-fast, 150ms) var(--ease-out, ease), border-color var(--motion-fast, 150ms) var(--ease-out, ease);
-  z-index: 1;
-
-  b {
-    padding-left: 10px;
-    font-size: 12px;
-  }
-
-  &--hot {
-    z-index: 9;
-    border-color: var(--sgc-primary);
-    transform: scale(1.08);
-
-    .of3d__tag-sub {
-      display: block;
-    }
-  }
-
-  &--roja {
-    border-color: var(--sgc-danger);
-    color: var(--sgc-danger);
-  }
-}
-
-.of3d__tag-dot {
-  position: absolute;
-  left: 7px;
-  top: 8px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-shadow: 0 0 8px currentColor;
-}
-
-.of3d__tag-sub {
-  display: none;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--sgc-text-muted);
-  font-size: 10.5px;
-
-  &--vis {
-    display: block;
-    color: inherit;
-  }
 }
 
 // ── Lista (fallback accesible) ──────────────────────────────────────────
@@ -445,7 +370,6 @@
     animation: none;
   }
 
-  .of3d__tag,
   .of3d__item {
     transition: none;
   }
@@ -456,7 +380,6 @@ html.motion-reduced {
     animation: none;
   }
 
-  .of3d__tag,
   .of3d__item {
     transition: none;
   }

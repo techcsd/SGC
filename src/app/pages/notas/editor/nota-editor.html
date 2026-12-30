@@ -53,9 +53,13 @@
       </div>
     }
 
-    <!-- Cuerpo editable -->
-    <div #body class="nota-editor__body" [attr.contenteditable]="!soloLectura()"
-      (input)="onBodyInput()" [attr.data-placeholder]="i18n.t('Escribe aquí…')"></div>
+    <!-- Cuerpo editable (EO-H1: una dev note se pinta con el render de Markdown, en solo lectura) -->
+    @if (esDevNote()) {
+      <app-rich-editor [value]="contenido()" [disabled]="true" [imagenes]="imagenesDevNote" />
+    } @else {
+      <div #body class="nota-editor__body" [attr.contenteditable]="!soloLectura()"
+        (input)="onBodyInput()" [attr.data-placeholder]="i18n.t('Escribe aquí…')"></div>
+    }
 
     <!-- Checklist -->
     <section class="nota-editor__section">

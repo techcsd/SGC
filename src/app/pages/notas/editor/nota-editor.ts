@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { Router, ActivatedRoute } from '@angular/router';
 import { Icon } from '../../../../shared/ui/icon/icon';
+import { ImagenEditorConfig, RichEditor } from '../../../../shared/ui/rich-editor/rich-editor';
+import { descargarUrl } from '../../../../shared/utils/descargar-archivo.util';
 import { NotasService, DirectorioUsuario } from '../../../../shared/services/notas.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { UserService } from '../../../core/services/user.service';
@@ -39,7 +41,7 @@ import { I18nService } from '../../../../shared/i18n/i18n.service';
  */
 @Component({
   selector: 'app-nota-editor',
-  imports: [Icon, TranslatePipe],
+  imports: [Icon, TranslatePipe, RichEditor],
   templateUrl: './nota-editor.html',
   styleUrl: './nota-editor.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -85,6 +87,17 @@ export class NotaEditor implements OnInit, OnDestroy {
   linkingItemId = signal<string | null>(null); // ítem cuyo selector de tarea está abierto
 
   loading = signal(true);
+  /** EO-H1 — dev note abierta por quien no es de Tecnología: solo lectura, con el render de Markdown. */
+  esDevNote = signal(false);
+  readonly imagenesDevNote: ImagenEditorConfig = {
+    resolverUrl: (src) => this.notasSvc.resolverImagenNota(src),
+    subir: () => Promise.reject(new Error('solo lectura')),
+    copiarAlPortapapeles: async () => undefined,
+    descargar: async (url, nombre) => { await descargarUrl(url, nombre); },
+    confirmarQuitar: async () => false,
+    quitar: () => undefined,
+  };
+  private redirigiendo = false;
   guardando = signal(false);
   guardadoOk = signal(false);
 
@@ -191,6 +204,15 @@ export class NotaEditor implements OnInit, OnDestroy {
         this.router.navigate(['/notas']);
         return;
       }
+      // EO-H1 — una dev note es Markdown: este editor (HTML) la reescribiría al autoguardar.
+      if (nota.ambito === 'dev') {
+        if (this.userService.esDesarrollador()) {
+          this.redirigiendo = true;
+          void this.router.navigate(['/tecnologia/dev-notes'], { queryParams: { id: nota.id }, replaceUrl: true });
+          return;
+        }
+        this.esDevNote.set(true);
+      }
       this.notaId.set(nota.id);
       this.ownerId.set(nota.owner_id);
       this.titulo.set(nota.titulo ?? '');
@@ -199,7 +221,7 @@ export class NotaEditor implements OnInit, OnDestroy {
       this.pinned.set(nota.pinned);
       this.archivada.set(nota.archivada);
       this.lastUpdatedAt = nota.updated_at;
-      this.soloLectura.set(permiso === 'ver');
+      this.soloLectura.set(permiso === 'ver' || this.esDevNote());
       // Dispara la hidratación del cuerpo (el effect la aplica cuando el <div> exista).
       this.contenidoParaHidratar.set(nota.contenido ?? '');
       // Renderiza el cuerpo YA; checklist/compartidos cargan después sin bloquearlo.
@@ -208,7 +230,8 @@ export class NotaEditor implements OnInit, OnDestroy {
     } catch (e: unknown) {
       this.toast.errorFrom(e, 'No se pudo abrir la nota');
     } finally {
-      this.loading.set(false);
+      // En el redirect no se pinta nada editable mientras el router cambia de pantalla.
+      if (!this.redirigiendo) this.loading.set(false);
     }
   }
 
@@ -478,7 +501,7 @@ export class NotaEditor implements OnInit, OnDestroy {
 
   private async descartarSiVacia() {
     const id = this.notaId();
-    if (!id) return;
+    if (!id || this.soloLectura()) return;
     const vacia =
       !this.titulo().trim() &&
       !this.textoPlano(this.contenido()).trim() &&
