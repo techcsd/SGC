@@ -27,6 +27,10 @@ Dato nuevo: la persona puede **enviar un reporte de Soporte grabando su voz** (w
 - **Tope de costo:** `REPORTE_VOZ_TOPE_DIA_USD` (default 2 USD/día) sobre `uso_ia` (`funcion='reporte_desde_voz'`).
 - **Acción para Xaviel:** revisar la Política de Privacidad (§ audio de reportes + retención de 90 días) y los formularios de «Seguridad de datos» (Google Play) / «Privacidad de la app» (App Store) antes de la próxima publicación de la app móvil.
 
+## Hotfix 1.252.1 (30-dic-2026) — el audio de reuniones se puede escuchar, descargar y reenviar
+
+Quien ve la reunión puede descargar el audio, compartirlo desde su dispositivo (puede salir a apps de terceros que la persona elija) o enviarlo por Mensajes (copia en el bucket `sgc-mensajes`, que **no** entra en el plazo de 90 días). Revisar la política de privacidad. Pendiente: el borrado a 90 días (`sgc.reunion_audio_por_borrar`) no tiene quién lo ejecute.
+
 ## 🔴 Ronda EO (29-dic-2026) — ingreso de empleados y metadatos de Google Drive: la política y los formularios de tienda deben REVISARSE
 
 | Dato nuevo | Dónde vive | Para qué | Tercero que lo procesa | Retención |

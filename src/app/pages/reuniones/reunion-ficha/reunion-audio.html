@@ -1,0 +1,40 @@
+@if (lista().length) {
+  <h4>{{ 'Audio de la reunión' | t }}</h4>
+  @for (g of lista(); track g.id) {
+    <p class="text-muted">{{ fecha(g) }} · {{ mmss(duracion(g)) }}</p>
+    <div class="rf__ia-tabs">
+      <button type="button" class="sgc-btn sgc-btn--primary" (click)="reproducir(g, 0)" [disabled]="cargando()">{{ 'Escuchar' | t }}</button>
+      <button type="button" class="sgc-btn sgc-btn--secondary" (click)="descargar(g)" [disabled]="!!ocupado()">{{ (ocupado() === 'descargar:' + g.id ? 'Preparando…' : 'Descargar') | t }}</button>
+      @if (puedeCompartir) {
+        <button type="button" class="sgc-btn sgc-btn--secondary" (click)="compartir(g)" [disabled]="!!ocupado()">{{ (ocupado() === 'compartir:' + g.id ? 'Preparando…' : 'Compartir') | t }}</button>
+      }
+      <button type="button" class="sgc-btn sgc-btn--secondary" [attr.aria-expanded]="enviandoDe() === g.id" (click)="abrirEnvio(g)">{{ 'Enviar por Mensajes' | t }}</button>
+    </div>
+
+    @if (enviandoDe() === g.id) {
+      @if (destinos(); as d) {
+        <div class="rf__ia-tabs">
+          <select class="sgc-input" [attr.aria-label]="'A quién enviarlo' | t" (change)="destino.set($any($event.target).value)">
+            <option value="">{{ 'Elige una persona o grupo' | t }}</option>
+            @if (d.chats.length) {
+              <optgroup [label]="'Grupos' | t">@for (c of d.chats; track c.valor) { <option [value]="c.valor">{{ c.nombre }}</option> }</optgroup>
+            }
+            <optgroup [label]="'Personas' | t">@for (p of d.personas; track p.valor) { <option [value]="p.valor">{{ p.nombre }}</option> }</optgroup>
+          </select>
+          <button type="button" class="sgc-btn sgc-btn--primary" (click)="enviar(g)" [disabled]="!destino() || !!ocupado()">{{ (ocupado() === 'enviar:' + g.id ? 'Enviando…' : 'Enviar') | t }}</button>
+        </div>
+      } @else {
+        <p class="text-muted">{{ 'Cargando…' | t }}</p>
+      }
+    }
+
+    @if (g.partes.length > 1) {
+      <div class="rf__ia-tabs">
+        @for (p of g.partes; track p.orden; let i = $index) {
+          <button type="button" class="rf__chip-action" [attr.aria-pressed]="sonando()?.grabacion === g.id && sonando()?.indice === i" (click)="reproducir(g, i)">@if (sonando()?.grabacion === g.id && sonando()?.indice === i) { <strong>{{ mmss(inicioDe(g, i)) }}</strong> } @else { {{ mmss(inicioDe(g, i)) }} }</button>
+        }
+      </div>
+    }
+  }
+}
+<audio #player controls [hidden]="!url()" [src]="url() || null" (loadedmetadata)="listo()" (ended)="siguiente()" [attr.aria-label]="'Audio de la reunión' | t"></audio>

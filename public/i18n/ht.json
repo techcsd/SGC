@@ -10678,5 +10678,18 @@
   "¿Qué rehacemos?": "Kisa n ap refè?",
   "Reuniones: grabar, revisar y rehacer el acta": "Reyinyon: anrejistre, revize epi refè pwosè vèbal la",
   "El navegador no pudo guardar parte del audio (¿sin espacio?). Termina la grabación cuanto antes.": "Navigatè a pa t kapab sove yon pati nan odyo a (pa gen plas?). Fini anrejistreman an pi vit posib.",
-  "Confirmar responsable": "Konfime responsab la"
+  "Confirmar responsable": "Konfime responsab la",
+  "Audio de la reunión": "Odyo reyinyon an",
+  "Escuchar": "Koute",
+  "Escuchar desde": "Koute depi",
+  "Enviar por Mensajes": "Voye nan Mesaj",
+  "A quién enviarlo": "Ki moun pou voye l ba li",
+  "Elige una persona o grupo": "Chwazi yon moun oswa yon gwoup",
+  "No se pudo abrir el audio": "Nou pa t ka louvri odyo a",
+  "El audio de esa parte no está disponible": "Odyo pati sa a pa disponib",
+  "El audio ya está listo: toca Compartir otra vez.": "Odyo a pare: peze Pataje ankò.",
+  "No se pudo completar con el audio": "Nou pa t ka fini ak odyo a",
+  "Este navegador no permite compartir el archivo; descárgalo.": "Navigatè sa a pa ka pataje fichye a; telechaje l.",
+  "No se pudo cargar la lista de personas": "Nou pa t ka chaje lis moun yo",
+  "Audio enviado por Mensajes": "Odyo a voye nan Mesaj"
 }

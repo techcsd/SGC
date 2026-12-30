@@ -73,7 +73,7 @@
         </section>
 
         <!-- EJ4 — Grabación con IA -->
-        @if (puedeGrabar() || actaIA()) {
+        @if (puedeGrabar() || actaIA() || grabaciones().length) {
           <section class="rf__card">
             <div class="rf__card-head">
               <span class="rf__card-title">{{ 'Grabación con IA' | t }}</span>
@@ -92,6 +92,8 @@
                 </p>
               }
             }
+
+            <app-reunion-audio #audio [reunionId]="id()" [titulo]="d.reunion.titulo" [grabaciones]="grabaciones()" />
 
             @if (actaIA(); as ia) {
               <div class="rf__ia-tabs" role="tablist">
@@ -169,7 +171,7 @@
                 }
                 @case ('transcripcion') {
                   @for (seg of ia.transcripcion ?? []; track $index) {
-                    <div class="rf__ia-seg"><time>{{ mmss(seg.segundo) }}</time><p>@if (seg.hablante) { <strong>{{ nombreVoz(seg.hablante) }}:</strong> }{{ seg.texto }}</p></div>
+                    <div class="rf__ia-seg"><button type="button" class="rf__chip-action" [attr.aria-label]="('Escuchar desde' | t) + ' ' + mmss(seg.segundo)" (click)="audio.irA(ia.transcripcion ?? [], seg)"><time>{{ mmss(seg.segundo) }}</time></button><p>@if (seg.hablante) { <strong>{{ nombreVoz(seg.hablante) }}:</strong> }{{ seg.texto }}</p></div>
                   }
                   <p class="text-muted">{{ 'La IA puede equivocarse con nombres y montos: revisa antes de aprobar.' | t }}</p>
                 }
