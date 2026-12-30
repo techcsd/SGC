@@ -29,7 +29,7 @@ Dato nuevo: la persona puede **enviar un reporte de Soporte grabando su voz** (w
 
 ## Hotfix 1.252.1 (30-dic-2026) — el audio de reuniones se puede escuchar, descargar y reenviar
 
-Quien ve la reunión puede descargar el audio, compartirlo desde su dispositivo (puede salir a apps de terceros que la persona elija) o enviarlo por Mensajes (copia en el bucket `sgc-mensajes`, que **no** entra en el plazo de 90 días). Revisar la política de privacidad. Pendiente: el borrado a 90 días (`sgc.reunion_audio_por_borrar`) no tiene quién lo ejecute.
+Quien ve la reunión puede descargar el audio, compartirlo desde su dispositivo (puede salir a apps de terceros que la persona elija) o enviarlo por Mensajes (copia en el bucket `sgc-mensajes`, que **no** entra en el plazo de 90 días). Revisar la política de privacidad. El borrado a 90 días del original sí corre (cron `sgc-reunion-purgar-audio`, verificado el 30-dic).
 
 ## 🔴 Ronda EO (29-dic-2026) — ingreso de empleados y metadatos de Google Drive: la política y los formularios de tienda deben REVISARSE
 
