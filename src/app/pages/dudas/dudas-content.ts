@@ -388,6 +388,11 @@ export const DUDAS_CATEGORIAS: DudaCategoria[] = [
           'Sí. Abre la reunión, marca "Avisé a los presentes que se graba" y pulsa "Grabar aquí". El navegador te pedirá permiso para el micrófono. Puedes pausar; al pulsar "Terminar y armar el acta" se sube y se procesa. Si te quedas sin señal o cierras la pestaña, el audio queda guardado en ese navegador y verás "Subir lo pendiente". También puedes arrastrar un audio ya grabado.',
       },
       {
+        pregunta: '¿Puedo volver a escuchar la reunión o mandarle el audio a alguien?',
+        respuesta:
+          'Sí. En la ficha de la reunión, en "Audio de la reunión", pulsa "Escuchar"; en la pestaña "Transcripción" puedes tocar un minuto para oír desde ahí. "Descargar" baja el audio (varias partes van en un .zip), "Compartir" abre el menú de tu dispositivo y "Enviar por Mensajes" lo manda a una persona o grupo, que podrá oírlo aunque no haya estado en la reunión. Envíalo solo a quien deba oírlo.',
+      },
+      {
         pregunta: 'El acta escribió mal un nombre o me asignó un acuerdo que no es mío. ¿Qué hago?',
         respuesta:
           'Usa "¿Quién es quién?" para decir quién es cada voz, y "Volver a procesar" para rehacer el acta. Ahí puedes escribir las palabras que debe escribir bien. Los acuerdos marcados "por confirmar" son una sugerencia: nadie los dijo claramente. La versión anterior queda en "Versiones anteriores" y los acuerdos con tarea no se tocan.',

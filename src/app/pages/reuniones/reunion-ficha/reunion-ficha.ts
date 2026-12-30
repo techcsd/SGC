@@ -13,12 +13,13 @@ import { localeActual } from '../../../../shared/i18n/locale.util';
 import { Badge } from '../../../../shared/ui/badge/badge';
 import { ReunionCaptura } from './reunion-captura';
 import { ReunionHerramientas } from './reunion-herramientas';
+import { ReunionAudio } from './reunion-audio';
 import { mmss } from './reunion-util-formato';
 import { SignedUrlCache } from '../../../../shared/services/signed-url-cache.service';
 
 @Component({
   selector: 'app-reunion-ficha',
-  imports: [FormsModule, RouterLink, UserPicker, TranslatePipe, ReunionCaptura, ReunionHerramientas, Badge],
+  imports: [FormsModule, RouterLink, UserPicker, TranslatePipe, ReunionCaptura, ReunionHerramientas, ReunionAudio, Badge],
   templateUrl: './reunion-ficha.html',
   styleUrl: './reunion-ficha.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

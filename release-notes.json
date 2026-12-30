@@ -1,5 +1,6 @@
 {
   "web": {
+    "1.252.1": {"titulo": "Reuniones: escucha, descarga y reenvía el audio", "cambios": [{"t": "nuevo", "d": "En la ficha de la reunión puedes escuchar la grabación y volver a oírla; al tocar un minuto de la transcripción el audio salta ahí."}, {"t": "nuevo", "d": "El audio se puede descargar, compartir desde el dispositivo o enviar por Mensajes a una persona o grupo."}]},
     "1.252.0": {
       "titulo": "Reuniones grabadas desde la web, ingreso de empleados y recordatorios en la oficina",
       "cambios": [
