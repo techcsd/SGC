@@ -3,8 +3,20 @@
 Probado por máquina (30-dic): build, 876 pruebas web, 767 de edges, guardianes, pruebas SQL de dev y el recorrido completo de Reuniones contra dev con la edge en local (grabación, acta, rehacer, retranscribir un acta aprobada, fotos, quién es quién).
 **Sin probar por una persona:** nada de lo de abajo. Vistas nuevas **pendientes de OK visual**.
 
+OK: Xaviel autorizó probar en la web y enviar a producción («haz todo. pruebalo en la web y envia a prod») 2026-12-30.
+Probado por: Claude (sesión SGC, navegador Chromium contra la base y las funciones de dev) · 2026-12-30
+
+## Probado en el navegador (30-dic)
+- [x] Grabar aquí con pausa y continuar (micrófono simulado), terminar: sale el acta, con «Claude Enterprise» bien escrito.
+- [x] Agregar dos fotos a la vez: se ven las dos y la nota sin guardar no se borra.
+- [x] «Volver a procesar»: rehace el acta y aparece «Versiones anteriores».
+- [x] RRHH: ficha › Ingreso › iniciar, «Marcar listo» (2 de 19) y aparece en «Ingresos en curso».
+- [x] Tecnología › Oficina carga (en modo lista).
+
+Sin probar: oficina 3D personal (cuentas de QA sin agente), teléfono, Drive real, impresión, `dev.sgcconstructorasd.com` (protegido por Vercel; se sirvió el mismo código en local).
+
 ## Antes de probar (despliegues a dev)
-- [ ] Edges: `reunion-procesar`, `reunion-preguntar`, `rrhh-drive-sugerencias`, `mcp`.
+- [x] Edges: `reunion-procesar`, `reunion-preguntar`, `rrhh-drive-sugerencias`, `mcp`.
 
 ## EO1 · Oficina
 - [ ] Con sesión recién cargada (sin abrir Tecnología), Mi agente › Oficina 3D: los nombres flotan sobre cada persona, con el conteo separado.

@@ -649,6 +649,7 @@
 <app-form-drawer
   [title]="detailTitle()"
   [open]="detailOpen()"
+  [wide]="detailTab() === 'ingreso'"
   (closed)="closeDetail()"
 >
   @if (detailEmpleado(); as emp) {
