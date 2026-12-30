@@ -10682,5 +10682,18 @@
   "¿Qué rehacemos?": "What should we redo?",
   "Reuniones: grabar, revisar y rehacer el acta": "Meetings: record, review and rebuild the minutes",
   "El navegador no pudo guardar parte del audio (¿sin espacio?). Termina la grabación cuanto antes.": "The browser could not save part of the audio (out of space?). Finish the recording as soon as possible.",
-  "Confirmar responsable": "Confirm owner"
+  "Confirmar responsable": "Confirm owner",
+  "Audio de la reunión": "Meeting audio",
+  "Escuchar": "Play",
+  "Escuchar desde": "Play from",
+  "Enviar por Mensajes": "Send in Messages",
+  "A quién enviarlo": "Who to send it to",
+  "Elige una persona o grupo": "Choose a person or group",
+  "No se pudo abrir el audio": "Could not open the audio",
+  "El audio de esa parte no está disponible": "The audio for that part is not available",
+  "El audio ya está listo: toca Compartir otra vez.": "The audio is ready: tap Share again.",
+  "No se pudo completar con el audio": "Could not finish with the audio",
+  "Este navegador no permite compartir el archivo; descárgalo.": "This browser cannot share the file; download it.",
+  "No se pudo cargar la lista de personas": "Could not load the list of people",
+  "Audio enviado por Mensajes": "Audio sent in Messages"
 }

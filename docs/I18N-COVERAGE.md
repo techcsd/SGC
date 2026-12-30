@@ -3,7 +3,7 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11858/11864 literales de 219 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11873/11879 literales de 219 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
@@ -176,7 +176,7 @@
 | proyectos/kpi | enforce | 27 | 27 | 0 | 100% |
 | proyectos/lista | enforce | 164 | 164 | 0 | 100% |
 | proyectos/personal | enforce | 444 | 444 | 0 | 100% |
-| reuniones/reunion-ficha | enforce | 116 | 116 | 0 | 100% |
+| reuniones/reunion-ficha | enforce | 131 | 131 | 0 | 100% |
 | reuniones/reuniones-lista | enforce | 56 | 56 | 0 | 100% |
 | rrhh/activos | enforce | 41 | 41 | 0 | 100% |
 | rrhh/aseguramiento | scope | 51 | 51 | 0 | 100% |
@@ -229,7 +229,7 @@
 
 ## Literales en `.ts` sin `t()` (DP-07c — toasts/confirm/alert/placeholder/label/titulo/mensaje)
 
-**2 literal(es) sin t()** en 2 archivo(s) (de 162 archivo(s) .ts con algo detectado).
+**2 literal(es) sin t()** en 2 archivo(s) (de 163 archivo(s) .ts con algo detectado).
 
 | Archivo | sin t() | ejemplos |
 |---|---:|---|

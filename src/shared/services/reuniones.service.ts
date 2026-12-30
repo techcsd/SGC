@@ -161,6 +161,7 @@ export interface GrabacionReunion {
   partes_subidas: number; partes_esperadas: number | null; created_at: string; costo_estimado: number | null;
   duracion_seg?: number | null; audio_borrado_at?: string | null; creada_por?: string;
 }
+export interface ParteAudio { grabacion_id: string; orden: number; path: string; segundos: number }
 export interface HablanteAsignado { etiqueta: string; usuario_id: string; usuarios?: { nombre: string } | null }
 export interface ActaVersion { id: string; version: number; resumen: string | null; created_at: string; aprobada_at: string | null }
 export type ModoReproceso = 'reanalizar' | 'retranscribir';
@@ -370,6 +371,21 @@ export class ReunionesService {
       .select('id, estado, error, partes_subidas, partes_esperadas, created_at, costo_estimado, duracion_seg, audio_borrado_at, creada_por').eq('reunion_id', reunionId).order('created_at', { ascending: false });
     if (error) throw new Error(error.message);
     return (data ?? []) as GrabacionReunion[];
+  }
+
+  /** Las partes de audio que siguen guardadas, en orden. RLS: solo quien ve la reunión. */
+  async partesAudio(grabacionIds: string[]): Promise<ParteAudio[]> {
+    if (!grabacionIds.length) return [];
+    const { data, error } = await this.supabase.client.from('reunion_grabacion_partes')
+      .select('grabacion_id, orden, path, segundos').in('grabacion_id', grabacionIds).order('orden');
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ParteAudio[];
+  }
+
+  async descargarAudio(path: string): Promise<Blob> {
+    const { data, error } = await this.supabase.client.storage.from('reuniones-audio').download(path);
+    if (error) throw new Error(error.message);
+    return data;
   }
 
   async actaIA(reunionId: string): Promise<ActaIA | null> {

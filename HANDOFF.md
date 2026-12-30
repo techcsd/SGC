@@ -1,5 +1,9 @@
 # HANDOFF — SGC
 
+## 30-dic-2026 — Hotfix 1.252.1: escuchar y reenviar el audio de reuniones
+
+Componente `reunion-audio` en la ficha: reproductor por partes, salto desde la transcripción, descargar, compartir y enviar por Mensajes. Sin SQL ni edges. QA: `qa/release-1.252.1.md`. Pendiente: OK visual; la app no lo tiene; **el audio nunca se borra** aunque el aviso dice 90 días (existe la vista `reunion_audio_por_borrar`, sin job).
+
 ## 30-dic-2026 — Ronda EO (PROMPT-182): web 1.252.0 — ✅ EN PROD
 
 PRs #553, #554 (dev) y #555 (main). Migraciones `eo2`, `eo4`, `eo6`, `eo7`, `eo8`, `eo11` en dev y **prod**; edges `reunion-procesar`, `reunion-preguntar`, `rrhh-drive-sugerencias`, `mcp` desplegadas en ambos. Probado en navegador contra dev (`qa/release-1.252.0.md`). Vistas nuevas publicadas **sin OK visual de la maqueta**.
