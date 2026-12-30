@@ -1,14 +1,15 @@
 # HANDOFF — SGC
 
-## 30-dic-2026 — Ronda EO (PROMPT-182): web 1.252.0 — en dev (BD), sin commit ni deploy
+## 30-dic-2026 — Ronda EO (PROMPT-182): web 1.252.0 — ✅ EN PROD
 
-Rama `feature/eo-ronda-29122026` (worktree `../SGC-eo`). Migraciones `eo2`, `eo4`, `eo6`, `eo7`, `eo8`, `eo11` aplicadas y en el ledger de **dev**. Nada en prod. Edges **sin desplegar**: `reunion-procesar`, `reunion-preguntar`, `rrhh-drive-sugerencias`, `mcp`. QA: `qa/release-1.252.0.md`. Vistas nuevas **pendientes de OK visual** (maqueta).
+PRs #553, #554 (dev) y #555 (main). Migraciones `eo2`, `eo4`, `eo6`, `eo7`, `eo8`, `eo11` en dev y **prod**; edges `reunion-procesar`, `reunion-preguntar`, `rrhh-drive-sugerencias`, `mcp` desplegadas en ambos. Probado en navegador contra dev (`qa/release-1.252.0.md`). Vistas nuevas publicadas **sin OK visual de la maqueta**.
 
 - **Hecho:** EO1, EO2, EO4, EO6, EO7 (diarización APAGADA), EO8, EO9, EO10, EO11, EO-H1, EO-H2.
 - **EO3:** sin cambiar nada. `app_error_reports` no tiene columna de estado: los reportes `28ef573e…` y `52efe804…` se quedan; REU1 (1.251.5) era el tope por hora de Groq, no saldo.
 - **Reunión del 29 (`293ff0b3…`, solo lectura en prod):** las 4 fotos están en el bucket, la nota apunta solo a la última; 10 partes, `texto` vacío (es temporal desde REU1). Recuperar las 3: `scripts/data-fixes/2026-12-29-eo4-recuperar-fotos-reunion.sql` (tras `eo4` en prod, con OK).
 - **Físico de Xaviel:** OK visual; Groq Dev Tier; clave de AssemblyAI si quiere voces separadas; delegación de Drive (lectura) para las sugerencias; `minutas@constructorasd.com` para Calendar; revisar política y formularios (`docs/DATOS-Y-TERCEROS.md`).
-- **Sin probar:** nada en navegador ni teléfono por una persona; Drive real; HawkScan (no está instalado).
+- **Sin probar:** oficina 3D personal (cuentas de QA sin agente), teléfono, Drive real, impresión; nada lo ha probado una persona; HawkScan (no está instalado).
+- **Pendiente con OK:** recuperar las 3 fotos de la reunión del 29 (data-fix). Preexistente visto en la prueba: `requisicion_flujo_tiempos` responde 400.
 
 ### Contrato para csd-app (PROMPT-183)
 - **Fotos:** subir al bucket `reuniones` (`nota/<reunion>/…` o `<reunion>/…`) y llamar `reunion_nota_foto_agregar(p_reunion_id, p_path) → uuid` (idempotente por ruta; 22023 si la ruta es de otra reunión o si ya hay 10). `reunion_nota_foto_quitar(p_id)`. `reunion_detalle.notas[].fotos = [{id, path}]`. `reunion_nota_guardar` no cambia; su `foto_path` también entra en `fotos` (trigger).
