@@ -85,6 +85,12 @@ export class MiAgente implements OnInit {
     this.avisoLento.set(true);
   }
   ajustesAbiertos = signal(false);
+  /** EO1 — persona a abrir en «Mi equipo» (viene de la Oficina 3D). */
+  equipoAbrir = signal<string | null>(null);
+  verEnEquipo(usuarioId: string) {
+    this.equipoAbrir.set(usuarioId);
+    this.pestana.set('equipo');
+  }
 
   // Derivados
   agente = computed(() => this.panel()?.agente ?? null);

@@ -81,18 +81,7 @@
             </div>
 
             @if (puedeGrabar() && d.reunion.estado !== 'acta_aprobada' && d.reunion.estado !== 'cancelada') {
-              <div class="rf__ia-aviso">
-                <label><input type="checkbox" [checked]="avisoHecho()" (change)="avisoHecho.set(!avisoHecho())" /> {{ 'Avisé a los presentes que se graba' | t }}</label>
-                <p class="text-muted">{{ TEXTO_AVISO | t }}</p>
-              </div>
-              <input type="file" accept="audio/*,.m4a,.mp3,.wav,.webm" multiple (change)="alElegirAudios($event)" [attr.aria-label]="'Subir grabación' | t" />
-              <p class="text-muted">{{ 'mp3, m4a, wav o webm. Cada archivo hasta 24 MB (varios archivos se toman en orden).' | t }}</p>
-              @if (errorIA()) { <div class="save-error" role="alert">{{ errorIA() }}</div> }
-              <div class="rf__card-actions">
-                <button type="button" class="sgc-btn sgc-btn--primary" (click)="procesarAudios()" [disabled]="procesandoIA() || !audios().length">
-                  {{ (procesandoIA() ? 'Procesando… puede tardar unos minutos' : 'Subir y procesar') | t }}
-                </button>
-              </div>
+              <app-reunion-captura [reunionId]="id()" (cambiado)="cargar()" />
             }
 
             @for (g of grabaciones(); track g.id) {
@@ -106,11 +95,11 @@
 
             @if (actaIA(); as ia) {
               <div class="rf__ia-tabs" role="tablist">
-                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'resumen'" (click)="tabIA.set('resumen')">{{ 'Resumen' | t }}</button>
-                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'acuerdos'" (click)="tabIA.set('acuerdos')">{{ 'Acuerdos y sugerencias' | t }}</button>
-                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'detalle'" (click)="tabIA.set('detalle')">{{ 'Decisiones y riesgos' | t }}</button>
-                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'transcripcion'" (click)="tabIA.set('transcripcion')">{{ 'Transcripción' | t }}</button>
-                <button type="button" role="tab" class="filtro-chip" [class.active]="tabIA() === 'preguntar'" (click)="tabIA.set('preguntar')">{{ 'Pregúntale' | t }}</button>
+                <button type="button" role="tab" class="sgc-btn" [class.sgc-btn--primary]="tabIA() === 'resumen'" [class.sgc-btn--secondary]="tabIA() !== 'resumen'" [attr.aria-selected]="tabIA() === 'resumen'" (click)="tabIA.set('resumen')">{{ 'Resumen' | t }}</button>
+                <button type="button" role="tab" class="sgc-btn" [class.sgc-btn--primary]="tabIA() === 'acuerdos'" [class.sgc-btn--secondary]="tabIA() !== 'acuerdos'" [attr.aria-selected]="tabIA() === 'acuerdos'" (click)="tabIA.set('acuerdos')">{{ 'Acuerdos y sugerencias' | t }}</button>
+                <button type="button" role="tab" class="sgc-btn" [class.sgc-btn--primary]="tabIA() === 'detalle'" [class.sgc-btn--secondary]="tabIA() !== 'detalle'" [attr.aria-selected]="tabIA() === 'detalle'" (click)="tabIA.set('detalle')">{{ 'Decisiones y riesgos' | t }}</button>
+                <button type="button" role="tab" class="sgc-btn" [class.sgc-btn--primary]="tabIA() === 'transcripcion'" [class.sgc-btn--secondary]="tabIA() !== 'transcripcion'" [attr.aria-selected]="tabIA() === 'transcripcion'" (click)="tabIA.set('transcripcion')">{{ 'Transcripción' | t }}</button>
+                <button type="button" role="tab" class="sgc-btn" [class.sgc-btn--primary]="tabIA() === 'preguntar'" [class.sgc-btn--secondary]="tabIA() !== 'preguntar'" [attr.aria-selected]="tabIA() === 'preguntar'" (click)="tabIA.set('preguntar')">{{ 'Pregúntale' | t }}</button>
               </div>
 
               @switch (tabIA()) {
@@ -118,6 +107,22 @@
                   <p class="rf__resumen-texto">{{ ia.analisis?.resumen_corto }}</p>
                   @for (t of ia.analisis?.resumen_detallado ?? []; track t.tema) {
                     <h4>{{ t.tema }}</h4><p>{{ t.texto }}</p>
+                  }
+                  @if ((ia.analisis?.puntos_por_bloque ?? []).length) {
+                    <h4>{{ 'Todo lo que se habló, por bloques' | t }}</h4>
+                    @for (b of ia.analisis?.puntos_por_bloque ?? []; track $index) {
+                      <details>
+                        <summary>{{ mmss(b.desde_seg) }} – {{ mmss(b.hasta_seg) }}</summary>
+                        <ul class="rf__ia-lista">@for (p of b.puntos; track $index) { <li>{{ p }}</li> }</ul>
+                      </details>
+                    }
+                  }
+                  @if ((ia.analisis?.cifras_y_fechas ?? []).length) {
+                    <h4>{{ 'Cifras y fechas' | t }}</h4>
+                    <ul class="rf__ia-lista">@for (c of ia.analisis?.cifras_y_fechas ?? []; track $index) { <li><strong>{{ c.dato }}</strong> <span class="text-muted">{{ c.contexto }}</span></li> }</ul>
+                  }
+                  @if (ia.analisis?.menciones; as m) {
+                    <p class="text-muted">{{ 'Menciones' | t }}: {{ menciones(m) }}</p>
                   }
                   @if (ia.analisis?.obra_detectada) { <p class="text-muted">{{ 'Obra mencionada' | t }}: {{ ia.analisis?.obra_detectada }}</p> }
                   @if ((ia.analisis?.palabras_clave ?? []).length) { <p class="text-muted">{{ ia.analisis?.palabras_clave?.join(' · ') }}</p> }
@@ -163,11 +168,15 @@
                   </div>
                 }
                 @case ('transcripcion') {
-                  @for (seg of ia.transcripcion ?? []; track seg.segundo) {
-                    <div class="rf__ia-seg"><time>{{ mmss(seg.segundo) }}</time><p>{{ seg.texto }}</p></div>
+                  @for (seg of ia.transcripcion ?? []; track $index) {
+                    <div class="rf__ia-seg"><time>{{ mmss(seg.segundo) }}</time><p>@if (seg.hablante) { <strong>{{ nombreVoz(seg.hablante) }}:</strong> }{{ seg.texto }}</p></div>
                   }
                   <p class="text-muted">{{ 'La IA puede equivocarse con nombres y montos: revisa antes de aprobar.' | t }}</p>
                 }
+              }
+              @if (puedeProcesar()) {
+                <app-reunion-herramientas [reunionId]="id()" [acta]="ia" [grabaciones]="grabaciones()" [asignados]="hablantes()"
+                  [aprobada]="d.reunion.estado === 'acta_aprobada'" (cambiado)="cargar()" />
               }
               @if (ia.costo_estimado != null && esOrganizadorOAdmin()) {
                 <p class="text-muted">{{ 'Costo estimado de este procesamiento' | t }}: {{ 'US$ ' + ia.costo_estimado }}</p>
@@ -190,7 +199,14 @@
               @for (a of d.acuerdos; track a.id) {
                 <div class="rf__acuerdo-row">
                   <span class="rf__acuerdo-texto">{{ a.texto }}</span>
-                  <span class="rf__acuerdo-resp">{{ a.responsable_nombre || ('Sin responsable' | t) }}</span>
+                  <span class="rf__acuerdo-resp">
+                    {{ a.responsable_nombre || a.responsable_sugerido || ('Sin responsable' | t) }}
+                    @if (a.responsable_estado === 'lo_dijo') { <app-badge variant="success">{{ 'lo dijo él' | t }}</app-badge> }
+                    @if (a.responsable_estado === 'por_confirmar') { <app-badge variant="warning">{{ 'por confirmar' | t }}</app-badge> }
+                    @if (!a.tarea_id && !a.responsable_id && puedeProcesar()) {
+                      <app-user-picker [value]="null" [allowOtro]="false" [placeholder]="'Confirmar responsable' | t" (selected)="asignarResponsable(a.id, $event.usuario_id)" />
+                    }
+                  </span>
                   <span class="rf__acuerdo-fecha">{{ a.fecha || '—' }}</span>
                   @if (a.tarea_id) {
                     <span class="rf__acuerdo-estado rf__acuerdo-estado--ok">✓ {{ 'Tarea creada' | t }}</span>
@@ -212,26 +228,29 @@
         <section class="rf__card">
           <span class="rf__card-title">{{ 'Notas de los asistentes' | t }} ({{ d.notas.length }})</span>
           @for (n of d.notas; track n.id) {
-            @if (!n.es_mia) {
-              <div class="rf__nota">
-                <b>{{ n.usuario_nombre }}</b>
-                <span>{{ n.texto }}</span>
-                @if (n.foto_path && fotosNotas()[n.foto_path]) {
-                  <a [href]="fotosNotas()[n.foto_path]" target="_blank" rel="noopener" class="rf__nota-foto">
-                    <img [src]="fotosNotas()[n.foto_path]" alt="{{ 'Foto de pizarra' | t }}" />
-                  </a>
+            <div class="rf__nota">
+              <b>{{ n.es_mia ? ('Tus fotos' | t) : n.usuario_nombre }}</b>
+              @if (!n.es_mia) { <span>{{ n.texto }}</span> }
+              <div class="rf__card-actions rf__fotos">
+                @for (f of n.fotos ?? []; track f.id) {
+                  @if (fotosNotas()[f.path]) {
+                    <span class="rf__nota-foto">
+                      <a [href]="fotosNotas()[f.path]" target="_blank" rel="noopener"><img [src]="fotosNotas()[f.path]" alt="{{ 'Foto de pizarra' | t }}" /></a>
+                      @if (n.es_mia) { <button type="button" class="sgc-btn sgc-btn--ghost" (click)="quitarFoto(f)">{{ 'Quitar' | t }}</button> }
+                    </span>
+                  }
                 }
               </div>
-            }
+            </div>
           }
           <label class="sgc-field">
             <span class="sgc-field__label">{{ 'Tu nota' | t }}</span>
             <textarea class="sgc-input" rows="2" [ngModel]="notaPropia()" (ngModelChange)="notaPropia.set($event)" placeholder="{{ 'Lo que tú anotaste…' | t }}"></textarea>
           </label>
-          <label class="sgc-field">
-            <span class="sgc-field__label">{{ 'Foto de pizarra (opcional)' | t }}</span>
-            <input type="file" accept="image/*" (change)="onFotoPropiaElegida($event)" />
-          </label>
+          <input #fotos type="file" accept="image/*" multiple hidden (change)="agregarFotos(fotos)" />
+          <div class="rf__card-actions">
+            <button type="button" class="sgc-btn sgc-btn--secondary" (click)="fotos.click()" [disabled]="guardandoNota()">{{ '+ Agregar fotos' | t }}</button>
+          </div>
           <div class="rf__card-actions">
             <button type="button" class="sgc-btn sgc-btn--secondary" (click)="guardarNota()" [disabled]="guardandoNota()">
               {{ (guardandoNota() ? 'Guardando…' : 'Guardar nota') | t }}

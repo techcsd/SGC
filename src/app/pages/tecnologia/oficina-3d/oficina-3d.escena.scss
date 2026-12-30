@@ -1,0 +1,92 @@
+// EO1 — estilos de lo que oficina-3d.escena.ts crea fuera de plantilla (canvas y etiquetas CSS2D). Lo cargan las DOS oficinas
+// (Tecnología y Mi agente), ambas con ViewEncapsulation.None.
+
+.of3d__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+.of3d__etiquetas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+// Etiquetas flotantes (CSS2DRenderer)
+.of3d__tag {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 4px 9px 5px;
+  border: 1px solid var(--sgc-border);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--sgc-surface) 88%, transparent);
+  color: var(--sgc-text);
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: transform var(--motion-fast, 150ms) var(--ease-out, ease), border-color var(--motion-fast, 150ms) var(--ease-out, ease);
+  z-index: 1;
+
+  b {
+    padding-left: 10px;
+    font-size: 12px;
+  }
+
+  &--hot {
+    z-index: 9;
+    border-color: var(--sgc-primary);
+    transform: scale(1.08);
+
+    .of3d__tag-sub {
+      display: block;
+    }
+  }
+
+  &--roja {
+    border-color: var(--sgc-danger);
+    color: var(--sgc-danger);
+  }
+}
+
+.of3d__tag-dot {
+  position: absolute;
+  left: 7px;
+  top: 8px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 8px currentColor;
+}
+
+.of3d__tag-sub {
+  display: none;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--sgc-text-muted);
+  font-size: 10.5px;
+
+  &--vis {
+    display: block;
+    color: inherit;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .of3d__tag {
+    transition: none;
+  }
+}
+
+html.motion-reduced {
+  .of3d__tag {
+    transition: none;
+  }
+}

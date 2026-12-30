@@ -1,5 +1,42 @@
 {
   "web": {
+    "1.252.0": {
+      "titulo": "Reuniones grabadas desde la web, ingreso de empleados y recordatorios en la oficina",
+      "cambios": [
+        {
+          "t": "nuevo",
+          "d": "Reuniones: «Grabar aquí» desde la computadora, con pausa; si se va la señal, el audio se guarda y se sube después."
+        },
+        {
+          "t": "nuevo",
+          "d": "Reuniones: «¿Quién es quién?» y «Volver a procesar» el acta; la versión anterior queda guardada."
+        },
+        {
+          "t": "nuevo",
+          "d": "RRHH › Ingreso: lista de todo lo que necesita un empleado nuevo, imprimible, con carpetas de Drive sugeridas."
+        },
+        {
+          "t": "nuevo",
+          "d": "Mi agente › Oficina 3D: recordar, escribir o insistir a una persona sin salir de la oficina."
+        },
+        {
+          "t": "mejora",
+          "d": "El acta es más detallada (por bloques, cifras y fechas), escribe mejor los nombres y solo asigna un acuerdo cuando alguien lo dijo."
+        },
+        {
+          "t": "arreglo",
+          "d": "Reuniones: ahora se ven tus propias fotos y puedes subir varias; pestañas y botones con el estilo del sistema."
+        },
+        {
+          "t": "arreglo",
+          "d": "Los nombres de la oficina 3D ya no salen en el suelo."
+        },
+        {
+          "t": "arreglo",
+          "d": "Una nota de desarrollo abierta desde un aviso ya no se abre en el editor general."
+        }
+      ]
+    },
     "1.251.5": {
       "titulo": "Reuniones: aviso claro cuando Google Calendar no está conectado",
       "cambios": [

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { AgenteEquipoDetalle, AgenteEquipoEntrega, AgenteEquipoFila } from '../../../../shared/models/agente-personal.model';
 import { AgentePersonalService } from '../../../../shared/services/agente-personal.service';
@@ -30,6 +30,16 @@ export class AgenteEquipoTabla {
   private router = inject(Router);
 
   filas = input.required<AgenteEquipoFila[]>();
+  /** EO1 — abrir directamente a esta persona (desde la Oficina 3D). */
+  abrirUsuario = input<string | null>(null);
+  abrirConsumido = output<void>();
+
+  constructor() {
+    effect(() => {
+      const fila = this.filas().find((f) => f.usuario_id === this.abrirUsuario());
+      if (fila) untracked(() => { void this.abrir(fila); this.abrirConsumido.emit(); });
+    });
+  }
 
   abierta = signal<AgenteEquipoFila | null>(null);
   detalle = signal<AgenteEquipoDetalle | null>(null);

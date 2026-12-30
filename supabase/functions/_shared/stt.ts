@@ -27,12 +27,14 @@ export function resolverSttConfig(): SttConfig | null {
   return { provider: providerKey, apiKey, model };
 }
 
-export async function transcribirAudio(blob: Blob, ext: string, cfg: SttConfig): Promise<string> {
+// EO8 — `prompt`: vocabulario (nombres propios) que el dictado debe escribir bien.
+export async function transcribirAudio(blob: Blob, ext: string, cfg: SttConfig, prompt?: string): Promise<string> {
   const provider = STT_PROVIDERS[cfg.provider] ?? STT_PROVIDERS.openai;
   const form = new FormData();
   form.append("file", blob, `audio.${ext}`);
   form.append("model", cfg.model);
   form.append("language", "es");
+  if (prompt) form.append("prompt", prompt);
   const res = await fetch(provider.url, {
     method: "POST",
     headers: { Authorization: `Bearer ${cfg.apiKey}` },

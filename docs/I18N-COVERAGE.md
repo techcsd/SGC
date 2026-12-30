@@ -3,15 +3,15 @@
 > Generado por `scripts/i18n-coverage.mjs`. La unidad es la **pantalla**. El selector
 > ofrece `en` cuando el alcance ≥95 % y `ht` cuando ≥90 % (si no: *beta*/*próximamente*).
 
-**Alcance `en`: 100%** (11766/11772 literales de 218 pantallas en alcance). **`ht`: 100%**.
+**Alcance `en`: 100%** (11858/11864 literales de 219 pantallas en alcance). **`ht`: 100%**.
 
 | Pantalla | Alcance | Total | con t() | sin t() | % |
 |---|:---:|---:|---:|---:|---:|
 | inventario/revision-odoo | scope | 19 | 18 | 1 | 95% |
 | inventario/pendientes-cierre | scope | 30 | 29 | 1 | 97% |
-| mi-agente | scope | 64 | 63 | 1 | 98% |
 | tecnologia/odoo-conciliacion | scope | 59 | 58 | 1 | 98% |
 | alquiler | scope | 168 | 166 | 2 | 99% |
+| mi-agente | scope | 75 | 74 | 1 | 99% |
 | admin/adopcion | scope | 14 | 14 | 0 | 100% |
 | admin/agentes-rol | scope | 39 | 39 | 0 | 100% |
 | admin/almacenes-duplicados | enforce | 15 | 15 | 0 | 100% |
@@ -176,7 +176,7 @@
 | proyectos/kpi | enforce | 27 | 27 | 0 | 100% |
 | proyectos/lista | enforce | 164 | 164 | 0 | 100% |
 | proyectos/personal | enforce | 444 | 444 | 0 | 100% |
-| reuniones/reunion-ficha | enforce | 78 | 78 | 0 | 100% |
+| reuniones/reunion-ficha | enforce | 116 | 116 | 0 | 100% |
 | reuniones/reuniones-lista | enforce | 56 | 56 | 0 | 100% |
 | rrhh/activos | enforce | 41 | 41 | 0 | 100% |
 | rrhh/aseguramiento | scope | 51 | 51 | 0 | 100% |
@@ -186,8 +186,9 @@
 | rrhh/capacitacion | enforce | 31 | 31 | 0 | 100% |
 | rrhh/contratos | enforce | 32 | 32 | 0 | 100% |
 | rrhh/dotacion | enforce | 87 | 87 | 0 | 100% |
-| rrhh/empleados | enforce | 135 | 135 | 0 | 100% |
+| rrhh/empleados | enforce | 137 | 137 | 0 | 100% |
 | rrhh/evaluaciones | enforce | 21 | 21 | 0 | 100% |
+| rrhh/ingreso | scope | 41 | 41 | 0 | 100% |
 | rrhh/nomina | enforce | 34 | 34 | 0 | 100% |
 | rrhh/onboarding | enforce | 40 | 40 | 0 | 100% |
 | rrhh/organigrama | enforce | 7 | 7 | 0 | 100% |
@@ -228,7 +229,7 @@
 
 ## Literales en `.ts` sin `t()` (DP-07c — toasts/confirm/alert/placeholder/label/titulo/mensaje)
 
-**2 literal(es) sin t()** en 2 archivo(s) (de 158 archivo(s) .ts con algo detectado).
+**2 literal(es) sin t()** en 2 archivo(s) (de 162 archivo(s) .ts con algo detectado).
 
 | Archivo | sin t() | ejemplos |
 |---|---:|---|

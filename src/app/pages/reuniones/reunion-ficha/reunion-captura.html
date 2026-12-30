@@ -1,0 +1,50 @@
+<!-- Pendiente de OK visual (maqueta «Reunión web») -->
+<div class="rf__ia-aviso">
+  <label><input type="checkbox" [checked]="avisoHecho()" (change)="avisoHecho.set(!avisoHecho())" /> {{ 'Avisé a los presentes que se graba' | t }}</label>
+  <p class="text-muted">{{ TEXTO_AVISO | t }}</p>
+</div>
+
+<div class="rf__card-actions">
+  @if (grabando()) {
+    <span role="status" aria-live="polite">
+      <strong>{{ (grabadora.estado() === 'pausado' ? 'En pausa' : grabadora.estado() === 'subiendo' ? 'Subiendo y procesando…' : 'Grabando') | t }}</strong>
+      · {{ mmss(grabadora.segundos()) }}
+    </span>
+    <meter [value]="grabadora.nivel()" min="0" max="1" [attr.aria-label]="'Nivel del micrófono' | t"></meter>
+    @if (grabadora.estado() === 'grabando') {
+      <button type="button" class="sgc-btn sgc-btn--secondary" (click)="grabadora.pausar()">{{ 'Pausar' | t }}</button>
+    }
+    @if (grabadora.estado() === 'pausado') {
+      <button type="button" class="sgc-btn sgc-btn--secondary" (click)="grabadora.continuar()">{{ 'Continuar' | t }}</button>
+    }
+    @if (grabadora.estado() !== 'subiendo') {
+      <button type="button" class="sgc-btn sgc-btn--primary" (click)="terminar()">{{ 'Terminar y armar el acta' | t }}</button>
+    }
+  } @else if (ocupadaEnOtra()) {
+    <p class="text-muted">{{ 'Hay una grabación en curso en otra reunión.' | t }}</p>
+  } @else {
+    @if (hayPendiente()) {
+      <span class="text-muted">{{ 'Quedó audio guardado en este navegador sin subir.' | t }}</span>
+      <button type="button" class="sgc-btn sgc-btn--secondary" (click)="reintentar()">{{ 'Subir lo pendiente' | t }}</button>
+    } @else {
+      <button type="button" class="sgc-btn sgc-btn--primary" (click)="grabar()" [disabled]="!avisoHecho()">{{ 'Grabar aquí' | t }}</button>
+    }
+  }
+</div>
+
+<div class="sgc-field" (dragover)="$event.preventDefault()" (drop)="soltar($event)">
+  <span class="sgc-field__label">{{ 'O arrastra aquí un audio' | t }}</span>
+  <input #archivo type="file" accept="audio/*,.m4a,.mp3,.wav,.webm" multiple hidden (change)="elegir(archivo.files)" />
+  <button type="button" class="sgc-btn sgc-btn--secondary" (click)="archivo.click()">{{ 'Elegir archivo' | t }}</button>
+  @for (f of audios(); track f.name) { <span class="text-muted">{{ f.name }}</span> }
+  <span class="text-muted">{{ 'mp3, m4a, wav o webm. Cada archivo hasta 24 MB (varios archivos se toman en orden).' | t }}</span>
+</div>
+@if (error()) { <div class="save-error" role="alert">{{ error() }}</div> }
+@if (audios().length) {
+  <div class="rf__card-actions">
+    <button type="button" class="sgc-btn sgc-btn--primary" (click)="procesar()" [disabled]="procesando()">
+      {{ (procesando() ? 'Procesando… puede tardar unos minutos' : 'Subir y procesar') | t }}
+    </button>
+  </div>
+}
+@if (grabadora.sinGuardar()) { <div class="save-error" role="alert">{{ 'El navegador no pudo guardar parte del audio (¿sin espacio?). Termina la grabación cuanto antes.' | t }}</div> }

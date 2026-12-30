@@ -28,3 +28,20 @@ describe('armarOficinaPersonal (EM2)', () => {
     expect(armarOficinaPersonal(panel({ solicitudes }), 'u1', 'X').defs).toHaveLength(9);
   });
 });
+
+describe('armarOficinaPersonal — detalle para el panel (EO1)', () => {
+  it('marca yo / equipo / pregunta con su usuarioId', () => {
+    const o = armarOficinaPersonal(panel({
+      solicitudes: [{ id: 's', de_usuario: 'u1', de_nombre: 'Yo', para_usuario: 'u2', para_nombre: 'Raykler', pregunta: '?', estado: 'abierta', respuesta: null, respondida_por: null, intentos: 0, created_at: '' }],
+    }), 'u1', 'Xaviel', [{ usuario_id: 'u3', nombre: 'Manuel', roles: '', entregadas_semana: 0, pendientes: 0, atrasadas: 3, preguntas_sin_respuesta: 0 }]);
+    expect(o.detalle['yo']).toMatchObject({ tipo: 'yo', usuarioId: 'u1' });
+    expect(o.detalle['u_u3']).toMatchObject({ tipo: 'equipo', usuarioId: 'u3', atrasadas: 3 });
+    expect(o.detalle['u_u2']).toMatchObject({ tipo: 'pregunta', usuarioId: 'u2', enCurso: true });
+  });
+  it('quien es de tu equipo es «equipo» aunque no tenga atrasadas', () => {
+    const o = armarOficinaPersonal(panel({
+      solicitudes: [{ id: 's', de_usuario: 'u1', de_nombre: 'Yo', para_usuario: 'u3', para_nombre: 'Manuel', pregunta: '?', estado: 'abierta', respuesta: null, respondida_por: null, intentos: 0, created_at: '' }],
+    }), 'u1', 'Xaviel', [{ usuario_id: 'u3', nombre: 'Manuel', roles: '', entregadas_semana: 0, pendientes: 0, atrasadas: 0, preguntas_sin_respuesta: 0 }]);
+    expect(o.detalle['u_u3'].tipo).toBe('equipo');
+  });
+});

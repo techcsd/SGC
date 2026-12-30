@@ -12,6 +12,13 @@ export const rrhhRoutes: Routes = [
     title: 'Empleados — RRHH',
   },
   {
+    // EO2 — «Ingresos en curso» (checklist de nuevo empleado).
+    path: 'ingresos',
+    canActivate: [submoduloGuard('rrhh.ingreso')],
+    loadComponent: () => import('./ingreso/ingresos').then((m) => m.RrhhIngresos),
+    title: 'Ingresos en curso — RRHH',
+  },
+  {
     path: 'asistencia',
     canActivate: [submoduloGuard('rrhh.asistencia')],
     loadComponent: () => import('./asistencia/asistencia').then((m) => m.Asistencia),

@@ -27,18 +27,6 @@
       ]
     },
     {
-      "pantalla": "mi-agente",
-      "total": 64,
-      "cubiertos": 63,
-      "sin": 1,
-      "pct": 98,
-      "enScope": true,
-      "enforce": false,
-      "faltantes": [
-        "Tu agente"
-      ]
-    },
-    {
       "pantalla": "tecnologia/odoo-conciliacion",
       "total": 59,
       "cubiertos": 58,
@@ -61,6 +49,18 @@
       "faltantes": [
         ": RD$",
         ": gal@if (k.galones_por_hora) { · gal/h }"
+      ]
+    },
+    {
+      "pantalla": "mi-agente",
+      "total": 75,
+      "cubiertos": 74,
+      "sin": 1,
+      "pct": 99,
+      "enScope": true,
+      "enforce": false,
+      "faltantes": [
+        "Tu agente"
       ]
     },
     {
@@ -1705,8 +1705,8 @@
     },
     {
       "pantalla": "reuniones/reunion-ficha",
-      "total": 78,
-      "cubiertos": 78,
+      "total": 116,
+      "cubiertos": 116,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1805,8 +1805,8 @@
     },
     {
       "pantalla": "rrhh/empleados",
-      "total": 135,
-      "cubiertos": 135,
+      "total": 137,
+      "cubiertos": 137,
       "sin": 0,
       "pct": 100,
       "enScope": true,
@@ -1821,6 +1821,16 @@
       "pct": 100,
       "enScope": true,
       "enforce": true,
+      "faltantes": []
+    },
+    {
+      "pantalla": "rrhh/ingreso",
+      "total": 41,
+      "cubiertos": 41,
+      "sin": 0,
+      "pct": 100,
+      "enScope": true,
+      "enforce": false,
       "faltantes": []
     },
     {

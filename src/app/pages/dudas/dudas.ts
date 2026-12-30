@@ -1,5 +1,5 @@
 import { Component, ChangeDetectionStrategy, inject, signal, computed } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserService } from '../../core/services/user.service';
 import { SupabaseService } from '../../core/services/supabase.service';
 import { SignedUrlCache } from '../../../shared/services/signed-url-cache.service';
@@ -26,6 +26,7 @@ export interface GuiaVideoUrls { video: string; poster: string | null; vtt: stri
 })
 export class Dudas {
   private userService = inject(UserService);
+  private route = inject(ActivatedRoute);
   private supabase = inject(SupabaseService);
   private signedUrls = inject(SignedUrlCache);
   private bienvenida = inject(BienvenidaService);
@@ -73,7 +74,14 @@ export class Dudas {
       await this.cargarVideos(guias);
     } finally {
       this.loading.set(false);
+      this.irAGuia();
     }
+  }
+
+  /** EO2 — `/dudas?guia=<slug>` baja hasta esa guía (enlaces desde el checklist de ingreso). */
+  private irAGuia(): void {
+    const guia = this.route.snapshot.queryParamMap.get('guia');
+    if (guia) setTimeout(() => document.getElementById('guia-' + guia)?.scrollIntoView({ block: 'center' }));
   }
 
   /** CK5 — resuelve las URLs firmadas de los videos (bucket privado). */

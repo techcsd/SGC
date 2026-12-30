@@ -169,6 +169,8 @@ export const SUBMODULOS: Record<string, SubmoduloInfo[]> = {
     // estándar nivel_submodulo. "enforced" sigue aplicando al menú/ruta.
     { key: 'rrhh.contratos', label: 'Contratos y documentos', enforced: true,
       descripcion: 'Contratos de trabajo y documentos del empleado, con vencimientos (sensible: solo RRHH/Gerencia).' },
+    { key: 'rrhh.ingreso', label: 'Ingreso de empleados', enforced: true,
+      descripcion: 'Checklist de nuevo empleado: qué entregó, sus cuentas y equipo, y los ingresos en curso.' },
     { key: 'rrhh.onboarding', label: 'Reclutamiento (onboarding)', enforced: true,
       descripcion: 'Vacantes, candidatos y el pipeline de ingreso/salida de personal.' },
     { key: 'rrhh.nomina', label: 'Nómina y pagos', enforced: true,

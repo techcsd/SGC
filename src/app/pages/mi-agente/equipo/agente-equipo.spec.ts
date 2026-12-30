@@ -38,4 +38,26 @@ describe('AgenteEquipoTabla', () => {
     await fx.componentInstance.recordar(fx.componentInstance.detalle()!);
     expect(service.recordarEquipo).toHaveBeenCalledTimes(1);
   });
+
+  it('EO1 — abre sola a la persona pedida desde la Oficina 3D y avisa que ya la consumió', async () => {
+    const service = { equipoDetalle: vi.fn(async () => null), recordarEquipo: vi.fn() };
+    TestBed.configureTestingModule({
+      imports: [AgenteEquipoTabla],
+      providers: [
+        provideRouter([]),
+        { provide: AgentePersonalService, useValue: service },
+        { provide: ToastService, useValue: { success: vi.fn(), error: vi.fn() } },
+      ],
+    });
+    const fx = TestBed.createComponent(AgenteEquipoTabla);
+    const consumido = vi.fn();
+    fx.componentInstance.abrirConsumido.subscribe(consumido);
+    fx.componentRef.setInput('filas', [{ usuario_id: 'u1', nombre: 'Manolo', roles: 'Chofer', entregadas_semana: 0, pendientes: 1, atrasadas: 1, preguntas_sin_respuesta: 0 }]);
+    fx.componentRef.setInput('abrirUsuario', 'u1');
+    fx.detectChanges();
+    await fx.whenStable();
+    expect(service.equipoDetalle).toHaveBeenCalledWith('u1');
+    expect(fx.componentInstance.abierta()?.usuario_id).toBe('u1');
+    expect(consumido).toHaveBeenCalledTimes(1);
+  });
 });
