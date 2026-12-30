@@ -9,7 +9,7 @@ PRs #553, #554 (dev) y #555 (main). Migraciones `eo2`, `eo4`, `eo6`, `eo7`, `eo8
 - **Reunión del 29 (`293ff0b3…`, solo lectura en prod):** las 4 fotos están en el bucket, la nota apunta solo a la última; 10 partes, `texto` vacío (es temporal desde REU1). Recuperar las 3: `scripts/data-fixes/2026-12-29-eo4-recuperar-fotos-reunion.sql` (tras `eo4` en prod, con OK).
 - **Físico de Xaviel:** OK visual; Groq Dev Tier; clave de AssemblyAI si quiere voces separadas; delegación de Drive (lectura) para las sugerencias; `minutas@constructorasd.com` para Calendar; revisar política y formularios (`docs/DATOS-Y-TERCEROS.md`).
 - **Sin probar:** oficina 3D personal (cuentas de QA sin agente), teléfono, Drive real, impresión; nada lo ha probado una persona; HawkScan (no está instalado).
-- **Pendiente con OK:** recuperar las 3 fotos de la reunión del 29 (data-fix). Preexistente visto en la prueba: `requisicion_flujo_tiempos` responde 400.
+- **Fotos de la reunión del 29:** recuperadas en prod (30-dic, con OK); las 4 se ven en la ficha. **App:** 2.88.0 (CSD App y CSD Chat) publicada en prod por la sesión de csd-app, sin prueba en teléfono real. Preexistente visto en la prueba: `requisicion_flujo_tiempos` responde 400.
 
 ### Contrato para csd-app (PROMPT-183)
 - **Fotos:** subir al bucket `reuniones` (`nota/<reunion>/…` o `<reunion>/…`) y llamar `reunion_nota_foto_agregar(p_reunion_id, p_path) → uuid` (idempotente por ruta; 22023 si la ruta es de otra reunión o si ya hay 10). `reunion_nota_foto_quitar(p_id)`. `reunion_detalle.notas[].fotos = [{id, path}]`. `reunion_nota_guardar` no cambia; su `foto_path` también entra en `fotos` (trigger).
