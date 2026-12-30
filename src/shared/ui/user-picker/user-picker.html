@@ -2,7 +2,7 @@
 <div class="user-picker">
   @if (otroMode()) {
     <div class="user-picker__otro">
-      <input type="text" [value]="otroNombre()" (input)="otroNombre.set($any($event.target).value)"
+      <input type="text" class="sgc-input" [value]="otroNombre()" (input)="otroNombre.set($any($event.target).value)"
         (blur)="confirmarOtro()" (keydown.enter)="confirmarOtro()"
         placeholder="Nombre del responsable (externo)" maxlength="150" [disabled]="disabled()" />
       <button type="button" class="user-picker__link" (click)="otroMode.set(false)">Elegir de la lista</button>
@@ -22,7 +22,7 @@
       }
     </div>
   } @else {
-    <input type="text" [value]="query()" (input)="query.set($any($event.target).value); abrir()"
+    <input type="text" class="sgc-input" [value]="query()" (input)="query.set($any($event.target).value); abrir()"
       (focus)="abrir()" [placeholder]="placeholder()" [disabled]="disabled()" autocomplete="off" />
     @if (open()) {
       <ul class="user-picker__list" role="listbox">

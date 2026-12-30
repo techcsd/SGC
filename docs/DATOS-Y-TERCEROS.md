@@ -27,6 +27,26 @@ Dato nuevo: la persona puede **enviar un reporte de Soporte grabando su voz** (w
 - **Tope de costo:** `REPORTE_VOZ_TOPE_DIA_USD` (default 2 USD/día) sobre `uso_ia` (`funcion='reporte_desde_voz'`).
 - **Acción para Xaviel:** revisar la Política de Privacidad (§ audio de reportes + retención de 90 días) y los formularios de «Seguridad de datos» (Google Play) / «Privacidad de la app» (App Store) antes de la próxima publicación de la app móvil.
 
+## 🔴 Ronda EO (29-dic-2026) — ingreso de empleados y metadatos de Google Drive: la política y los formularios de tienda deben REVISARSE
+
+| Dato nuevo | Dónde vive | Para qué | Tercero que lo procesa | Retención |
+|---|---|---|---|---|
+| **Checklist de ingreso** del empleado (qué entregó, cuentas y equipo, herramientas vistas, quién marcó y cuándo) | `rrhh_ingresos`, `rrhh_ingreso_items` | dar seguimiento al alta; lo ve RRHH y el propio empleado | — | mientras exista el empleado |
+| **Documentos nuevos del empleado:** foto 2×2 y certificado de no antecedentes penales (dato sensible) | `empleado_documentos`, bucket privado `sgc-rrhh` | expediente de ingreso | Supabase (ya listado) | con el expediente |
+| **Metadatos de carpetas de Google Drive** (id y nombre) de compañeros del mismo rol | **no se guardan**; solo los nombres que RRHH elige quedan en la tarea a Tecnología | sugerir a qué carpetas dar acceso al empleado nuevo | **Google Drive API** (cuenta de servicio con delegación de dominio, **solo lectura**; no lee contenido ni comparte nada) | — |
+
+**Acción:** revisar la Política de Privacidad (certificado de antecedentes, lectura de nombres de carpetas de Drive) antes de activar la función en producción.
+
+## 🔴 Ronda EO (29-dic-2026) — reuniones: grabación web, glosario y voces: la política y los formularios de tienda deben REVISARSE
+
+| Dato / cambio | Dónde vive | Tercero que lo procesa |
+|---|---|---|
+| **Audio de reunión grabado desde la web** («Grabar aquí»), mismos plazos que el de la app (90 días) | bucket `reuniones-audio`; mientras sube, en el navegador (IndexedDB) | Groq (transcripción), Anthropic (acta) |
+| **Vocabulario para el dictado:** nombres de participantes y usuarios activos, obras y glosario (`reunion_glosario`) viajan ahora como `prompt` | no se guarda aparte | **Groq** (dato nuevo que recibe: nombres) |
+| **Quién es quién** en una reunión (etiqueta de voz → persona) | `reunion_hablantes` | — |
+| **Separar voces** — adaptador APAGADO; solo se activa con `STT_DIARIZE_PROVIDER=assemblyai` + `ASSEMBLYAI_API_KEY` | — | **AssemblyAI** (`api.assemblyai.com`), tercero NUEVO: recibiría el audio. No activar sin actualizar política y formularios |
+| **Versiones anteriores del acta** | `reunion_actas_versiones` | — |
+
 ## 🔴 Ronda EK (18-dic-2026) — agentes personales, calendario de Google y CSD Chat: la política y los formularios de tienda deben REVISARSE
 
 | Dato nuevo | Dónde vive | Para qué | Tercero que lo procesa | Retención |

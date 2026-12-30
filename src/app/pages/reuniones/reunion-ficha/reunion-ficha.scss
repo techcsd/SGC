@@ -106,3 +106,7 @@
 .rf__chat-msg--yo { align-self: flex-end; border-color: var(--Hub); }
 .rf__chat-form { display: flex; gap: 8px; }
 .rf__chat-form input { flex: 1; }
+
+//EO10 texto con saltos de línea (resumen de versiones anteriores)
+.rf__texto-largo { white-space: pre-line; }
+.rf__fotos { justify-content: flex-start; flex-wrap: wrap; gap: 8px; }

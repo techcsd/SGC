@@ -1,5 +1,27 @@
 # HANDOFF — SGC
 
+## 30-dic-2026 — Ronda EO (PROMPT-182): web 1.252.0 — en dev (BD), sin commit ni deploy
+
+Rama `feature/eo-ronda-29122026` (worktree `../SGC-eo`). Migraciones `eo2`, `eo4`, `eo6`, `eo7`, `eo8`, `eo11` aplicadas y en el ledger de **dev**. Nada en prod. Edges **sin desplegar**: `reunion-procesar`, `reunion-preguntar`, `rrhh-drive-sugerencias`, `mcp`. QA: `qa/release-1.252.0.md`. Vistas nuevas **pendientes de OK visual** (maqueta).
+
+- **Hecho:** EO1, EO2, EO4, EO6, EO7 (diarización APAGADA), EO8, EO9, EO10, EO11, EO-H1, EO-H2.
+- **EO3:** sin cambiar nada. `app_error_reports` no tiene columna de estado: los reportes `28ef573e…` y `52efe804…` se quedan; REU1 (1.251.5) era el tope por hora de Groq, no saldo.
+- **Reunión del 29 (`293ff0b3…`, solo lectura en prod):** las 4 fotos están en el bucket, la nota apunta solo a la última; 10 partes, `texto` vacío (es temporal desde REU1). Recuperar las 3: `scripts/data-fixes/2026-12-29-eo4-recuperar-fotos-reunion.sql` (tras `eo4` en prod, con OK).
+- **Físico de Xaviel:** OK visual; Groq Dev Tier; clave de AssemblyAI si quiere voces separadas; delegación de Drive (lectura) para las sugerencias; `minutas@constructorasd.com` para Calendar; revisar política y formularios (`docs/DATOS-Y-TERCEROS.md`).
+- **Sin probar:** nada en navegador ni teléfono por una persona; Drive real; HawkScan (no está instalado).
+
+### Contrato para csd-app (PROMPT-183)
+- **Fotos:** subir al bucket `reuniones` (`nota/<reunion>/…` o `<reunion>/…`) y llamar `reunion_nota_foto_agregar(p_reunion_id, p_path) → uuid` (idempotente por ruta; 22023 si la ruta es de otra reunión o si ya hay 10). `reunion_nota_foto_quitar(p_id)`. `reunion_detalle.notas[].fotos = [{id, path}]`. `reunion_nota_guardar` no cambia; su `foto_path` también entra en `fotos` (trigger).
+- **Acuerdos:** `reunion_detalle.acuerdos[]` gana `responsable_sugerido`, `responsable_estado` (`lo_dijo` | `por_confirmar` | null).
+- **Hablantes:** tabla `reunion_hablantes (reunion_id, etiqueta, usuario_id)`; `reunion_hablantes_guardar(p_reunion_id, p_asignaciones jsonb [{etiqueta, usuario_id}]) → int` (reemplaza todo y marca `asistio`). `transcripcion[]` puede traer `hablante`.
+- **Responsable de un acuerdo sin tarea:** `reunion_acuerdo_responsable(p_acuerdo_id, p_usuario_id)`. `reunion_puede_procesar` = organizador, admin o autor de la primera grabación con audio. Una segunda grabación de la misma reunión se suma al acta (`transcripcion[].grabacion`).
+- **Reprocesar:** `POST reunion-procesar {reunion_id, modo:'reanalizar'|'retranscribir', terminos_extra?: string[], confirmar_aprobada?: boolean}` → `{ok, acuerdos, costo_estimado}` | `{ok, en_espera, mensaje}` | `{ok, ya_en_proceso}` | error `{error, codigo}` (`acta_aprobada`, `sin_transcripcion`, `sin_audio`). Permiso: `reunion_puede_procesar(p_reunion_id)`. `{grabacion_id}` sigue igual.
+- **Análisis (aditivo):** `analisis.puntos_por_bloque[{desde_seg,hasta_seg,puntos[]}]`, `cifras_y_fechas[{dato,contexto}]`, `menciones{personas,obras,proveedores,sistemas}`. Versiones: `reunion_actas_versiones` (select).
+- **Grabación:** `p_origen` acepta `web_vivo`.
+- **Ingreso:** `rrhh_ingreso_detalle(p_empleado uuid default null)` (null = yo) → `{existe, ingreso, empleado, puede_operar, es_propio, total, completados, items[]}`; `rrhh_ingreso_marcar(p_item, p_estado, p_documento_id, p_nota)`. El empleado solo marca `completado|pendiente` del bloque 4. Los títulos vienen en español y son las claves i18n.
+
+---
+
 ## 29-dic-2026 — REU1: reuniones de más de 30 min no se transcribían — EN PROD
 
 - **Síntoma:** «El servicio de transcripción no tiene saldo» con una reunión de 49 min (prod). **Causa real:** Groq admite 1.800 s de audio por hora (429 de tope, no de saldo); la edge descartaba lo ya transcrito y cada reintento empezaba de cero.

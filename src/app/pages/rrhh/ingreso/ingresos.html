@@ -1,0 +1,61 @@
+<!-- EO2 — pendiente de OK visual: armado solo con clases globales existentes (sin CSS nuevo). -->
+<div class="page-header">
+  <div class="page-header__left">
+    <h1 class="page-title">{{ 'Ingresos en curso' | t }}</h1>
+    <span class="page-count">{{ lista().length }}</span>
+  </div>
+  <div class="page-header__actions">
+    <label>
+      <input type="checkbox" [checked]="incluirCompletados()" (change)="alternarCompletados($any($event.target).checked)" />
+      {{ 'Mostrar completados' | t }}
+    </label>
+  </div>
+</div>
+
+@if (error()) {
+  <div class="page-error" role="alert">{{ error() }}</div>
+}
+
+<div class="table-wrapper sgc-card">
+  @if (cargando()) {
+    <app-skeleton variant="table" [rows]="6" />
+  } @else if (lista().length === 0) {
+    <div class="table-empty"><p>{{ 'No hay ingresos en curso.' | t }}</p></div>
+  } @else {
+    <div class="table-scroll">
+      <table class="data-table" [attr.aria-label]="'Ingresos en curso' | t">
+        <thead>
+          <tr>
+            <th>{{ 'Empleado' | t }}</th>
+            <th>{{ 'Cargo' | t }}</th>
+            <th>{{ 'Fecha de ingreso' | t }}</th>
+            <th>{{ 'Progreso' | t }}</th>
+            <th class="text-center">{{ 'Acciones' | t }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (i of lista(); track i.id) {
+            <tr>
+              <td>{{ i.apellido }}, {{ i.nombre }}</td>
+              <td>{{ i.cargo }}</td>
+              <td>{{ formatFecha(i.fecha_ingreso) }}</td>
+              <td>
+                <progress [value]="i.completados" [max]="i.total || 1" [attr.aria-label]="'Progreso del ingreso' | t"></progress>
+                {{ i.completados }} {{ 'de' | t }} {{ i.total }}
+              </td>
+              <td class="text-center">
+                <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="abierto.set(i)">{{ 'Ver' | t }}</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+<app-form-drawer [title]="abierto() ? abierto()!.nombre + ' ' + abierto()!.apellido : ''" [open]="!!abierto()" (closed)="cerrar()">
+  @if (abierto(); as a) {
+    <app-ingreso-checklist [empleadoId]="a.empleado_id" (completar)="completarFicha($event)" />
+  }
+</app-form-drawer>

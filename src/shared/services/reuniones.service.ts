@@ -101,10 +101,13 @@ export interface ReunionParticipanteDetalle {
   asistio: boolean | null;
 }
 export interface ReunionAgendaItem { id: string; orden: number; texto: string }
-export interface ReunionNota { id: string; usuario_id: string; usuario_nombre: string; texto: string; foto_path: string | null; es_mia: boolean }
+export interface ReunionFoto { id: string; path: string }
+export interface ReunionNota { id: string; usuario_id: string; usuario_nombre: string; texto: string; foto_path: string | null; es_mia: boolean; fotos?: ReunionFoto[] }
 export interface ReunionAcuerdo {
   id: string; texto: string; responsable_id: string | null; responsable_nombre: string | null;
   fecha: string | null; tarea_id: string | null;
+  /** EO7 — de la IA: si alguien lo dijo o hay que confirmarlo. */
+  responsable_sugerido?: string | null; responsable_estado?: 'lo_dijo' | 'por_confirmar' | null;
 }
 export interface ReunionActa {
   id: string; resumen: string | null; transcripcion_url: string | null;
@@ -141,19 +144,26 @@ export interface AnalisisReunion {
   palabras_clave?: string[];
   hablantes?: { etiqueta: string; nombre_probable?: string | null }[];
   cronologia?: { segundo: number; titulo: string }[];
+  puntos_por_bloque?: { desde_seg: number; hasta_seg: number; puntos: string[] }[];
+  cifras_y_fechas?: { dato: string; contexto?: string }[];
+  menciones?: { personas?: string[]; obras?: string[]; proveedores?: string[]; sistemas?: string[] };
   sugerencias?: { tipo: string; titulo: string; detalle?: string; responsable_id?: string | null }[];
 }
 export interface ActaIA {
   origen: string | null;
   analisis: AnalisisReunion | null;
-  transcripcion: { segundo: number; texto: string }[] | null;
+  transcripcion: { segundo: number; texto: string; hablante?: string }[] | null;
   costo_estimado: number | null;
   procesado_at: string | null;
 }
 export interface GrabacionReunion {
   id: string; estado: 'grabando' | 'subiendo' | 'procesando' | 'lista' | 'error'; error: string | null;
   partes_subidas: number; partes_esperadas: number | null; created_at: string; costo_estimado: number | null;
+  duracion_seg?: number | null; audio_borrado_at?: string | null; creada_por?: string;
 }
+export interface HablanteAsignado { etiqueta: string; usuario_id: string; usuarios?: { nombre: string } | null }
+export interface ActaVersion { id: string; version: number; resumen: string | null; created_at: string; aprobada_at: string | null }
+export type ModoReproceso = 'reanalizar' | 'retranscribir';
 /** El proveedor de transcripción acepta hasta 25 MB por archivo. */
 export const AUDIO_MAX_BYTES = 24 * 1024 * 1024;
 
@@ -309,15 +319,8 @@ export class ReunionesService {
     return this.reintentarSincronizacion(reunionId, 'cancelar');
   }
 
-  /** CP8c — la nota puede llevar una "foto de pizarra" (bucket privado `reuniones`). */
-  async guardarNota(reunionId: string, texto: string, foto?: File | null): Promise<void> {
-    let fotoPath: string | null = null;
-    if (foto) {
-      fotoPath = `${reunionId}/${crypto.randomUUID()}-${foto.name}`;
-      const { error: upErr } = await this.supabase.client.storage.from('reuniones').upload(fotoPath, foto, { upsert: true });
-      if (upErr) throw new Error(upErr.message);
-    }
-    const { error } = await this.supabase.client.rpc('reunion_nota_guardar', { p_reunion_id: reunionId, p_texto: texto, p_foto_path: fotoPath });
+  async guardarNota(reunionId: string, texto: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('reunion_nota_guardar', { p_reunion_id: reunionId, p_texto: texto });
     if (error) throw new Error(error.message);
   }
 
@@ -364,7 +367,7 @@ export class ReunionesService {
   // ── EJ4 — grabación de reuniones con IA ────────────────────────────────────────────────────────────
   async grabaciones(reunionId: string): Promise<GrabacionReunion[]> {
     const { data, error } = await this.supabase.client.from('reunion_grabaciones')
-      .select('id, estado, error, partes_subidas, partes_esperadas, created_at, costo_estimado').eq('reunion_id', reunionId).order('created_at', { ascending: false });
+      .select('id, estado, error, partes_subidas, partes_esperadas, created_at, costo_estimado, duracion_seg, audio_borrado_at, creada_por').eq('reunion_id', reunionId).order('created_at', { ascending: false });
     if (error) throw new Error(error.message);
     return (data ?? []) as GrabacionReunion[];
   }
@@ -399,8 +402,30 @@ export class ReunionesService {
     await this.procesarGrabacion(g);
   }
 
-  private async procesarGrabacion(grabacionId: string): Promise<void> {
-    const { data, error } = await this.supabase.client.functions.invoke('reunion-procesar', { body: { grabacion_id: grabacionId } });
+  async procesarGrabacion(grabacionId: string): Promise<void> {
+    await this.invocarProcesar({ grabacion_id: grabacionId });
+  }
+
+  /** EO11 — rehacer el acta (o volver a transcribir). Devuelve el aviso si quedó en espera por el tope por hora. */
+  async reprocesar(reunionId: string, modo: ModoReproceso, terminos: string[], confirmarAprobada: boolean): Promise<string | null> {
+    const d = await this.invocarProcesar({ reunion_id: reunionId, modo, terminos_extra: terminos, confirmar_aprobada: confirmarAprobada });
+    if (d?.ya_en_proceso) return 'Ya se está procesando. Vuelve a intentarlo en unos minutos.';
+    return d?.en_espera ? d.mensaje ?? '' : null;
+  }
+
+  async puedeProcesar(reunionId: string): Promise<boolean> {
+    const { data, error } = await this.supabase.client.rpc('reunion_puede_procesar', { p_reunion_id: reunionId });
+    if (error) throw error;
+    return data === true;
+  }
+
+  async asignarResponsable(acuerdoId: string, usuarioId: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('reunion_acuerdo_responsable', { p_acuerdo_id: acuerdoId, p_usuario_id: usuarioId });
+    if (error) throw error;
+  }
+
+  private async invocarProcesar(body: Record<string, unknown>): Promise<{ error?: string; en_espera?: boolean; ya_en_proceso?: boolean; mensaje?: string } | null> {
+    const { data, error } = await this.supabase.client.functions.invoke('reunion-procesar', { body });
     if (error) {
       // El cuerpo de la edge trae el motivo en palabras simples.
       const ctx = (error as { context?: Response }).context;
@@ -408,7 +433,60 @@ export class ReunionesService {
       try { const j = await ctx?.clone().json(); if (j?.error) msg = String(j.error); } catch { /* usa el mensaje genérico */ }
       throw new Error(msg);
     }
-    if ((data as { error?: string } | null)?.error) throw new Error(String((data as { error: string }).error));
+    const d = data as { error?: string; en_espera?: boolean; ya_en_proceso?: boolean; mensaje?: string } | null;
+    if (d?.error) throw new Error(d.error);
+    return d;
+  }
+
+  // ── EO6 — grabar desde la web ─────────────────────────────────────────────────────────────────
+  async crearGrabacionWeb(reunionId: string): Promise<string> {
+    const { data, error } = await this.supabase.client.rpc('reunion_grabacion_crear', { p_reunion_id: reunionId, p_aviso_hecho: true, p_origen: 'web_vivo' });
+    if (error) throw new Error(error.message);
+    return (data as { grabacion_id: string }).grabacion_id;
+  }
+  async subirParte(grabacionId: string, orden: number, blob: Blob, segundos: number): Promise<void> {
+    const path = `${grabacionId}/${orden}.webm`;
+    const { error: up } = await this.supabase.client.storage.from('reuniones-audio').upload(path, blob, { upsert: true, contentType: 'audio/webm' });
+    if (up) throw new Error(up.message);
+    const { error } = await this.supabase.client.rpc('reunion_grabacion_parte', { p_grabacion: grabacionId, p_orden: orden, p_path: path, p_segundos: segundos });
+    if (error) throw new Error(error.message);
+  }
+  async finalizarGrabacion(grabacionId: string, partes: number, duracionSeg: number): Promise<void> {
+    const { error } = await this.supabase.client.rpc('reunion_grabacion_finalizar', { p_grabacion: grabacionId, p_partes_esperadas: partes, p_duracion_seg: duracionSeg, p_marcadores: [] });
+    if (error) throw new Error(error.message);
+  }
+
+  // ── EO4 — fotos de la nota ────────────────────────────────────────────────────────────────────
+  async agregarFotos(reunionId: string, fotos: File[]): Promise<void> {
+    for (const foto of fotos) {
+      const path = `${reunionId}/${crypto.randomUUID()}-${foto.name.replace(/[^\w.-]+/g, '_')}`;
+      const { error: up } = await this.supabase.client.storage.from('reuniones').upload(path, foto, { upsert: true });
+      if (up) throw new Error(up.message);
+      const { error } = await this.supabase.client.rpc('reunion_nota_foto_agregar', { p_reunion_id: reunionId, p_path: path });
+      if (error) throw new Error(error.message);
+    }
+  }
+  async quitarFoto(fotoId: string): Promise<void> {
+    const { error } = await this.supabase.client.rpc('reunion_nota_foto_quitar', { p_id: fotoId });
+    if (error) throw new Error(error.message);
+  }
+
+  // ── EO7 / EO11 — quién es quién y versiones del acta ──────────────────────────────────────────
+  async hablantes(reunionId: string): Promise<HablanteAsignado[]> {
+    const { data, error } = await this.supabase.client.from('reunion_hablantes')
+      .select('etiqueta, usuario_id, usuarios:usuario_id(nombre)').eq('reunion_id', reunionId);
+    if (error) throw new Error(error.message);
+    return (data ?? []) as unknown as HablanteAsignado[];
+  }
+  async guardarHablantes(reunionId: string, asignaciones: { etiqueta: string; usuario_id: string }[]): Promise<void> {
+    const { error } = await this.supabase.client.rpc('reunion_hablantes_guardar', { p_reunion_id: reunionId, p_asignaciones: asignaciones });
+    if (error) throw new Error(error.message);
+  }
+  async versiones(reunionId: string): Promise<ActaVersion[]> {
+    const { data, error } = await this.supabase.client.from('reunion_actas_versiones')
+      .select('id, version, resumen, created_at, aprobada_at').eq('reunion_id', reunionId).order('version', { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []) as ActaVersion[];
   }
   // EK2 — «Pregúntale a la reunión»: responde con lo que dice el acta/transcripción de esa reunión.
   async preguntar(reunionId: string, pregunta: string, historial: { rol: 'user' | 'assistant'; texto: string }[]): Promise<string> {

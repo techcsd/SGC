@@ -1,0 +1,39 @@
+<!-- EM2/EO1 — Oficina 3D de Mi agente. Panel de acciones: pendiente de OK visual -->
+<div class="ma3d">
+  <div #lienzo class="ma3d__lienzo" role="img" [attr.aria-label]="'Oficina 3D de tu agente' | t"></div>
+  @if (cargando()) { <p class="ma3d__estado">{{ 'Cargando la oficina…' | t }}</p> }
+  @if (seleccionado(); as s) {
+    <aside #panelEl class="ma3d__panel" role="region" tabindex="-1" [attr.aria-label]="s.titulo">
+      <h3>{{ s.titulo }}</h3>
+      <ul>@for (l of s.lineas; track $index) { <li>{{ l }}</li> }</ul>
+
+      @if (s.tipo === 'equipo' || (s.tipo === 'pregunta' && s.enCurso)) {
+        <div class="sgc-field">
+          <label for="ma3d-mensaje">{{ 'Mensaje' | t }}</label>
+          <textarea id="ma3d-mensaje" rows="3" maxlength="1000" [value]="mensaje()" (input)="mensaje.set($any($event.target).value)"></textarea>
+        </div>
+      }
+      @switch (s.tipo) {
+        @case ('equipo') {
+          <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="enviando() || yaRecordado() || !mensaje().trim()" (click)="recordar(s.usuarioId)">
+            {{ (yaRecordado() ? 'Ya se le recordó hoy' : 'Recordarle') | t }}
+          </button>
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="escribir(s.usuarioId)">{{ 'Escribirle' | t }}</button>
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="verEquipo.emit(s.usuarioId)">{{ 'Ver detalle en Mi equipo' | t }}</button>
+        }
+        @case ('pregunta') {
+          @if (s.enCurso) {
+            <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="enviando() || !mensaje().trim()" (click)="insistir(s.usuarioId)">{{ 'Insistir' | t }}</button>
+          }
+        }
+        @case ('yo') {
+          <!-- mismo destino que «Pedirle algo» de la cabecera de Mi agente -->
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="ir('/mensajes')">{{ 'Pedirle algo' | t }}</button>
+        }
+      }
+
+      @if (s.ruta) { <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="ir(s.ruta)">{{ 'Ir al pendiente' | t }}</button> }
+      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="seleccion.set(null)">{{ 'Cerrar' | t }}</button>
+    </aside>
+  }
+</div>

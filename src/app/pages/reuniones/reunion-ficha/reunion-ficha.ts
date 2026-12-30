@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, inject, signal, computed, OnInit } 
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  ReunionesService, ReunionDetalle, ActaIA, GrabacionReunion, AUDIO_MAX_BYTES,
+  ReunionesService, ReunionDetalle, ActaIA, GrabacionReunion, HablanteAsignado, ReunionFoto,
 } from '../../../../shared/services/reuniones.service';
 import { ToastService } from '../../../../shared/services/toast.service';
 import { UserService } from '../../../../app/core/services/user.service';
@@ -10,11 +10,15 @@ import { UserPicker, UserPickerSelection } from '../../../../shared/ui/user-pick
 import { TranslatePipe } from '../../../../shared/i18n/translate.pipe';
 import { I18nService } from '../../../../shared/i18n/i18n.service';
 import { localeActual } from '../../../../shared/i18n/locale.util';
+import { Badge } from '../../../../shared/ui/badge/badge';
+import { ReunionCaptura } from './reunion-captura';
+import { ReunionHerramientas } from './reunion-herramientas';
+import { mmss } from './reunion-util-formato';
 import { SignedUrlCache } from '../../../../shared/services/signed-url-cache.service';
 
 @Component({
   selector: 'app-reunion-ficha',
-  imports: [FormsModule, RouterLink, UserPicker, TranslatePipe],
+  imports: [FormsModule, RouterLink, UserPicker, TranslatePipe, ReunionCaptura, ReunionHerramientas, Badge],
   templateUrl: './reunion-ficha.html',
   styleUrl: './reunion-ficha.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,7 +41,6 @@ export class ReunionFicha implements OnInit {
   aprobando = signal(false);
 
   notaPropia = signal('');
-  fotoPropia = signal<File | null>(null);
   guardandoNota = signal(false);
   fotosNotas = signal<Record<string, string>>({});
 
@@ -50,10 +53,9 @@ export class ReunionFicha implements OnInit {
   // ── EJ4 — grabación con IA ─────────────────────────────────────────────────────────────────────
   actaIA = signal<ActaIA | null>(null);
   grabaciones = signal<GrabacionReunion[]>([]);
-  avisoHecho = signal(false);
-  audios = signal<File[]>([]);
-  procesandoIA = signal(false);
-  errorIA = signal('');
+  hablantes = signal<HablanteAsignado[]>([]);
+  private nombresVoz = computed(() => new Map(this.hablantes().map((h) => [h.etiqueta, h.usuarios?.nombre ?? h.etiqueta])));
+  nombreVoz = (etiqueta: string) => this.nombresVoz().get(etiqueta) ?? etiqueta;
   tabIA = signal<'resumen' | 'acuerdos' | 'detalle' | 'transcripcion' | 'preguntar'>('resumen');
   // EK2 — chat sobre la transcripción
   chat = signal<{ rol: 'user' | 'assistant'; texto: string }[]>([]);
@@ -76,44 +78,16 @@ export class ReunionFicha implements OnInit {
     } finally { this.preguntando.set(false); }
   }
   puedeGrabar = computed(() => this.esOrganizadorOAdmin() && (this.userService.hasModulo('reuniones') || this.userService.hasRole('admin')));
-  readonly TEXTO_AVISO = 'Esta reunión se está grabando para armar el acta. El audio se borra a los 90 días; el acta y la transcripción se quedan. ¿Todos de acuerdo?';
-  mmss(seg: number) { return `${String(Math.floor(seg / 60)).padStart(2, '0')}:${String(Math.floor(seg % 60)).padStart(2, '0')}`; }
+  readonly mmss = mmss;
   private async cargarIA() {
     try {
-      const [a, g] = await Promise.all([this.service.actaIA(this.id()), this.service.grabaciones(this.id())]);
+      const [a, g, h] = await Promise.all([this.service.actaIA(this.id()), this.service.grabaciones(this.id()), this.service.hablantes(this.id())]);
+      this.hablantes.set(h);
+      this.permisoProcesar.set(await this.service.puedeProcesar(this.id()));
       this.actaIA.set(a?.analisis || a?.transcripcion ? a : null);
       this.grabaciones.set(g);
     } catch { /* la ficha sigue sin esta tarjeta */ }
   }
-  alElegirAudios(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    const files = Array.from(input.files ?? []);
-    const grande = files.find((f) => f.size > AUDIO_MAX_BYTES);
-    if (grande) {
-      this.errorIA.set(this.i18n.t('«{n}» pesa más de 24 MB. Divide el audio en partes más cortas o grábalo con la app, que lo parte solo.', { n: grande.name }));
-      this.audios.set([]);
-      return;
-    }
-    this.errorIA.set('');
-    this.audios.set(files);
-  }
-  async procesarAudios() {
-    if (this.procesandoIA() || !this.audios().length) return;
-    if (!this.avisoHecho()) { this.errorIA.set(this.i18n.t('Marca que avisaste a los presentes antes de procesar.')); return; }
-    this.procesandoIA.set(true); this.errorIA.set('');
-    try {
-      await this.service.subirAudiosYProcesar(this.id(), this.audios(), true);
-      this.toast.success(this.i18n.t('Acta lista para revisar'), this.i18n.t('Revisa el borrador y apruébalo.'));
-      this.audios.set([]);
-      await this.cargar();
-    } catch (e: unknown) {
-      this.errorIA.set(e instanceof Error ? e.message : this.i18n.t('No se pudo procesar el audio.'));
-      await this.cargarIA();
-    } finally {
-      this.procesandoIA.set(false);
-    }
-  }
-
   sincronizandoCalendar = signal(false);
   cancelando = signal(false);
 
@@ -122,6 +96,15 @@ export class ReunionFicha implements OnInit {
     if (!d) return false;
     return d.reunion.organizador_id === this.userService.profile()?.id || this.userService.hasRole('admin');
   });
+
+  /** EO11 — lo decide el servidor: organizador, quien grabó primero o admin. */
+  private permisoProcesar = signal(false);
+  puedeProcesar = computed(() => this.esOrganizadorOAdmin() || this.permisoProcesar());
+  private notaCargada = { reunion: '', texto: '' };
+
+  menciones(m: NonNullable<NonNullable<ActaIA['analisis']>['menciones']>): string {
+    return [m.personas, m.obras, m.proveedores, m.sistemas].flatMap((x) => x ?? []).join(' · ');
+  }
 
   acuerdosSinTarea = computed(() =>
     (this.detalle()?.acuerdos ?? []).filter((a) => a.responsable_id && !a.tarea_id).length,
@@ -135,18 +118,19 @@ export class ReunionFicha implements OnInit {
   }
 
   async cargar() {
-    this.cargando.set(true);
+    this.cargando.set(!this.detalle() || this.detalle()!.reunion.id !== this.id());
     try {
       const d = await this.service.detalle(this.id());
       this.detalle.set(d);
       this.resumenEdit.set(d.acta?.resumen ?? '');
       void this.cargarIA();
       const miNota = d.notas.find((n) => n.es_mia);
-      this.notaPropia.set(miNota?.texto ?? '');
-      const conFoto = d.notas.filter((n) => n.foto_path);
-      if (conFoto.length) {
-        this.fotosNotas.set(await this.signedUrlCache.signedMany('reuniones', conFoto.map((n) => n.foto_path)));
-      }
+      // Lo que se está escribiendo no se pisa al refrescar (grabar, fotos, reprocesar).
+      const texto = miNota?.texto ?? '';
+      if (this.notaCargada.reunion !== this.id() || this.notaPropia() === this.notaCargada.texto) this.notaPropia.set(texto);
+      this.notaCargada = { reunion: this.id(), texto };
+      const rutas = d.notas.flatMap((n) => (n.fotos ?? []).map((f) => f.path));
+      if (rutas.length) this.fotosNotas.set(await this.signedUrlCache.signedMany('reuniones', rutas));
     } catch (e) {
       this.toast.error(this.i18n.t('No se pudo abrir la reunión'), e instanceof Error ? e.message : undefined);
       void this.router.navigate(['/reuniones']);
@@ -202,8 +186,7 @@ export class ReunionFicha implements OnInit {
   async guardarNota() {
     this.guardandoNota.set(true);
     try {
-      await this.service.guardarNota(this.id(), this.notaPropia(), this.fotoPropia());
-      this.fotoPropia.set(null);
+      await this.service.guardarNota(this.id(), this.notaPropia());
       this.toast.success(this.i18n.t('Nota guardada'));
       await this.cargar();
     } catch (e) {
@@ -213,9 +196,39 @@ export class ReunionFicha implements OnInit {
     }
   }
 
-  onFotoPropiaElegida(ev: Event) {
-    const input = ev.target as HTMLInputElement;
-    this.fotoPropia.set(input.files?.[0] ?? null);
+  async agregarFotos(input: HTMLInputElement) {
+    const fotos = Array.from(input.files ?? []);
+    input.value = '';
+    if (!fotos.length) return;
+    this.guardandoNota.set(true);
+    try {
+      await this.service.agregarFotos(this.id(), fotos);
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo subir la foto'), e instanceof Error ? e.message : undefined);
+    } finally {
+      this.guardandoNota.set(false);
+      await this.cargar();
+    }
+  }
+
+  async quitarFoto(foto: ReunionFoto) {
+    if (!confirm(this.i18n.t('¿Quitar esta foto?'))) return;
+    try {
+      await this.service.quitarFoto(foto.id);
+      await this.cargar();
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo quitar la foto'), e instanceof Error ? e.message : undefined);
+    }
+  }
+
+  async asignarResponsable(acuerdoId: string, usuarioId: string | null) {
+    if (!usuarioId) return;
+    try {
+      await this.service.asignarResponsable(acuerdoId, usuarioId);
+      await this.cargar();
+    } catch (e) {
+      this.toast.error(this.i18n.t('No se pudo asignar el responsable'), e instanceof Error ? e.message : undefined);
+    }
   }
 
   onResponsableElegido(sel: UserPickerSelection) {

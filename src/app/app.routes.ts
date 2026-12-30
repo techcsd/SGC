@@ -121,6 +121,12 @@ export const routes: Routes = [
           import('./pages/configuracion/configuracion').then((m) => m.Configuracion),
       },
       {
+        // EO2-h — «Tu ingreso»: sin gate de módulo (la RPC solo devuelve el propio).
+        path: 'mi-ingreso',
+        loadComponent: () => import('./pages/rrhh/ingreso/mi-ingreso').then((m) => m.MiIngreso),
+        title: 'Tu ingreso',
+      },
+      {
         // BS3 — /perfil se unifica en Configuración › Cuenta (deep-links vivos).
         path: 'perfil',
         redirectTo: () => inject(Router).parseUrl('/configuracion#cuenta'),

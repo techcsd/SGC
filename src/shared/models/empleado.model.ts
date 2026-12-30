@@ -100,6 +100,8 @@ export const TIPOS_DOCUMENTO_EMPLEADO = [
   { value: 'certificacion', label: 'Certificación' },
   { value: 'amonestacion', label: 'Amonestación' },
   { value: 'evaluacion', label: 'Evaluación' },
+  { value: 'foto_2x2', label: 'Foto 2×2' },
+  { value: 'no_antecedentes', label: 'Certificado de no antecedentes' },
   { value: 'otro', label: 'Otro' },
 ];
 

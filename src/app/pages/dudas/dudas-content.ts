@@ -378,6 +378,27 @@ export const DUDAS_CATEGORIAS: DudaCategoria[] = [
     ],
   },
   {
+    id: 'reuniones-acta',
+    titulo: 'Reuniones: grabar, revisar y rehacer el acta',
+    modulo: 'reuniones',
+    items: [
+      {
+        pregunta: '¿Puedo grabar una reunión desde la laptop?',
+        respuesta:
+          'Sí. Abre la reunión, marca "Avisé a los presentes que se graba" y pulsa "Grabar aquí". El navegador te pedirá permiso para el micrófono. Puedes pausar; al pulsar "Terminar y armar el acta" se sube y se procesa. Si te quedas sin señal o cierras la pestaña, el audio queda guardado en ese navegador y verás "Subir lo pendiente". También puedes arrastrar un audio ya grabado.',
+      },
+      {
+        pregunta: 'El acta escribió mal un nombre o me asignó un acuerdo que no es mío. ¿Qué hago?',
+        respuesta:
+          'Usa "¿Quién es quién?" para decir quién es cada voz, y "Volver a procesar" para rehacer el acta. Ahí puedes escribir las palabras que debe escribir bien. Los acuerdos marcados "por confirmar" son una sugerencia: nadie los dijo claramente. La versión anterior queda en "Versiones anteriores" y los acuerdos con tarea no se tocan.',
+      },
+      {
+        pregunta: '¿Dónde veo mis fotos de la reunión?',
+        respuesta: 'En "Notas de los asistentes". Puedes agregar varias con "+ Agregar fotos" (hasta 10 por persona) y quitar las tuyas.',
+      },
+    ],
+  },
+  {
     id: 'clima-ubicacion',
     titulo: 'Clima y ubicación de obra',
     modulo: 'proyectos',

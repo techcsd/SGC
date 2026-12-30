@@ -1,0 +1,133 @@
+<!-- EO2 — pendiente de OK visual: armado solo con clases globales existentes (sin CSS nuevo). -->
+@if (cargando()) {
+  <app-skeleton variant="list" [rows]="6" />
+} @else if (error()) {
+  <div class="page-error" role="alert">{{ error() }}</div>
+} @else if (detalle(); as d) {
+  @if (!d.existe) {
+    <p class="text-muted">{{ (d.empleado ? 'Este empleado no tiene un ingreso abierto.' : 'No tienes un ingreso abierto.') | t }}</p>
+    @if (d.puede_operar) {
+      <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="iniciar()" [disabled]="!!ocupado()">{{ 'Iniciar ingreso' | t }}</button>
+    }
+  } @else {
+    <div class="page-header">
+      <div class="page-header__left">
+        <span class="page-count">{{ d.completados }} {{ 'de' | t }} {{ d.total }}</span>
+        @if (d.ingreso?.estado === 'completado') {
+          <span class="sgc-badge sgc-badge--success">{{ 'Completado' | t }}</span>
+        } @else {
+          <span class="sgc-badge sgc-badge--warning">{{ 'En curso' | t }}</span>
+        }
+        <progress [value]="d.completados ?? 0" [max]="d.total || 1" [attr.aria-label]="'Progreso del ingreso' | t"></progress>
+      </div>
+      <div class="page-header__actions">
+        <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="imprimir()">{{ 'Imprimir / Descargar PDF' | t }}</button>
+      </div>
+    </div>
+
+    @for (b of bloques(); track b.bloque) {
+      <h3>{{ b.titulo | t }}</h3>
+      <div class="table-scroll">
+        <table class="data-table" [attr.aria-label]="b.titulo | t">
+          <tbody>
+            @for (item of b.items; track item.id) {
+              <tr>
+                <td>
+                  <div>{{ item.titulo | t }}</div>
+                  @if (item.descripcion) { <div class="text-muted">{{ item.descripcion | t }}</div> }
+                  @if (item.nota) { <div class="text-muted">{{ item.nota }}</div> }
+                  @if (item.tutorial_slug) {
+                    <a routerLink="/dudas" [queryParams]="{ guia: item.tutorial_slug }">{{ 'Ver tutorial' | t }}</a>
+                  }
+                </td>
+                <td>
+                  @switch (item.estado) {
+                    @case ('completado') {
+                      <span class="sgc-badge sgc-badge--success">{{ (item.bloque === 4 ? 'Visto' : 'Listo') | t }}</span>
+                      <div class="text-muted">
+                        @if (item.origen === 'auto') {
+                          {{ 'En el sistema' | t }}
+                        } @else {
+                          {{ item.completado_por_nombre }} {{ item.completado_at ? formatFecha(item.completado_at) : '' }}
+                        }
+                      </div>
+                    }
+                    @case ('no_aplica') { <span class="sgc-badge sgc-badge--neutral">{{ 'No aplica' | t }}</span> }
+                    @default { <span class="sgc-badge sgc-badge--warning">{{ 'Pendiente' | t }}</span> }
+                  }
+                </td>
+                <td class="text-right">
+                  <div class="table-actions">
+                    @if (item.documento_id && puedeArchivos()) {
+                      <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="verDocumento(item)">{{ 'Ver' | t }}</button>
+                    }
+                    @if (puedeOperar()) {
+                      @switch (accionDe(item)) {
+                        @case ('subir') {
+                          @if (puedeArchivos()) {
+                            <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="!!ocupado()" (click)="archivo.click()">
+                              {{ (ocupado() === item.id ? 'Subiendo…' : 'Subir') | t }}
+                            </button>
+                            <input #archivo type="file" hidden accept="image/*,application/pdf" (change)="subir(item, $event)" />
+                          }
+                        }
+                        @case ('ficha') {
+                          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" (click)="completar.emit(d.empleado!.id)">{{ 'Completar' | t }}</button>
+                        }
+                        @case ('usuario') {
+                          @if (esAdmin()) { <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" routerLink="/admin/usuarios">{{ 'Completar' | t }}</a> }
+                        }
+                        @case ('inventario') {
+                          <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" routerLink="/tecnologia/inventario">{{ 'Asignar' | t }}</a>
+                        }
+                        @case ('carnet') {
+                          <a class="sgc-btn sgc-btn--ghost sgc-btn--sm" [routerLink]="['/proyectos/personal', item.ref_id]">{{ 'Imprimir carnet' | t }}</a>
+                        }
+                      }
+                      @if (item.origen !== 'auto') {
+                        @if (item.estado === 'pendiente') {
+                          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="!!ocupado()" (click)="marcar(item, 'completado')">{{ 'Marcar listo' | t }}</button>
+                          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="!!ocupado()" (click)="marcar(item, 'no_aplica')">{{ 'No aplica' | t }}</button>
+                        } @else {
+                          <button type="button" class="sgc-btn sgc-btn--ghost sgc-btn--sm" [disabled]="!!ocupado()" (click)="marcar(item, 'pendiente')">{{ 'Reabrir' | t }}</button>
+                        }
+                      }
+                    } @else if (item.puede_marcar_visto && item.estado === 'pendiente') {
+                      <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" [disabled]="!!ocupado()" (click)="marcar(item, 'completado')">{{ 'Marcar visto' | t }}</button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      @if (b.bloque === 3 && puedeOperar()) {
+        @if (!drive()) {
+          <button type="button" class="sgc-btn sgc-btn--secondary sgc-btn--sm" (click)="verSugerencias()" [disabled]="driveCargando()">
+            {{ (driveCargando() ? 'Buscando carpetas…' : 'Ver carpetas sugeridas') | t }}
+          </button>
+        } @else if (!drive()!.disponible) {
+          <p class="text-muted">{{ 'Tecnología debe conectar Google Drive.' | t }}</p>
+        } @else if (drive()!.carpetas.length === 0) {
+          <p class="text-muted">
+            {{ (drive()!.motivo === 'sin_usuario' ? 'Primero liga un usuario del SGC con su rol.' : 'No hay carpetas que comparta la mayoría de su rol.') | t }}
+          </p>
+        } @else {
+          @for (c of drive()!.carpetas; track c.carpeta_id) {
+            <div>
+              <label>
+                <input type="checkbox" [checked]="driveElegidas().has(c.carpeta_id)" (change)="alternarCarpeta(c.carpeta_id)" />
+                {{ c.nombre }} <span class="text-muted">{{ c.con_rol }} {{ 'de' | t }} {{ c.total_rol }} {{ 'con este rol' | t }}</span>
+              </label>
+            </div>
+          }
+          <button type="button" class="sgc-btn sgc-btn--primary sgc-btn--sm" (click)="pedirCarpetas()" [disabled]="drivePidiendo() || driveElegidas().size === 0">
+            {{ 'Pedir a Tecnología que las comparta' | t }}
+          </button>
+        }
+      }
+    }
+  }
+}
